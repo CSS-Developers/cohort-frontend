@@ -1,0 +1,34 @@
+@import url("https://fonts.googleapis.com/css2?family=Syne:wght@600;700&family=Figtree:wght@400;500&family=Space+Grotesk:wght@400;500&display=swap");
+
+.lc-root { box-sizing: border-box; padding: 0; color: #111; font-family: "Figtree", system-ui, sans-serif; }
+.lc-root *, .lc-root *::before { box-sizing: border-box; margin: 0; }
+.lc-cards { display: flex; flex-wrap: nowrap; gap: 20px; justify-content: center; width: max-content; max-width: none; margin: 0 auto; transform: scale(.92); transform-origin: top center; }
+.lc-card-wrap { position: relative; width: 396px; height: 330px; transition: transform .7s cubic-bezier(.3, 1.25, .5, 1); }
+.lc-card-wrap:hover, .lc-card-wrap:focus-within { transform: translateY(-6px) rotate(-3deg) scale(1.03); }
+.lc-card { position: absolute; inset: 0; padding: 40px; color: #fff; background: #0f0f0f; display: flex; flex-direction: column; transition: clip-path .8s cubic-bezier(.3, 1.25, .5, 1); }
+.lc-card::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.lc-card > * { position: relative; z-index: 1; }
+.lc-card h2 { font-family: "Space Grotesk", sans-serif; font-weight: 500; font-size: 22px; line-height: 1.15; max-width: 230px; }
+.lc-card p { margin-top: 18px; max-width: 300px; font-size: 13px; line-height: 1.45; color: rgba(255, 255, 255, .55); }
+.lc-card svg { width: 76px; height: 76px; fill: none; stroke: #fff; stroke-width: 2.5; }
+.lc-c1 { clip-path: path("M40,0 H356 A40,40 0 0 1 396,40 V173 A32,32 0 0 1 364,205 H310 A32,32 0 0 0 278,237 V298 A32,32 0 0 1 246,330 H40 A40,40 0 0 1 0,290 V40 A40,40 0 0 1 40,0 Z"); }
+.lc-c1::before { background: radial-gradient(ellipse 75% 60% at 25% 100%, rgba(52, 96, 52, .75), transparent 70%); }
+.lc-c1 svg { margin-top: auto; }
+.lc-c2 { clip-path: path("M40,0 H246 A32,32 0 0 1 278,32 V93 A32,32 0 0 0 310,125 H364 A32,32 0 0 1 396,157 V290 A40,40 0 0 1 356,330 H40 A40,40 0 0 1 0,290 V40 A40,40 0 0 1 40,0 Z"); }
+.lc-c2::before { background: radial-gradient(ellipse 80% 70% at 25% 0%, rgba(58, 92, 30, .8), transparent 70%); }
+.lc-c2 svg { width: 60px; height: 60px; }
+.lc-c2 .lc-text { margin-top: auto; }
+.lc-c2 .lc-text p { margin-top: 18px; }
+.lc-c3 { clip-path: path("M40,0 H356 A40,40 0 0 1 396,40 V173 A32,32 0 0 1 364,205 H310 A32,32 0 0 0 278,237 V298 A32,32 0 0 1 246,330 H40 A40,40 0 0 1 0,290 V40 A40,40 0 0 1 40,0 Z"); }
+.lc-c3::before { background: radial-gradient(ellipse 75% 60% at 25% 100%, rgba(120, 112, 40, .75), transparent 70%); }
+.lc-c3 svg { margin-top: auto; }
+.lc-card-wrap:hover .lc-c1, .lc-card-wrap:focus-within .lc-c1, .lc-card-wrap:hover .lc-c3, .lc-card-wrap:focus-within .lc-c3 { clip-path: path("M40,0 H356 A40,40 0 0 1 396,40 V290 A40,40 0 0 1 356,330 H356 A40,40 0 0 0 356,330 V330 A40,40 0 0 1 356,330 H40 A40,40 0 0 1 0,290 V40 A40,40 0 0 1 40,0 Z"); }
+.lc-card-wrap:hover .lc-c2, .lc-card-wrap:focus-within .lc-c2 { clip-path: path("M40,0 H356 A40,40 0 0 1 396,40 V40 A40,40 0 0 0 396,40 H396 A40,40 0 0 1 396,40 V290 A40,40 0 0 1 356,330 H40 A40,40 0 0 1 0,290 V40 A40,40 0 0 1 40,0 Z"); }
+.lc-btn { --bg: #0f0f0f; position: absolute; right: 0; width: 100px; height: 100px; border-radius: 50%; display: grid; place-items: center; background: none; border: 0; cursor: pointer; box-shadow: inset 0 0 0 0 #fff; transition: transform .7s cubic-bezier(.3, 1.25, .5, 1), box-shadow .4s ease .2s; z-index: 4; }
+.lc-btn::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--bg); transition: opacity .45s ease .1s; }
+.lc-btn svg { position: relative; width: 30px; height: 30px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; transition: transform .6s cubic-bezier(.3, 1.25, .5, 1); }
+.lc-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.lc-btn.lc-bottom { bottom: 0; }.lc-btn.lc-top { top: 0; }.lc-btn.lc-g1 { --bg: radial-gradient(circle at 30% 100%, #2f5a2f, #101010 80%); }.lc-btn.lc-g3 { --bg: radial-gradient(circle at 30% 100%, #5e5a24, #101010 85%); }
+.lc-card-wrap:hover .lc-btn::before, .lc-card-wrap:focus-within .lc-btn::before { opacity: 0; }.lc-card-wrap:hover .lc-btn, .lc-card-wrap:focus-within .lc-btn { box-shadow: inset 0 0 0 3px #fff; }.lc-card-wrap:hover .lc-btn.lc-top, .lc-card-wrap:focus-within .lc-btn.lc-top { transform: translate(-26px, 26px) scale(.72); }.lc-card-wrap:hover .lc-btn.lc-bottom, .lc-card-wrap:focus-within .lc-btn.lc-bottom { transform: translate(-26px, -26px) scale(.72); }.lc-card-wrap:hover .lc-btn svg, .lc-card-wrap:focus-within .lc-btn svg { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { .lc-card-wrap, .lc-card, .lc-btn, .lc-btn svg, .lc-btn::before { transition-duration: .01s; transition-delay: 0s; } }
+@media (max-width: 700px) { .lc-cards { flex-direction: column; width: 100%; transform: none; }.lc-card-wrap { max-width: 396px; width: 100%; transform: none; }.lc-card-wrap:hover, .lc-card-wrap:focus-within { transform: translateY(-6px) rotate(-2deg) scale(1.01); } }

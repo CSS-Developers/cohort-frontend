@@ -1,0 +1,10 @@
+{
+  "name": "@cohort/admin",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "lint": "next lint",
+    "type-check": "tsc --noEmit"
+  }
+}

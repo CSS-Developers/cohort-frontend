@@ -1,0 +1,13 @@
+{
+  "name": "@cohort/ui",
+  "private": true,
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "react": "19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.2"
+  }
+}

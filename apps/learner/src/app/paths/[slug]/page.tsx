@@ -1,0 +1,10 @@
+import { ArrowUpRight, Button } from "../../../../../../packages/ui/src/components";
+import { PublicPage, PublicShell } from "../../../components/PublicShell";
+
+const data: Record<string, { title: string; tag: string; intro: string; lessons: string[] }> = { "build-for-the-web": { title: "Build for the web", tag: "Frontend path", intro: "Learn the foundations of modern web development by building useful, thoughtful digital experiences.", lessons: ["Web foundations", "HTML and CSS", "JavaScript essentials", "Build your first project"] }, "think-with-data": { title: "Think with data", tag: "Data path", intro: "Turn messy questions into clear insights, decisions, and action with practical data skills.", lessons: ["Data foundations", "Working with spreadsheets", "Python for analysis", "Tell a story with data"] }, "lead-whats-next": { title: "Lead what’s next", tag: "Leadership path", intro: "Build the confidence, communication, and decision-making skills to make meaningful things happen.", lessons: ["Know your strengths", "Communicate with clarity", "Make better decisions", "Lead a real initiative"] } };
+
+export default async function PathDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const path = data[slug] ?? data["build-for-the-web"];
+  return <PublicShell active="paths"><PublicPage eyebrow={path.tag} title={<>{path.title}<br /><em>starts here.</em></>} intro={path.intro}><section className="path-detail shell"><div className="path-detail-intro"><span className="eyebrow">What you’ll learn</span><h2>A practical path<br /><em>with a clear next step.</em></h2><p>Move from foundations to confidence through lessons, practice, and a project that makes your progress visible.</p><Button href="/signup">Start this path <ArrowUpRight /></Button></div><ol className="lesson-list">{path.lessons.map((lesson, index) => <li key={lesson}><span>0{index + 1}</span><strong>{lesson}</strong><ArrowUpRight /></li>)}</ol></section></PublicPage></PublicShell>;
+}
