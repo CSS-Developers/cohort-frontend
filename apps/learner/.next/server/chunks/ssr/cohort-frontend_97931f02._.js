@@ -1,3 +1,0 @@
-module.exports=[23462,a=>{a.n(a.i(51191))},27542,a=>{a.n(a.i(81762))},69728,a=>{a.n(a.i(2802))},89188,a=>{a.n(a.i(41609))},6441,a=>{a.n(a.i(37577))},41609,(a,b,c)=>{"use strict";Object.defineProperty(c,"__esModule",{value:!0}),Object.defineProperty(c,"default",{enumerable:!0,get:function(){return f}});let d=a.r(85908),e=a.r(48777);function f(){return(0,d.jsx)(e.HTTPAccessErrorFallback,{status:401,message:"You're not authorized to access this page."})}("function"==typeof c.default||"object"==typeof c.default&&null!==c.default)&&void 0===c.default.__esModule&&(Object.defineProperty(c.default,"__esModule",{value:!0}),Object.assign(c.default,c),b.exports=c.default)}];
-
-//# sourceMappingURL=cohort-frontend_97931f02._.js.map

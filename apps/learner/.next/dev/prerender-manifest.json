@@ -1,1 +1,11 @@
-{"version":4,"routes":{"/paths/software-engineering":{},"/paths/cloud-devops":{},"/paths/cybersecurity":{},"/paths/data-analytics":{}},"dynamicRoutes":{"/paths/[slug]":{"dataRoute":null,"dataRouteRegex":null,"fallback":null,"fallbackRevalidate":false,"fallbackSourceRoute":"/paths/[slug]","routeRegex":"^\\/paths\\/([^/]+?)(?:\\/)?$","allowHeader":[]}},"notFoundRoutes":[],"preview":{"previewModeId":"6005e3270245fa9c5b9b663f271093a4","previewModeSigningKey":"47ea48440839a38e43ea6ffa3b9048bdd1682e6a4bece26f2fed97f5ee9b6bbf","previewModeEncryptionKey":"55abbb2908933d9903dbc239d9a1c54cae52995af7d1d454654664f922b4eb17"}}
+{
+  "version": 4,
+  "routes": {},
+  "dynamicRoutes": {},
+  "notFoundRoutes": [],
+  "preview": {
+    "previewModeId": "4363db03dfcce7d0576bacb593793b95",
+    "previewModeSigningKey": "374e9f1adb3b6dd97184b570c539fbe98cc940434a5cdb0c4a0314c86fd2e1b5",
+    "previewModeEncryptionKey": "c7b0423416a59719ad5756bbd182c936cfecc0bcb560232e48c92763e44f059c"
+  }
+}

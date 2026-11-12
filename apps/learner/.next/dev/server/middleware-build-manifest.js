@@ -4,20 +4,20 @@ globalThis.__BUILD_MANIFEST = {
   },
   "devFiles": [],
   "polyfillFiles": [
-    "static/chunks/c9391_next_dist_build_polyfills_polyfill-nomodule.js"
+    "static/chunks/31021_next_dist_build_polyfills_polyfill-nomodule.js"
   ],
   "lowPriorityFiles": [],
   "rootMainFiles": [
-    "static/chunks/[turbopack]_browser_dev_hmr-client_hmr-client_ts_3cacac47._.js",
-    "static/chunks/c9391_next_dist_compiled_react-dom_d6221aed._.js",
-    "static/chunks/c9391_next_dist_compiled_react-server-dom-turbopack_386873ca._.js",
-    "static/chunks/c9391_next_dist_compiled_next-devtools_index_492042c8.js",
-    "static/chunks/c9391_next_dist_compiled_0468d7dc._.js",
-    "static/chunks/c9391_next_dist_client_7f4047cf._.js",
-    "static/chunks/c9391_next_dist_7927e276._.js",
-    "static/chunks/334ad_@swc_helpers_cjs_4b72449c._.js",
+    "static/chunks/[turbopack]_browser_dev_hmr-client_hmr-client_ts_ec028a8e._.js",
+    "static/chunks/31021_next_dist_compiled_react-dom_36468896._.js",
+    "static/chunks/31021_next_dist_compiled_react-server-dom-turbopack_d0687df2._.js",
+    "static/chunks/31021_next_dist_compiled_next-devtools_index_5148a4bc.js",
+    "static/chunks/31021_next_dist_compiled_d1c30a6c._.js",
+    "static/chunks/31021_next_dist_client_ba0d9ad1._.js",
+    "static/chunks/31021_next_dist_3e9e0d4d._.js",
+    "static/chunks/e8f06_@swc_helpers_cjs_483002f3._.js",
     "static/chunks/cohort-frontend_apps_learner_a0ff3932._.js",
-    "static/chunks/turbopack-cohort-frontend_apps_learner_b653ea97._.js"
+    "static/chunks/turbopack-cohort-frontend_apps_learner_fd7c2d04._.js"
   ]
 };
 globalThis.__BUILD_MANIFEST.lowPriorityFiles = [
