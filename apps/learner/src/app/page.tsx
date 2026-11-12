@@ -1,5 +1,7 @@
 import { ArrowUpRight, Button, Card } from "../../../../packages/ui/src/components";
 import LeadershipCards from "../components/LeadershipCards";
+import GlassScreens from "../components/GlassScreens";
+import StudentAtDeskIllustration from "../components/StudentAtDeskIllustration";
 
 export default function LearnerHomePage() {
   return (
@@ -39,7 +41,10 @@ export default function LearnerHomePage() {
         </div>
         <div className="hero-visual reveal reveal-delay">
           <img className="hero-cross" src="/abstract-cross-shape.png" alt="" />
-          <img className="hero-student" src="/happy-student.png" alt="Smiling Cohort student holding a laptop" />
+          <div className="hero-student-illustration" aria-label="Student working at a multi-screen workstation">
+            <StudentAtDeskIllustration />
+          </div>
+          <GlassScreens />
         </div>
       </section>
 
