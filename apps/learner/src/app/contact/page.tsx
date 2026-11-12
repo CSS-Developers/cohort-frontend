@@ -1,5 +1,2 @@
-import { PublicShell, PublicPage } from "../../components/PublicShell";
-
-export default function ContactPage() {
-  return <PublicShell><PublicPage eyebrow="We are here to help" title={<>Have a question?<br /><em>Let’s talk.</em></>} intro="Tell us what you need and the Cohort team will get back to you."><section className="contact-layout shell"><div><h2>Start a conversation.</h2><p>Questions about a learning path, partnerships, or access? Send us a note and we will point you in the right direction.</p><a className="contact-email" href="mailto:hello@cohortlearn.com">hello@cohortlearn.com</a></div><form className="contact-form"><label>Name<input type="text" required /></label><label>Email<input type="email" required /></label><label>Message<textarea rows={5} required /></label><button className="ui-button ui-button--primary" type="submit">Send message</button></form></section></PublicPage></PublicShell>;
-}
+import PublicShell from "../../components/PublicShell";
+export default function Contact(){return <PublicShell><main className="simple-page shell"><span className="mono-label">CONTACT // COHORT</span><h1>Have a question?<br/><span>Let’s talk.</span></h1><p>Reach us at <a href="mailto:hello@cohortlearn.com">hello@cohortlearn.com</a>.</p></main></PublicShell>}

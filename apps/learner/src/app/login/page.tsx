@@ -1,5 +1,2 @@
-import { PublicShell } from "../../components/PublicShell";
-
-export default function LoginPage() {
-  return <PublicShell><main className="auth-page shell"><div className="auth-card"><span className="eyebrow">Welcome back</span><h1>Keep your<br /><em>momentum.</em></h1><p>Log in to continue your learning journey.</p><form><label>Email address<input type="email" placeholder="you@example.com" required /></label><label>Password<input type="password" placeholder="Enter your password" required /></label><a className="form-link" href="/signup">Forgot your password?</a><button className="ui-button ui-button--primary" type="submit">Log in</button></form><p className="auth-switch">New to Cohort? <a href="/signup">Create an account</a></p></div></main></PublicShell>;
-}
+import PublicShell from "../../components/PublicShell";
+export default function Login(){return <PublicShell><main className="simple-page shell"><span className="mono-label">WELCOME BACK</span><h1>Continue your<br/><span>technical journey.</span></h1><form className="simple-form"><label>Email<input type="email" required/></label><label>Password<input type="password" required/></label><button className="ui-button ui-button--primary">Log in</button></form><p>New to Cohort? <a href="/signup">Create an account</a></p></main></PublicShell>}
