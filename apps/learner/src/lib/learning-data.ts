@@ -1,7 +1,7 @@
 import { mockCatalogueTrack } from "./mock-catalogue";
 
-export type Unit = { slug: string; title: string; minutes: number; status: "complete" | "current" | "locked"; kind: string };
-export type LearningModule = { slug: string; title: string; summary: string; units: Unit[] };
+export type Unit = { id?: string; slug: string; title: string; minutes: number; status: "complete" | "current" | "available" | "locked"; kind: string; objectives?: string[] };
+export type LearningModule = { id?: string; levelId?: string; levelName?: string; week?: number; slug: string; title: string; summary: string; units: Unit[] };
 export type LearningTrack = { slug: string; name: string; code: string; summary: string; progress: number; modules: LearningModule[] };
 
 const productionTracks: LearningTrack[] = [{

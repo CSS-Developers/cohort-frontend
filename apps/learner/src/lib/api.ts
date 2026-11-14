@@ -21,6 +21,10 @@ export function isApiBaseConfigured(): boolean {
   return Boolean(API_BASE_URL);
 }
 
+export function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return request<T>(path, init);
+}
+
 export function getAccessToken(): string | null {
   if (typeof window === "undefined") return null;
   return window.sessionStorage.getItem(ACCESS_TOKEN_KEY);
