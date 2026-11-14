@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { ArrowRight } from "./Icons";
+import { ApiError, isApiBaseConfigured, learnerApi, storeAccessToken } from "../lib/api";
 
 export function SignupFlow() {
   const [step, setStep] = useState<"account" | "verify" | "quiz">("account");
@@ -35,5 +36,36 @@ export function SignupFlow() {
 
 export function LoginFlow() {
   const [showPassword, setShowPassword] = useState(false);
-  return <form className="simple-form auth-form" onSubmit={event => event.preventDefault()}><label>Email or phone<input autoComplete="username" required /></label><label>Password<div className="password-field"><input type={showPassword ? "text" : "password"} autoComplete="current-password" required /><button type="button" onClick={() => setShowPassword(!showPassword)}>{showPassword ? "Hide" : "Show"}</button></div></label><div className="auth-options"><label className="checkbox-label"><input type="checkbox" /> Remember me</label><a href="/reset-password">Forgot password?</a></div><button className="ui-button ui-button--primary">Log in <ArrowRight /></button><a className="text-button" href="/verify">Need a new verification code?</a></form>;
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setIsSubmitting(true);
+    try {
+      if (!isApiBaseConfigured()) {
+        window.location.href = "/dashboard";
+        return;
+      }
+      const result = await learnerApi.login(identifier, password);
+      storeAccessToken(result.access);
+      window.location.href = "/dashboard";
+    } catch (requestError) {
+      setError(requestError instanceof ApiError ? requestError.message : "Unable to log in. Try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return <form className="simple-form auth-form" onSubmit={submit}>
+    <label>Email or phone<input autoComplete="username" value={identifier} onChange={event => setIdentifier(event.target.value)} required /></label>
+    <label>Password<div className="password-field"><input type={showPassword ? "text" : "password"} value={password} onChange={event => setPassword(event.target.value)} autoComplete="current-password" required /><button type="button" onClick={() => setShowPassword(!showPassword)}>{showPassword ? "Hide" : "Show"}</button></div></label>
+    {error && <p className="form-error" role="alert">{error}</p>}
+    <div className="auth-options"><label className="checkbox-label"><input type="checkbox" /> Remember me</label><a href="/reset-password">Forgot password?</a></div>
+    <button className="ui-button ui-button--primary" disabled={isSubmitting}>{isSubmitting ? "Logging in…" : "Log in"} <ArrowRight /></button>
+    <a className="text-button" href="/verify">Need a new verification code?</a>
+  </form>;
 }
