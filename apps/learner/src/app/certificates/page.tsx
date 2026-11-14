@@ -1,0 +1,8 @@
+import LearnerShell from "../../components/LearnerShell";
+import { ArrowLeft, ArrowRight, Check } from "../../components/Icons";
+
+export default function CertificatesPage() {
+  return <LearnerShell rail={<div className="rail-card"><span className="mono-label">PUBLIC PROFILE</span><strong className="rail-status">OFF</strong><p>Turn this on when you are ready for recruiters to see your work.</p><button className="text-button">Manage profile <ArrowRight /></button></div>}>
+    <div className="certificates-page"><a className="back-link" href="/achievements"><ArrowLeft /> Achievements</a><div className="certificates-heading"><span className="mono-label">CREDENTIALS // YOUR RECORD</span><h1>Proof that<br /><span>travels with you.</span></h1><p>Download, share, and verify the outcomes you have earned through Cohort Learn.</p></div><section className="certificate-card is-earned"><div className="certificate-seal"><Check /></div><div><span className="mono-label">CERTIFICATE // 001</span><h2>Software Engineering Foundations</h2><p>Issued 12 November 2026 · Cohort Learn</p><div className="certificate-meta"><span>VERIFIED</span><span>Open Badges 3.0</span></div></div><div className="certificate-actions"><button className="ui-button ui-button--secondary">Download PDF</button><button className="text-button">Share link <ArrowRight /></button></div></section><section className="certificate-empty"><span className="mono-label">NEXT CREDENTIAL</span><h2>Complete the track to unlock your capstone certificate.</h2><p>Two project reviews and a passed mock exam are the final gates.</p><a className="ui-button ui-button--primary" href="/readiness">View readiness <ArrowRight /></a></section></div>
+  </LearnerShell>;
+}
