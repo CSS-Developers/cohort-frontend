@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "iconify": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "iconify-mcp"]
+    }
+  }
+}

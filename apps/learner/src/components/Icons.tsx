@@ -1,0 +1,54 @@
+type IconProps = { className?: string };
+
+const iconProps = (className?: string) => ({
+  className,
+  width: "1em",
+  height: "1em",
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+  strokeWidth: 2,
+  "aria-hidden": true,
+});
+
+export function ArrowLeft({ className }: IconProps) {
+  return <svg {...iconProps(className)}><path d="m12 19l-7-7l7-7m7 7H5" /></svg>;
+}
+
+export function ArrowRight({ className }: IconProps) {
+  return <svg {...iconProps(className)}><path d="M5 12h14m-7-7l7 7l-7 7" /></svg>;
+}
+
+export function ChevronDown({ className }: IconProps) {
+  return <svg {...iconProps(className)}><path d="m6 9l6 6l6-6" /></svg>;
+}
+
+export function LayoutDashboard({ className }: IconProps) {
+  return <svg {...iconProps(className)}><g><rect width="7" height="9" x="3" y="3" rx="1" /><rect width="7" height="5" x="14" y="3" rx="1" /><rect width="7" height="9" x="14" y="12" rx="1" /><rect width="7" height="5" x="3" y="16" rx="1" /></g></svg>;
+}
+
+export function BookOpen({ className }: IconProps) {
+  return <svg {...iconProps(className)}><path d="M12 5v16m8.001-2A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2a5 5 0 0 1 4-2z" /></svg>;
+}
+
+export function Clock({ className }: IconProps) {
+  return <svg {...iconProps(className)}><g><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></g></svg>;
+}
+
+export function LogOut({ className }: IconProps) {
+  return <svg {...iconProps(className)}><path d="m16 17l5-5l-5-5m5 5H9m0 9H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /></svg>;
+}
+
+export function Check({ className }: IconProps) {
+  return <svg {...iconProps(className)}><path d="m20 6l-11 11l-5-5" /></svg>;
+}
+
+export function Lock({ className }: IconProps) {
+  return <svg {...iconProps(className)}><rect width="16" height="11" x="4" y="11" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>;
+}
+
+export function CircleDot({ className }: IconProps) {
+  return <svg {...iconProps(className)}><circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="2" /></svg>;
+}

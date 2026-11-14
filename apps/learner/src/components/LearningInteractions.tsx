@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ArrowLeft, ArrowRight, Check } from "./Icons";
 
 export function DataSaverToggle() {
   const [enabled, setEnabled] = useState(false);
@@ -15,5 +16,5 @@ export function CheckQuestion() {
 }
 
 export function LessonActions({ previous, next }: { previous?: string; next?: string }) {
-  return <div className="lesson-actions"><a className="ui-button ui-button--secondary" href={previous ?? "#"} aria-disabled={!previous}>← Previous</a><button className="ui-button ui-button--primary" onClick={() => window.location.href = next ?? "/dashboard"}>{next ? "Mark complete & continue ↗" : "Finish lesson ↗"}</button></div>;
+  return <div className="lesson-actions"><a className="ui-button ui-button--secondary" href={previous ?? "#"} aria-disabled={!previous}><ArrowLeft /> Previous</a><button className="ui-button ui-button--primary" onClick={() => window.location.href = next ?? "/dashboard"}>{next ? <>Mark complete & continue <ArrowRight /></> : <>Finish lesson <Check /></>}</button></div>;
 }
