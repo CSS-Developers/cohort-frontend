@@ -18,7 +18,7 @@ export default function LearnerShell({ children, rail }: { children: React.React
         <span className="mono-label">MY DESK</span>
         <nav><a className="is-active" href="/dashboard"><LayoutDashboard /> <span>Dashboard</span></a><a href="/learn/software-engineering"><BookOpen /> <span>Learning path</span></a><a href="/readiness"><CircleDot /> <span>Readiness</span></a><a href="/achievements"><Check /> <span>Achievements</span></a><a href="/access"><Clock /> <span>Access & billing</span></a></nav>
         <span className="mono-label">ACCOUNT</span>
-        <nav><a href="/login"><LogOut /> <span>Sign out</span></a></nav>
+        <nav><a href="/settings"><CircleDot /> <span>Settings</span></a><a href="/login"><LogOut /> <span>Sign out</span></a></nav>
       </div>
     </aside>
     <main className="learner-main">{children}</main>
