@@ -297,16 +297,16 @@ export const learnerApi = {
       body: JSON.stringify({ language, code }),
     });
   },
-  run(unitId: string, unitVersionId: string, language: string, code: string) {
+  run(unitId: string, language: string, code: string) {
     return request<JobAccepted>(`/units/${unitId}/run`, {
       method: "POST",
-      body: JSON.stringify({ unit_version_id: unitVersionId, language, code }),
+      body: JSON.stringify({ language, code }),
     });
   },
-  submit(unitId: string, unitVersionId: string, language: string, code: string) {
+  submit(unitId: string, language: string, code: string) {
     return request<JobAccepted>(`/units/${unitId}/submit`, {
       method: "POST",
-      body: JSON.stringify({ unit_version_id: unitVersionId, language, code }),
+      body: JSON.stringify({ language, code }),
     });
   },
   getRunResult(taskId: string) {
