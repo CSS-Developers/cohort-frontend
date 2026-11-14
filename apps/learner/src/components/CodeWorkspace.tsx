@@ -55,12 +55,12 @@ export default function CodeWorkspace({ unitId }: { unitId?: string }) {
 
   useEffect(() => {
     if (!backendMode || !unitId || !getAccessToken()) return;
-    const interval = window.setInterval(() => {
+    const timer = window.setTimeout(() => {
       void learnerApi.saveDraft(unitId, language, code).catch((requestError: unknown) => {
         setError(requestError instanceof ApiError ? requestError.message : "Unable to autosave this draft.");
       });
-    }, 10_000);
-    return () => window.clearInterval(interval);
+    }, 1500);
+    return () => window.clearTimeout(timer);
   }, [backendMode, code, language, unitId]);
 
   async function saveDraft() {
@@ -71,11 +71,11 @@ export default function CodeWorkspace({ unitId }: { unitId?: string }) {
     setError("");
     setIsBusy(true);
     try {
-      if (!backendMode || !unitId) {
+      if (!backendMode || !unitId || !unit?.unit_version_id) {
         setResult({ status: "completed", results: [{ name: "sample", passed: true, message: "3 of 3 visible tests passed in 42ms." }] });
       } else {
         await saveDraft();
-        const job = await learnerApi.run(unitId, language, code);
+        const job = await learnerApi.run(unitId, unit.unit_version_id, language, code);
         setResult(await pollJob(() => learnerApi.getRunResult(job.job_id)));
       }
       setActiveTab("output");
@@ -90,11 +90,11 @@ export default function CodeWorkspace({ unitId }: { unitId?: string }) {
     setError("");
     setIsBusy(true);
     try {
-      if (!backendMode || !unitId) {
+      if (!backendMode || !unitId || !unit?.unit_version_id) {
         setResult({ status: "completed", passed: true, passed_count: 3, total: 3, results: [{ name: "sample", passed: true, message: "Solution submitted in mock mode." }] });
       } else {
         await saveDraft();
-        const job = await learnerApi.submit(unitId, language, code);
+        const job = await learnerApi.submit(unitId, unit.unit_version_id, language, code);
         setResult(await pollJob(() => learnerApi.getSubmitResult(job.job_id)));
       }
       setActiveTab("output");

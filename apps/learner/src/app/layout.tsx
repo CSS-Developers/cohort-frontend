@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import OfflineRegistration from "../components/OfflineRegistration";
+import { AuthProvider } from "../components/AuthProvider";
 import { ThemeProvider, themeInitScript } from "../components/ThemeProvider";
 import { ToastProvider } from "../../../../packages/ui/src/interactive";
 
@@ -42,11 +43,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </a>
         <OfflineRegistration />
         <ThemeProvider>
-          <ToastProvider>
-            <div id="main-content" tabIndex={-1}>
-              {children}
-            </div>
-          </ToastProvider>
+          <AuthProvider>
+            <ToastProvider>
+              <div id="main-content" tabIndex={-1}>
+                {children}
+              </div>
+            </ToastProvider>
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>

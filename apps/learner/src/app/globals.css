@@ -131,3 +131,31 @@
 .ui-notification small{color:var(--text-secondary);font-size:11px}
 .ui-notification-dot{background:var(--brand-primary);border-radius:50%;flex:none;height:7px;margin-top:6px;width:7px}
 
+
+/* -- App shell: account menu, notifications, loading (spec 18.4) -------- */
+.nav-account{align-items:center;display:flex;gap:10px}
+.notification-bell{position:relative}
+.notification-trigger{position:relative}
+.notification-glyph{font-size:15px;line-height:1}
+.notification-count{align-items:center;background:var(--status-danger);border-radius:var(--radius-pill);color:#fff;display:flex;font:600 9px/1 var(--font-body);height:16px;justify-content:center;min-width:16px;padding:0 4px;position:absolute;right:5px;top:5px}
+.notification-panel{background:var(--surface-raised);border:1px solid var(--border-default);border-radius:var(--radius-card);box-shadow:var(--shadow-menu);min-width:300px;padding:8px;position:absolute;right:0;top:calc(100% + 10px);width:340px;z-index:40}
+.notification-panel-head{align-items:center;border-bottom:1px solid var(--border-default);display:flex;justify-content:space-between;padding:10px 12px}
+.notification-panel-head strong{font-size:12px}
+.notification-panel-head .text-button{font-size:10px}
+.notification-empty{color:var(--text-secondary);font-size:12px;margin:0;padding:18px 12px;text-align:center}
+.notification-dot-spacer{flex:none;height:7px;margin-top:6px;width:7px}
+.notification-time{color:var(--text-secondary);display:block;font-size:10px;margin-top:4px}
+[data-theme="dark"] .notification-panel{background:var(--surface-raised);border-color:var(--border-default)}
+.sidebar-signout{align-items:center;background:transparent;border:0;border-radius:5px;color:var(--muted);cursor:pointer;display:flex;font:inherit;font-size:12px;gap:11px;padding:12px;text-align:left;width:100%}
+.sidebar-signout:hover{background:var(--status-danger-tint);color:var(--status-danger)}
+.sidebar-signout:disabled{opacity:.6}
+.sidebar-signout svg{color:var(--cyan);height:18px;width:18px}
+.profile-dropdown button.profile-sign-out{align-items:center;background:transparent;border:0;border-top:1px solid var(--border-default);border-radius:0 0 4px 4px;color:#b9594f;cursor:pointer;display:flex;font:inherit;font-size:11px;gap:7px;margin-top:4px;padding:10px;text-align:left;width:100%}
+.profile-dropdown button.profile-sign-out:hover{background:var(--status-danger-tint)}
+.profile-dropdown-heading small{align-items:center;color:var(--muted);display:flex;font-size:10px;gap:6px;overflow:hidden;text-overflow:ellipsis}
+.profile-dropdown-heading .ui-badge{font-size:9px;padding:4px 7px}
+.quiet-hours{display:flex;gap:10px}
+.quiet-hours label{display:grid;font-size:11px;gap:4px}
+.quiet-hours input{background:var(--surface-raised);border:1px solid var(--border-default);border-radius:var(--radius-input);color:var(--text-primary);font:400 12px var(--font-body);padding:8px}
+.learner-loading{display:grid;padding:80px 32px;min-height:420px;align-content:start}
+@media(max-width:700px){.notification-panel{min-width:0;position:fixed;left:12px;right:12px;top:64px;width:auto}.profile-menu-name{display:none}.quiet-hours{flex-wrap:wrap}}

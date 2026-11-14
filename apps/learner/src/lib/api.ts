@@ -30,7 +30,44 @@ export function storeAccessToken(token: string): void {
   window.sessionStorage.setItem(ACCESS_TOKEN_KEY, token);
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+export function clearAccessToken(): void {
+  if (typeof window === "undefined") return;
+  window.sessionStorage.removeItem(ACCESS_TOKEN_KEY);
+}
+
+export const SESSION_EXPIRED_EVENT = "cohort:session-expired";
+
+let refreshInFlight: Promise<boolean> | null = null;
+
+async function readBody(response: Response): Promise<unknown> {
+  return response.json().catch(() => undefined);
+}
+
+export async function refreshAccessToken(): Promise<boolean> {
+  if (!API_BASE_URL) return false;
+  if (refreshInFlight) return refreshInFlight;
+
+  refreshInFlight = (async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const body = (await readBody(response)) as { access?: string } | undefined;
+      if (!response.ok || !body?.access) return false;
+      storeAccessToken(body.access);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+
+  return refreshInFlight;
+}
+
+async function request<T>(path: string, init: RequestInit = {}, retryOn401 = true): Promise<T> {
   if (!API_BASE_URL) throw new ApiError("The local API is not configured.", 0);
 
   const headers = new Headers(init.headers);
@@ -38,17 +75,31 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = getAccessToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...init,
-    headers,
-    credentials: "include",
-  });
-  const body = await response.json().catch(() => undefined);
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...init,
+      headers,
+      credentials: "include",
+    });
+  } catch {
+    throw new ApiError("The API is unreachable. Check your connection and try again.", 0, "NETWORK_ERROR");
+  }
+
+  if (response.status === 401 && retryOn401 && !path.startsWith("/auth/login") && !path.startsWith("/auth/refresh")) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) return request<T>(path, init, false);
+    clearAccessToken();
+    if (typeof window !== "undefined") window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+  }
+
+  const body = await readBody(response);
   if (!response.ok) {
     throw new ApiError(
-      body?.error?.message ?? `The API request failed with status ${response.status}.`,
+      (body as { error?: { message?: string } } | undefined)?.error?.message ??
+        `The API request failed with status ${response.status}.`,
       response.status,
-      body?.error?.code,
+      (body as { error?: { code?: string } } | undefined)?.error?.code,
     );
   }
   return body as T;
@@ -56,9 +107,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export type PracticeUnit = {
   id: string;
+  unit_version_id: string;
   title: string;
   instructions?: string;
   type: string;
+  version?: number;
   starter_code?: Record<string, string>;
 };
 
@@ -74,13 +127,160 @@ export type SubmitResult = RunResult & {
   total?: number;
 };
 
-export const learnerApi = {
+export type LearnerRole = { role: string; scope: Record<string, unknown> };
+
+export type Learner = {
+  id: string;
+  email: string;
+  phone: string | null;
+  name: string;
+  timezone: string;
+  status: string;
+  email_verified: boolean;
+  phone_verified: boolean;
+  two_factor_enabled: boolean;
+  roles: LearnerRole[];
+};
+
+export type NotificationItem = {
+  id: string;
+  type: string;
+  channel: string;
+  status: string;
+  read_at: string | null;
+  created_at: string;
+  payload?: Record<string, unknown>;
+};
+
+export type NotificationPage = {
+  next: string | null;
+  previous: string | null;
+  results: NotificationItem[];
+};
+
+export type NotificationPreferences = {
+  email: boolean;
+  whatsapp: boolean;
+  sms: boolean;
+  push: boolean;
+  quiet_start: string;
+  quiet_end: string;
+};
+
+export type LoginResult =
+  | { access: string; token_type: string; expires_in: number }
+  | { mfa_required: true; mfa_token: string };
+
+export const authApi = {
   login(identifier: string, password: string) {
-    return request<{ access: string; token_type: string; expires_in: number }>("/auth/login", {
+    return request<LoginResult>(
+      "/auth/login",
+      { method: "POST", body: JSON.stringify({ identifier, password }) },
+      false,
+    );
+  },
+  loginTwoFactor(mfaToken: string, code: string) {
+    return request<{ access: string; token_type: string; expires_in: number }>(
+      "/auth/login/2fa",
+      { method: "POST", body: JSON.stringify({ mfa_token: mfaToken, code }) },
+      false,
+    );
+  },
+  refresh() {
+    return refreshAccessToken();
+  },
+  async logout() {
+    try {
+      await request<undefined>("/auth/logout", { method: "POST" }, false);
+    } finally {
+      clearAccessToken();
+    }
+  },
+  me() {
+    return request<Learner>("/auth/me");
+  },
+  updateMe(input: { name?: string; timezone?: string }) {
+    return request<Learner>("/auth/me", { method: "PATCH", body: JSON.stringify(input) });
+  },
+  changePassword(oldPassword: string, newPassword: string) {
+    return request<undefined>("/auth/password/change", {
       method: "POST",
-      body: JSON.stringify({ identifier, password }),
+      body: JSON.stringify({ old_password: oldPassword, new_password: newPassword }),
     });
   },
+  sendOtp(identifier: string, purpose: "verify_email" | "verify_phone" | "password_reset" | "login_otp") {
+    return request<undefined>("/auth/otp/send", {
+      method: "POST",
+      body: JSON.stringify({ identifier, purpose }),
+    });
+  },
+  verifyOtp(
+    identifier: string,
+    code: string,
+    purpose: "verify_email" | "verify_phone" | "password_reset" | "login_otp",
+  ) {
+    return request<void>("/auth/otp/verify", {
+      method: "POST",
+      body: JSON.stringify({ identifier, code, purpose }),
+    });
+  },
+  signup(input: { email?: string; phone?: string; password: string }) {
+    return request<{ id: string; email: string; phone: string | null; status: string }>("/auth/signup", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+  requestPasswordReset(identifier: string) {
+    return request<undefined>("/auth/password/reset/request", {
+      method: "POST",
+      body: JSON.stringify({ identifier }),
+    });
+  },
+  confirmPasswordReset(identifier: string, code: string, newPassword: string) {
+    return request<undefined>("/auth/password/reset/confirm", {
+      method: "POST",
+      body: JSON.stringify({ identifier, code, new_password: newPassword }),
+    });
+  },
+  setupTwoFactor() {
+    return request<{ uri: string; qr: string }>("/auth/2fa/setup", { method: "POST" });
+  },
+  confirmTwoFactor(code: string) {
+    return request<{ backup_codes: string[] }>("/auth/2fa/confirm", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+    });
+  },
+  disableTwoFactor(password: string, code: string) {
+    return request<undefined>("/auth/2fa/disable", {
+      method: "POST",
+      body: JSON.stringify({ password, code }),
+    });
+  },
+};
+
+export const notificationApi = {
+  list(limit = 12) {
+    return request<NotificationPage>(`/me/notifications?limit=${limit}`);
+  },
+  markRead(id: string) {
+    return request<NotificationItem>(`/me/notifications/${id}/read`, { method: "POST" });
+  },
+  markAllRead() {
+    return request<undefined>("/me/notifications/read-all", { method: "POST" });
+  },
+  getPreferences() {
+    return request<NotificationPreferences>("/me/notification-preferences");
+  },
+  savePreferences(input: Partial<NotificationPreferences>) {
+    return request<NotificationPreferences>("/me/notification-preferences", {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    });
+  },
+};
+
+export const learnerApi = {
   getUnit(unitId: string) {
     return request<PracticeUnit>(`/units/${unitId}`);
   },
@@ -93,16 +293,16 @@ export const learnerApi = {
       body: JSON.stringify({ language, code }),
     });
   },
-  run(unitId: string, language: string, code: string) {
+  run(unitId: string, unitVersionId: string, language: string, code: string) {
     return request<JobAccepted>(`/units/${unitId}/run`, {
       method: "POST",
-      body: JSON.stringify({ language, code }),
+      body: JSON.stringify({ unit_version_id: unitVersionId, language, code }),
     });
   },
-  submit(unitId: string, language: string, code: string) {
+  submit(unitId: string, unitVersionId: string, language: string, code: string) {
     return request<JobAccepted>(`/units/${unitId}/submit`, {
       method: "POST",
-      body: JSON.stringify({ language, code }),
+      body: JSON.stringify({ unit_version_id: unitVersionId, language, code }),
     });
   },
   getRunResult(taskId: string) {
