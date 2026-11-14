@@ -1,8 +1,10 @@
+import { mockCatalogueTrack } from "./mock-catalogue";
+
 export type Unit = { slug: string; title: string; minutes: number; status: "complete" | "current" | "locked"; kind: string };
 export type LearningModule = { slug: string; title: string; summary: string; units: Unit[] };
 export type LearningTrack = { slug: string; name: string; code: string; summary: string; progress: number; modules: LearningModule[] };
 
-export const learningTracks: LearningTrack[] = [{
+const productionTracks: LearningTrack[] = [{
   slug: "software-engineering", name: "Software Engineering", code: "SE", progress: 42,
   summary: "Build reliable web products from first commit to deployed capstone.",
   modules: [
@@ -22,6 +24,8 @@ export const learningTracks: LearningTrack[] = [{
     ] },
   ],
 }];
+
+export const learningTracks: LearningTrack[] = [...productionTracks, mockCatalogueTrack];
 
 export function getTrack(slug: string) { return learningTracks.find(track => track.slug === slug) ?? learningTracks[0]; }
 export function getModule(track: LearningTrack, slug: string) { return track.modules.find(module => module.slug === slug) ?? track.modules[0]; }

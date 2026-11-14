@@ -8,11 +8,14 @@ export function DataSaverToggle() {
   return <button className={`data-saver ${enabled ? "is-on" : ""}`} onClick={() => setEnabled(!enabled)} aria-pressed={enabled}><span>{enabled ? "ON" : "OFF"}</span> Data saver</button>;
 }
 
-export function CheckQuestion() {
+export function CheckQuestion({ question }: { question?: { prompt: string; options: string[] } } = {}) {
   const [selected, setSelected] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const correct = selected === "structure";
-  return <section className="lesson-check"><span className="mono-label">CHECK YOUR UNDERSTANDING</span><h2>Which choice gives a page the clearest structure?</h2><div className="check-options">{[["structure", "Use headings and landmarks"], ["style", "Add more visual effects"], ["speed", "Remove all text"]].map(([value, label]) => <label key={value} className={selected === value ? "is-selected" : ""}><input type="radio" name="check" value={value} checked={selected === value} onChange={event => { setSelected(event.target.value); setSubmitted(false); }} />{label}</label>)}</div><button className="ui-button ui-button--primary" disabled={!selected} onClick={() => setSubmitted(true)}>Check answer</button>{submitted && <p className={correct ? "check-feedback is-correct" : "check-feedback is-wrong"}>{correct ? "Correct. Semantic structure helps people and assistive technology navigate." : "Not quite. Revisit the section on semantic structure and try again."}</p>}</section>;
+  const options = question?.options ?? ["Use headings and landmarks", "Add more visual effects", "Remove all text"];
+  const correctValue = question ? question.options[0] : "Use headings and landmarks";
+  const isCorrect = selected === correctValue;
+  return <section className="lesson-check"><span className="mono-label">CHECK YOUR UNDERSTANDING</span><h2>{question?.prompt ?? "Which choice gives a page the clearest structure?"}</h2><div className="check-options">{options.map(label => <label key={label} className={selected === label ? "is-selected" : ""}><input type="radio" name="check" value={label} checked={selected === label} onChange={event => { setSelected(event.target.value); setSubmitted(false); }} />{label}</label>)}</div><button className="ui-button ui-button--primary" disabled={!selected} onClick={() => setSubmitted(true)}>Check answer</button>{submitted && <p className={isCorrect ? "check-feedback is-correct" : "check-feedback is-wrong"}>{isCorrect ? "Correct. Keep going." : "Not quite. Revisit the lesson and try again."}</p>}</section>;
 }
 
 export function LessonActions({ previous, next }: { previous?: string; next?: string }) {

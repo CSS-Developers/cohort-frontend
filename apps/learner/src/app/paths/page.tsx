@@ -1,3 +1,3 @@
 import PublicShell from "../../components/PublicShell";
-const paths=[["software-engineering","Software Engineering"],["cloud-devops","Cloud & DevOps"],["cybersecurity","Cybersecurity"],["data-analytics","Data Analytics"]];
+const paths=[["software-engineering","Software Engineering"],["cloud-devops","Cloud & DevOps"],["cybersecurity","Cybersecurity"],["data-analytics","Data Analytics"],["demo-moonberry-workshop","Demo only: Moonberry Workshop"]];
 export default function Paths(){return <PublicShell><main className="simple-page shell"><span className="mono-label">CURRICULUM // 04 TRACKS</span><h1>Choose your<br/><span>technical direction.</span></h1><div className="simple-cards">{paths.map(([slug,path])=><article key={slug}><span className="mono-label">TRACK</span><h2>{path}</h2><p>Practical modules, hands-on labs, and project-based assessment.</p><a href={`/paths/${slug}`}>View curriculum ↗</a></article>)}</div></main></PublicShell>}

@@ -5,6 +5,7 @@ const tracks: Record<string, { name: string; code: string; summary: string; modu
   "cloud-devops": { name: "Cloud & DevOps", code: "CD", summary: "Ship and operate resilient services with modern cloud workflows.", modules: ["Linux and networking", "Containers and CI/CD", "Cloud infrastructure", "Operations project"] },
   cybersecurity: { name: "Cybersecurity", code: "CY", summary: "Develop practical defensive skills through guided labs and incident scenarios.", modules: ["Security foundations", "Threat detection", "Web application security", "Blue-team capstone"] },
   "data-analytics": { name: "Data Analytics", code: "DA", summary: "Turn messy datasets into decisions with reproducible analysis.", modules: ["SQL and data modelling", "Python analysis", "Dashboards and storytelling", "Analytics capstone"] },
+  "demo-moonberry-workshop": { name: "Demo only: Moonberry Workshop", code: "DEMO", summary: "A fictional catalogue seeded by cohort-backend for local development and UI testing.", modules: ["Demo level: Paper Moon"] },
 };
 
 export function generateStaticParams() { return Object.keys(tracks).map(slug => ({ slug })); }
