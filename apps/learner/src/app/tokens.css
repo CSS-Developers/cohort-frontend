@@ -1,0 +1,162 @@
+/* Design tokens — spec §18. Every colour, type, spacing and motion value is
+   declared once here and consumed through var() in globals.css and the
+   shared UI package. No component should write a raw hex value. */
+
+:root {
+  color-scheme: light;
+
+  /* Brand */
+  --brand-primary: #08a7b5;
+  --brand-primary-hover: #0894a0;
+  --brand-secondary: #e6a62c;
+  --brand-tint: rgba(8, 167, 181, 0.08);
+
+  /* Surfaces */
+  --surface-base: #f7fafb;
+  --surface-raised: #ffffff;
+  --surface-sunken: #eef1f5;
+  --surface-inverse: #0c1720;
+
+  /* Borders */
+  --border-default: #dce5e9;
+  --border-strong: #c3d2d8;
+
+  /* Text */
+  --text-primary: #0c1720;
+  --text-secondary: #63727c;
+  --text-inverse: #f2f7f8;
+
+  /* Status */
+  --status-success: #16a34a;
+  --status-warning: #d97706;
+  --status-danger: #dc2626;
+  --status-info: #2563eb;
+
+  /* Status tints */
+  --status-success-tint: #e8f7f4;
+  --status-warning-tint: #fff5df;
+  --status-danger-tint: #fdeeee;
+  --status-info-tint: #e8f0fd;
+
+  /* Radius */
+  --radius-input: 6px;
+  --radius-card: 10px;
+  --radius-pill: 999px;
+
+  /* Spacing — 4px base scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  /* Typography */
+  --font-body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-code: "JetBrains Mono", "DM Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+  --text-display: 600 32px/40px var(--font-body);
+  --text-h1: 600 24px/32px var(--font-body);
+  --text-h2: 600 20px/28px var(--font-body);
+  --text-h3: 600 16px/24px var(--font-body);
+  --text-body: 400 16px/26px var(--font-body);
+  --text-small: 400 14px/20px var(--font-body);
+  --text-caption: 400 12px/16px var(--font-body);
+
+  /* Elevation — flat by default, one level for menus and dialogs */
+  --shadow-menu: 0 16px 35px rgba(24, 54, 66, 0.11);
+
+  /* Motion */
+  --motion-fast: 150ms;
+  --motion-panel: 180ms;
+  --motion-celebration: 1200ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Layout */
+  --content-max: 1200px;
+  --reading-max: 720px;
+
+  /* Legacy aliases kept so existing component CSS keeps working while it is
+     migrated onto the token names above. */
+  --ink: var(--text-primary);
+  --muted: var(--text-secondary);
+  --line: var(--border-default);
+  --cyan: var(--brand-primary);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --brand-primary: #22c3d1;
+  --brand-primary-hover: #45d3df;
+  --brand-secondary: #fbbf24;
+  --brand-tint: rgba(34, 195, 209, 0.16);
+
+  --surface-base: #0f1420;
+  --surface-raised: #171d2b;
+  --surface-sunken: #0b0f18;
+  --surface-inverse: #e8ecf2;
+
+  --border-default: #2a3243;
+  --border-strong: #3a4557;
+
+  --text-primary: #e8ecf2;
+  --text-secondary: #9aa4b5;
+  --text-inverse: #0c1720;
+
+  --status-success: #4ade80;
+  --status-warning: #fbbf24;
+  --status-danger: #f87171;
+  --status-info: #60a5fa;
+
+  --status-success-tint: #14291f;
+  --status-warning-tint: #2a2113;
+  --status-danger-tint: #2c171a;
+  --status-info-tint: #14203a;
+
+  --shadow-menu: 0 16px 35px rgba(0, 0, 0, 0.45);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --brand-primary: #22c3d1;
+    --brand-primary-hover: #45d3df;
+    --brand-secondary: #fbbf24;
+    --brand-tint: rgba(34, 195, 209, 0.16);
+
+    --surface-base: #0f1420;
+    --surface-raised: #171d2b;
+    --surface-sunken: #0b0f18;
+    --surface-inverse: #e8ecf2;
+
+    --border-default: #2a3243;
+    --border-strong: #3a4557;
+
+    --text-primary: #e8ecf2;
+    --text-secondary: #9aa4b5;
+    --text-inverse: #0c1720;
+
+    --status-success: #4ade80;
+    --status-warning: #fbbf24;
+    --status-danger: #f87171;
+    --status-info: #60a5fa;
+
+    --status-success-tint: #14291f;
+    --status-warning-tint: #2a2113;
+    --status-danger-tint: #2c171a;
+    --status-info-tint: #14203a;
+
+    --shadow-menu: 0 16px 35px rgba(0, 0, 0, 0.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-panel: 0ms;
+    --motion-celebration: 0ms;
+  }
+}
