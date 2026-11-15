@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@cohort/ui':
+        specifier: file:../../packages/ui
+        version: file:../../packages/ui(@types/react@19.2.2)(react@19.2.0)
       next:
         specifier: 16.0.1
         version: 16.0.1(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
@@ -32,6 +35,15 @@ importers:
         version: 5.9.3
 
 packages:
+
+  '@cohort/ui@file:../../packages/ui':
+    resolution: {directory: ../../packages/ui, type: directory}
+    peerDependencies:
+      '@types/react': 19.2.2
+      react: 19.2.0
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
 
   '@emnapi/runtime@1.11.3':
     resolution: {integrity: sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA==}
@@ -355,6 +367,12 @@ packages:
     resolution: {integrity: sha512-Zz+aZWSj8LE6zoxD+xrjh4VfkIG8Ya6LvYkZqtUQGJPZjYl53ypCaUwWqo7eI0x66KBGeRo+mlBEkMSeSZ38Nw==}
 
 snapshots:
+
+  '@cohort/ui@file:../../packages/ui(@types/react@19.2.2)(react@19.2.0)':
+    dependencies:
+      react: 19.2.0
+    optionalDependencies:
+      '@types/react': 19.2.2
 
   '@emnapi/runtime@1.11.3':
     dependencies:

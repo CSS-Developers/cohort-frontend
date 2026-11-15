@@ -1,1 +1,22 @@
-{"name":"@cohort/learner","private":true,"scripts":{"dev":"next dev","build":"next build","type-check":"tsc --noEmit"},"dependencies":{"next":"16.0.1","react":"19.2.0","react-dom":"19.2.0"},"devDependencies":{"@types/node":"24.10.1","@types/react":"19.2.2","@types/react-dom":"19.2.2","typescript":"5.9.3"}}
+{
+  "name": "@cohort/learner",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cohort/ui": "file:../../packages/ui",
+    "next": "16.0.1",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "@types/react": "19.2.2",
+    "@types/react-dom": "19.2.2",
+    "typescript": "5.9.3"
+  },
+  "packageManager": "pnpm@10.0.0"
+}
