@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import OfflineRegistration from "../components/OfflineRegistration";
 import OfflineBanner from "../components/OfflineBanner";
+import WebVitals from "../components/WebVitals";
 import { AuthProvider } from "../components/AuthProvider";
 import { PreferencesProvider, preferencesInitScript } from "../components/PreferencesProvider";
 import { ThemeProvider, themeInitScript } from "../components/ThemeProvider";
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           Skip to content
         </a>
         <OfflineRegistration />
+        <WebVitals />
         <ThemeProvider>
           <PreferencesProvider>
             <AuthProvider>

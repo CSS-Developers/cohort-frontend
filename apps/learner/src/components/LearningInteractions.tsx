@@ -16,7 +16,6 @@ export function DataSaverToggle() {
 export function CheckQuestion({ question }: { question?: { prompt: string; options: string[] } } = {}) {
   const [selected, setSelected] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const correct = selected === "structure";
   const options = question?.options ?? ["Use headings and landmarks", "Add more visual effects", "Remove all text"];
   const correctValue = question ? question.options[0] : "Use headings and landmarks";
   const isCorrect = selected === correctValue;

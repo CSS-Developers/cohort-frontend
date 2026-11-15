@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useAuth } from "./AuthProvider";
 import { ApiError, examApi, type ExamReadiness, type ExamSummary, type OfficialResult } from "../lib/api";
-import { demoExams } from "../lib/assessment";
 import {
   demoOfficialResults,
   demoReadiness,

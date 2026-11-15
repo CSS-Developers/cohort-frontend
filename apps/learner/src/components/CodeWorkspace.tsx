@@ -88,9 +88,7 @@ export default function CodeWorkspace({ unitId }: { unitId?: string }) {
     try {
       const stored = window.localStorage.getItem(hintKey);
       if (stored) setHintCount(Math.min(3, Number(stored) || 0));
-    } catch {
-      undefined;
-    }
+    } catch {}
   }, [hintKey]);
 
   useEffect(() => {
@@ -181,9 +179,7 @@ export default function CodeWorkspace({ unitId }: { unitId?: string }) {
     setHintCount(next);
     try {
       window.localStorage.setItem(hintKey, String(next));
-    } catch {
-      undefined;
-    }
+    } catch {}
   }
 
   async function runCode() {

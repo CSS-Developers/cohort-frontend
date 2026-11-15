@@ -70,7 +70,6 @@ export default function SecurityPanel({ setupToken }: { setupToken?: string }) {
   const forced = Boolean(setupToken) && status !== "authenticated";
   const mandatory = roleNeedsMfa(user?.roles);
   const state = twoFactorState(user);
-  const copy = twoFactorCopy[state];
 
   const [localEnabled, setLocalEnabled] = useState<boolean | null>(null);
   const enabled = localEnabled ?? Boolean(user?.two_factor_enabled);
