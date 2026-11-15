@@ -1,32 +1,4 @@
-import { apiRequest } from "./api";
-
-type ListEnvelope<T> = { next: string | null; previous: string | null; results: T[] };
-
-type ApiTrackSummary = {
-  id: string;
-  slug: string;
-  name: string;
-  flagship_exam_code?: string;
-  levels?: ApiLevel[];
-};
-
-type ApiLevel = { id: string; track_id: string; order: number; name: string };
-
-type ApiModule = { id: string; level_id: string; order: number; week_number: number; title: string };
-
-type ApiUnitSummary = {
-  id: string;
-  module_id: string;
-  order: number;
-  type: string;
-  title: string;
-  locked: boolean;
-  objective_codes: string[];
-};
-
-type ApiOutline = { modules: ApiModule[]; units: ApiUnitSummary[] };
-
-type ApiEnrollment = { id: string; track_id: string; status: string };
+import { loadEnrolledUnits } from "./catalogue";
 
 export type LabType = "terminal" | "sql";
 
@@ -60,51 +32,19 @@ export function labHref(lab: LabSummary): string {
 }
 
 export async function loadLabs(): Promise<LabSummary[]> {
-  const [tracks, enrollments] = await Promise.all([
-    apiRequest<ListEnvelope<ApiTrackSummary>>("/tracks?limit=100"),
-    apiRequest<ListEnvelope<ApiEnrollment>>("/me/enrollments?limit=100"),
-  ]);
-
-  const enrolled = enrollments.results.filter(
-    enrollment => enrollment.status === "active" || enrollment.status === "paused",
-  );
-  const labs: LabSummary[] = [];
-
-  for (const enrollment of enrolled) {
-    const summary = tracks.results.find(track => track.id === enrollment.track_id);
-    if (!summary) continue;
-    const track = await apiRequest<ApiTrackSummary>(
-      `/tracks/${encodeURIComponent(summary.slug)}`,
-    ).catch(() => null);
-    if (!track) continue;
-    const levels = [...(track.levels ?? [])].sort((a, b) => a.order - b.order);
-    const outlines = await Promise.all(
-      levels.map(level =>
-        apiRequest<ApiOutline>(`/levels/${level.id}/outline`).catch(() => null),
-      ),
-    );
-    for (const outline of outlines) {
-      if (!outline) continue;
-      const modules = [...outline.modules].sort((a, b) => a.order - b.order);
-      for (const unit of outline.units) {
-        if (unit.type !== "lab" || unit.locked) continue;
-        const module = modules.find(entry => entry.id === unit.module_id);
-        if (!module) continue;
-        labs.push({
-          unitId: unit.id,
-          title: unit.title,
-          trackSlug: track.slug,
-          trackName: track.name,
-          moduleSlug: module.id,
-          moduleTitle: module.title,
-          enrollmentId: enrollment.id,
-          objectives: unit.objective_codes ?? [],
-          labType: inferLabType(unit.title),
-          minutes: 45,
-        });
-      }
-    }
-  }
+  const units = await loadEnrolledUnits("lab");
+  const labs = units.map<LabSummary>(entry => ({
+    unitId: entry.unit.id,
+    title: entry.unit.title,
+    trackSlug: entry.track.slug,
+    trackName: entry.track.name,
+    moduleSlug: entry.module.id,
+    moduleTitle: entry.module.title,
+    enrollmentId: entry.enrollmentId,
+    objectives: entry.unit.objective_codes ?? [],
+    labType: inferLabType(entry.unit.title),
+    minutes: 45,
+  }));
 
   return labs.sort(
     (a, b) =>

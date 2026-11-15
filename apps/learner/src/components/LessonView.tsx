@@ -294,6 +294,23 @@ export default function LessonView({
               </section>
             ) : null}
 
+            {unit.type === "project" ? (
+              <section className="lesson-lab-cta">
+                <span className="mono-label">PROJECT SUBMISSION</span>
+                <h2>Build it, then get it reviewed.</h2>
+                <p>
+                  Submit a public repository, a deployed link and a write-up. A mentor marks the work
+                  against the rubric and you can resubmit if changes are requested.
+                </p>
+                <a
+                  className="ui-button ui-button--primary"
+                  href={`/projects/${unit.id}?enrollment=${encodeURIComponent(path?.enrollmentId ?? "")}`}
+                >
+                  Open project <ArrowRight />
+                </a>
+              </section>
+            ) : null}
+
             {unit.check_questions.map(question => (
               <section className="lesson-check" key={question.id}>
                 <span className="mono-label">CHECK YOUR UNDERSTANDING</span>

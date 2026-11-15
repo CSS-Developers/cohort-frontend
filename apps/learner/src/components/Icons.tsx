@@ -61,6 +61,10 @@ export function Terminal({ className }: IconProps) {
   return <svg {...iconProps(className)}><path d="m4 17l6-6l-6-6m8 14h8" /></svg>;
 }
 
+export function FolderCode({ className }: IconProps) {
+  return <svg {...iconProps(className)}><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /><path d="m9 13l2 2l-2 2m6-4l-2 2l2 2" /></svg>;
+}
+
 export function RotateCcw({ className }: IconProps) {
   return <svg {...iconProps(className)}><path d="M3 12a9 9 0 1 0 9-9a9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>;
 }

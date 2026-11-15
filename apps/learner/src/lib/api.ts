@@ -456,6 +456,98 @@ export type LabCheckResult = {
   details?: unknown;
 };
 
+export type ProjectRepositoryCheck = {
+  id: string;
+  payload?: Record<string, unknown>;
+  status: string;
+  error_code: string;
+  commit_sha: string;
+  readme_path: string;
+  checked_at: string | null;
+  created_at: string;
+};
+
+export type ProjectReview = {
+  id: string;
+  submission_id: string;
+  outcome: "approved" | "changes_requested";
+  feedback: string;
+  rubric_scores?: Record<string, number>;
+  is_second_review?: boolean;
+  updated_at?: string;
+};
+
+export type ProjectSubmission = {
+  id: string;
+  enrollment_id: string;
+  unit_id: string;
+  repo_url: string;
+  live_url: string;
+  writeup: string;
+  attempt: number;
+  status: "submitted" | "in_review" | "changes_requested" | "approved";
+  unit_version_id: string | null;
+  validation_status: "legacy" | "pending" | "failed" | "accepted";
+  repository_commit: string;
+  repository_checked_at: string | null;
+  repository_checks: ProjectRepositoryCheck[];
+  created_at: string;
+  second_review_required: boolean | null;
+  disagreement: boolean;
+  reviews: ProjectReview[];
+  approval_id: string | null;
+};
+
+export type ProjectPage = {
+  next: string | null;
+  previous: string | null;
+  results: ProjectSubmission[];
+};
+
+export const projectApi = {
+  list() {
+    return request<ProjectPage>("/me/projects?limit=100");
+  },
+  submit(
+    unitId: string,
+    input: {
+      enrollment_id: string;
+      unit_version_id?: string;
+      repo_url: string;
+      live_url?: string;
+      writeup?: string;
+      video?: File | null;
+    },
+    idempotencyKey: string,
+  ) {
+    if (input.video) {
+      const body = new FormData();
+      body.append("enrollment_id", input.enrollment_id);
+      if (input.unit_version_id) body.append("unit_version_id", input.unit_version_id);
+      body.append("repo_url", input.repo_url);
+      if (input.live_url) body.append("live_url", input.live_url);
+      if (input.writeup) body.append("writeup", input.writeup);
+      body.append("video", input.video);
+      return request<ProjectSubmission>(`/units/${unitId}/projects`, {
+        method: "POST",
+        headers: { "Idempotency-Key": idempotencyKey },
+        body,
+      });
+    }
+    return request<ProjectSubmission>(`/units/${unitId}/projects`, {
+      method: "POST",
+      headers: { "Idempotency-Key": idempotencyKey },
+      body: JSON.stringify({
+        enrollment_id: input.enrollment_id,
+        unit_version_id: input.unit_version_id,
+        repo_url: input.repo_url,
+        live_url: input.live_url ?? "",
+        writeup: input.writeup ?? "",
+      }),
+    });
+  },
+};
+
 export const labApi = {
   start(
     unitId: string,

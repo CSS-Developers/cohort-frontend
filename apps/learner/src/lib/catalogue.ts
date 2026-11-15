@@ -29,6 +29,61 @@ export type ApiEnrollment = {
   started_at: string;
   status: string;
 };
+
+export type EnrolledUnit = {
+  unit: ApiUnitSummary;
+  track: { id: string; slug: string; name: string };
+  module: ApiModule;
+  level: ApiLevel;
+  enrollmentId: string;
+};
+
+export async function loadEnrolledUnits(type: string): Promise<EnrolledUnit[]> {
+  const [tracks, enrollments] = await Promise.all([
+    get<ListEnvelope<ApiTrack>>("/tracks?limit=100"),
+    get<ListEnvelope<ApiEnrollment>>("/me/enrollments?limit=100"),
+  ]);
+
+  const enrolled = enrollments.results.filter(
+    enrollment => enrollment.status === "active" || enrollment.status === "paused",
+  );
+  const found: EnrolledUnit[] = [];
+
+  for (const enrollment of enrolled) {
+    const summary = tracks.results.find(track => track.id === enrollment.track_id);
+    if (!summary) continue;
+    const track = await get<ApiTrack>(`/tracks/${encodeURIComponent(summary.slug)}`).catch(
+      () => null,
+    );
+    if (!track) continue;
+    const levels = [...(track.levels ?? [])].sort((a, b) => a.order - b.order);
+    const outlines = await Promise.all(
+      levels.map(level =>
+        get<ApiOutline>(`/levels/${level.id}/outline`)
+          .then(outline => ({ level, outline }))
+          .catch(() => null),
+      ),
+    );
+    for (const entry of outlines) {
+      if (!entry) continue;
+      const modules = [...entry.outline.modules].sort((a, b) => a.order - b.order);
+      for (const unit of entry.outline.units) {
+        if (unit.type !== type || unit.locked) continue;
+        const module = modules.find(item => item.id === unit.module_id);
+        if (!module) continue;
+        found.push({
+          unit,
+          track: { id: track.id, slug: track.slug, name: track.name },
+          module,
+          level: entry.level,
+          enrollmentId: enrollment.id,
+        });
+      }
+    }
+  }
+
+  return found;
+}
 export type ApiResume = {
   enrollment_id: string;
   unit_id: string | null;
