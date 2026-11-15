@@ -2,10 +2,15 @@
 
 import { useState } from "react";
 import { ArrowLeft, ArrowRight, Check } from "./Icons";
+import { usePreferences } from "./PreferencesProvider";
 
 export function DataSaverToggle() {
-  const [enabled, setEnabled] = useState(false);
-  return <button className={`data-saver ${enabled ? "is-on" : ""}`} onClick={() => setEnabled(!enabled)} aria-pressed={enabled}><span>{enabled ? "ON" : "OFF"}</span> Data saver</button>;
+  const { dataSaver, setDataSaver } = usePreferences();
+  return (
+    <button className={`data-saver ${dataSaver ? "is-on" : ""}`} onClick={() => setDataSaver(!dataSaver)} aria-pressed={dataSaver}>
+      <span>{dataSaver ? "ON" : "OFF"}</span> Data saver
+    </button>
+  );
 }
 
 export function CheckQuestion({ question }: { question?: { prompt: string; options: string[] } } = {}) {

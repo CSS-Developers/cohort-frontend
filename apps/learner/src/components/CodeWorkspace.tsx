@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { ApiError, getAccessToken, isApiConfigured, learnerApi, pollJob, type PracticeUnit, type RunResult, type SubmitResult } from "../lib/api";
 import { Check, CircleDot } from "./Icons";
+import type { CodeEditorHandle } from "./CodeEditor";
 
 const CodeEditor = dynamic(() => import("./CodeEditor"), {
   ssr: false,
@@ -23,6 +24,20 @@ const HINTS = [
   "Start with a single <main> landmark and one <h1> so the page has an obvious subject.",
   "The role belongs in a <p>. Keep copy short enough to scan on a phone.",
   "On submit, HTML/CSS is graded by a parser: check tag nesting and that every attribute is quoted.",
+];
+
+const SYMBOLS: Array<{ label: string; glyph: string; insert: string }> = [
+  { label: "Open parenthesis", glyph: "(", insert: "(" },
+  { label: "Close parenthesis", glyph: ")", insert: ")" },
+  { label: "Open square bracket", glyph: "[", insert: "[" },
+  { label: "Close square bracket", glyph: "]", insert: "]" },
+  { label: "Open curly brace", glyph: "{", insert: "{" },
+  { label: "Close curly brace", glyph: "}", insert: "}" },
+  { label: "Colon", glyph: ":", insert: ":" },
+  { label: "Equals", glyph: "=", insert: "=" },
+  { label: "Double quote", glyph: '"', insert: '"' },
+  { label: "Single quote", glyph: "'", insert: "'" },
+  { label: "Indent", glyph: "⇥", insert: "    " },
 ];
 
 const languageLabels: Record<string, string> = {
@@ -64,6 +79,7 @@ export default function CodeWorkspace({ unitId }: { unitId?: string }) {
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [loaded, setLoaded] = useState(false);
   const saveTimer = useRef<number | null>(null);
+  const editorRef = useRef<CodeEditorHandle>(null);
 
   const backendMode = isApiConfigured(unitId) && Boolean(getAccessToken());
   const hintKey = `cohort_hints_${unitId ?? "preview"}`;
@@ -288,7 +304,27 @@ export default function CodeWorkspace({ unitId }: { unitId?: string }) {
               </button>
             </div>
           </div>
-          <CodeEditor value={code} language={toApiLanguage(language)} onChange={setCode} label="Practice code editor" />
+          <CodeEditor
+            ref={editorRef}
+            value={code}
+            language={toApiLanguage(language)}
+            onChange={setCode}
+            label="Practice code editor"
+          />
+          <div className="editor-symbols" role="toolbar" aria-label="Common code symbols">
+            <span className="mono-label">QUICK KEYS</span>
+            {SYMBOLS.map(symbol => (
+              <button
+                key={symbol.label}
+                type="button"
+                onMouseDown={event => event.preventDefault()}
+                onClick={() => editorRef.current?.insert(symbol.insert)}
+                aria-label={symbol.label}
+              >
+                {symbol.glyph}
+              </button>
+            ))}
+          </div>
           <div className="workspace-actions">
             <button type="button" className="ui-button ui-button--secondary" onClick={() => void runCode()} disabled={isBusy || isHtml} title={isHtml ? "HTML/CSS is graded on submit" : undefined}>
               {isHtml ? "Run unavailable" : isBusy ? "Running…" : "Run sample"}

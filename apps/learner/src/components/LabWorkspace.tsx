@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "./AuthProvider";
 import { ApiError, apiRequest, labApi, type LabSessionState } from "../lib/api";
+import { labEstimate } from "../lib/offline";
 import {
   demoCheck,
   demoInstructions,
@@ -571,14 +572,20 @@ export default function LabWorkspace({
             </div>
             <div className="lab-console-actions">
               {!session ? (
-                <button
-                  type="button"
-                  className="ui-button ui-button--primary"
-                  onClick={() => void startSession()}
-                  disabled={starting}
-                >
-                  <Terminal /> {starting ? "Starting…" : "Start environment"}
-                </button>
+                <>
+                  <span className="lab-data-estimate">
+                    <span className="mono-label">DATA</span> {labEstimate(labType).label}{" "}
+                    <small>{labEstimate(labType).note}</small>
+                  </span>
+                  <button
+                    type="button"
+                    className="ui-button ui-button--primary"
+                    onClick={() => void startSession()}
+                    disabled={starting}
+                  >
+                    <Terminal /> {starting ? "Starting…" : "Start environment"}
+                  </button>
+                </>
               ) : (
                 <>
                   <button

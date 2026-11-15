@@ -5,6 +5,8 @@ import { ArrowLeft, ArrowRight, Check } from "./Icons";
 import CodeWorkspace from "./CodeWorkspace";
 import { apiRequest, getAccessToken, isApiBaseConfigured } from "../lib/api";
 import { loadTrackPath, readCachedPath, type PathModule, type PathTrack, type PathUnit } from "../lib/catalogue";
+import { enqueue, isNetworkError, videoEstimate } from "../lib/offline";
+import { usePreferences } from "./PreferencesProvider";
 
 type ApiBlock = {
   type: "heading" | "text" | "code" | "image" | "callout" | "diagram" | "video";
@@ -162,18 +164,40 @@ export default function LessonView({
     }
     setBusy(true);
     try {
-      await apiRequest(`/units/${unit.id}/complete`, {
-        method: "POST",
-        body: JSON.stringify({
-          enrollment_id: path.enrollmentId,
-          unit_version_id: unit.unit_version_id,
-          reached_end: true,
-          check_answers: checkAnswers,
-        }),
+      const body = JSON.stringify({
+        enrollment_id: path.enrollmentId,
+        unit_version_id: unit.unit_version_id,
+        reached_end: true,
+        check_answers: checkAnswers,
       });
+      const queued = !window.navigator.onLine;
+      if (queued) {
+        enqueue({
+          label: `Complete ${unit.title}`,
+          path: `/units/${unit.id}/complete`,
+          method: "POST",
+          body,
+        });
+      } else {
+        try {
+          await apiRequest(`/units/${unit.id}/complete`, { method: "POST", body });
+        } catch (requestError) {
+          if (!isNetworkError(requestError)) throw requestError;
+          enqueue({
+            label: `Complete ${unit.title}`,
+            path: `/units/${unit.id}/complete`,
+            method: "POST",
+            body,
+          });
+        }
+      }
       if (nextHref) window.location.href = nextHref;
       else {
-        setCompletionNote("Lesson complete. This was the last unit in the module.");
+        setCompletionNote(
+          queued
+            ? "Saved offline. This lesson will be marked complete when the connection returns."
+            : "Lesson complete. This was the last unit in the module.",
+        );
       }
     } catch (requestError) {
       setError(
@@ -260,10 +284,12 @@ export default function LessonView({
                 );
               if (block.type === "video" && block.url)
                 return (
-                  <figure className="lesson-video" key={index}>
-                    <video controls src={block.url} aria-label={block.alt ?? "Lesson video"} />
-                    {block.transcript ? <figcaption>{block.transcript}</figcaption> : null}
-                  </figure>
+                  <LessonVideo
+                    key={index}
+                    url={block.url}
+                    label={block.alt ?? "Lesson video"}
+                    transcript={block.transcript}
+                  />
                 );
               if (block.type === "diagram" && block.url)
                 return (
@@ -366,5 +392,45 @@ export default function LessonView({
         </div>
       </article>
     </main>
+  );
+}
+
+function LessonVideo({
+  url,
+  label,
+  transcript,
+}: {
+  url: string;
+  label: string;
+  transcript?: string;
+}) {
+  const { dataSaver } = usePreferences();
+  const [loaded, setLoaded] = useState(false);
+  const estimate = videoEstimate(8);
+
+  return (
+    <figure className="lesson-video">
+      {loaded ? (
+        <video controls autoPlay preload="none" src={url} aria-label={label} />
+      ) : (
+        <div className="lesson-video-gate">
+          <span className="mono-label">VIDEO</span>
+          <strong>{label}</strong>
+          <p>
+            {estimate.label} {estimate.note}
+            {dataSaver ? " Data saver is on, so nothing loads until you tap play." : ""}
+          </p>
+          <button type="button" className="ui-button ui-button--secondary" onClick={() => setLoaded(true)}>
+            Load video
+          </button>
+        </div>
+      )}
+      {transcript ? (
+        <figcaption>
+          <span className="mono-label">TRANSCRIPT</span>
+          <p>{transcript}</p>
+        </figcaption>
+      ) : null}
+    </figure>
   );
 }

@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo } from "react";
+import { forwardRef, useImperativeHandle, useMemo, useRef } from "react";
+import type { ReactCodeMirrorRef } from "@uiw/react-codemirror";
 import { cpp } from "@codemirror/lang-cpp";
 import { html } from "@codemirror/lang-html";
 import { javascript } from "@codemirror/lang-javascript";
@@ -30,26 +31,53 @@ const languageExtensions = {
 
 export type EditorLanguage = keyof typeof languageExtensions;
 
-export default function CodeEditor({
-  value,
-  language,
-  onChange,
-  label,
-}: {
+export type CodeEditorHandle = {
+  insert: (text: string) => void;
+  focus: () => void;
+};
+
+type CodeEditorProps = {
   value: string;
   language: string;
   onChange: (next: string) => void;
   label: string;
-}) {
+};
+
+const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function CodeEditor(
+  { value, language, onChange, label },
+  ref,
+) {
   const { resolved } = useTheme();
+  const editor = useRef<ReactCodeMirrorRef>(null);
   const extensions = useMemo(() => {
     const factory = languageExtensions[language as EditorLanguage];
     return factory ? [...factory()] : [];
   }, [language]);
 
+  useImperativeHandle(
+    ref,
+    () => ({
+      insert(text: string) {
+        const view = editor.current?.view;
+        if (!view) return;
+        const { from, to } = view.state.selection.main;
+        view.dispatch({
+          changes: { from, to, insert: text },
+          selection: { anchor: from + text.length },
+        });
+        view.focus();
+      },
+      focus() {
+        editor.current?.view?.focus();
+      },
+    }),
+    [],
+  );
+
   return (
     <div className="code-editor" data-language={language}>
       <CodeMirror
+        ref={editor}
         value={value}
         height="360px"
         theme={resolved === "dark" ? oneDark : "light"}
@@ -66,4 +94,6 @@ export default function CodeEditor({
       />
     </div>
   );
-}
+});
+
+export default CodeEditor;

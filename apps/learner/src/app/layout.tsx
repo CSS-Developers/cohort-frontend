@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import OfflineRegistration from "../components/OfflineRegistration";
+import OfflineBanner from "../components/OfflineBanner";
 import { AuthProvider } from "../components/AuthProvider";
+import { PreferencesProvider, preferencesInitScript } from "../components/PreferencesProvider";
 import { ThemeProvider, themeInitScript } from "../components/ThemeProvider";
 import { ToastProvider } from "../../../../packages/ui/src/interactive";
 
@@ -36,6 +38,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: preferencesInitScript }} />
       </head>
       <body>
         <a className="skip-link" href="#main-content">
@@ -43,13 +46,16 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </a>
         <OfflineRegistration />
         <ThemeProvider>
-          <AuthProvider>
-            <ToastProvider>
-              <div id="main-content" tabIndex={-1}>
-                {children}
-              </div>
-            </ToastProvider>
-          </AuthProvider>
+          <PreferencesProvider>
+            <AuthProvider>
+              <ToastProvider>
+                <div id="main-content" tabIndex={-1}>
+                  {children}
+                </div>
+                <OfflineBanner />
+              </ToastProvider>
+            </AuthProvider>
+          </PreferencesProvider>
         </ThemeProvider>
       </body>
     </html>

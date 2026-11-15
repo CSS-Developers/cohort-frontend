@@ -6,6 +6,7 @@ import { useTheme, type ThemeChoice } from "../../components/ThemeProvider";
 import { useAuth } from "../../components/AuthProvider";
 import { NotificationPreferencesPanel, ProfileForm } from "../../components/SettingsPanels";
 import DataRightsPanel from "../../components/DataRightsPanel";
+import AccessibilityPanel from "../../components/AccessibilityPanel";
 import { roleLabel, roleNeedsMfa } from "../../lib/security";
 
 const themeOptions: Array<{ label: string; value: ThemeChoice }> = [
@@ -175,6 +176,14 @@ export default function SettingsPage() {
             <h2>Useful, not noisy</h2>
           </div>
           <NotificationPreferencesPanel />
+        </section>
+
+        <section className="settings-section">
+          <div className="settings-section-heading">
+            <span className="mono-label">ACCESSIBILITY</span>
+            <h2>Readable on the phone you own</h2>
+          </div>
+          <AccessibilityPanel />
         </section>
 
         <section className="settings-section settings-danger">
