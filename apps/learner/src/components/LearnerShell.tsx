@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import PublicShell from "./PublicShell";
 import { useAuth } from "./AuthProvider";
-import { ArrowLeft, ArrowRight, Bell, BookOpen, Clock, LayoutDashboard, LogOut, CircleDot, Check, FileCheck, FolderCode, Terminal } from "./Icons";
+import { ArrowLeft, ArrowRight, Bell, BookOpen, Clock, LayoutDashboard, LogOut, CircleDot, Check, FileCheck, FolderCode, Terminal, ShieldCheck } from "./Icons";
 
 const primaryNav = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, exact: true },
@@ -23,7 +23,11 @@ function isActive(pathname: string, href: string, exact: boolean) {
 }
 
 export default function LearnerShell({ children, rail }: { children: React.ReactNode; rail: React.ReactNode }) {
-  const { status, logout } = useAuth();
+  const { status, logout, user, mode } = useAuth();
+  const mentor = Boolean(user?.roles?.some(role => role.role === "mentor"));
+  // In preview the desk is shown so the workflow can be evaluated; in live mode
+  // it appears only for accounts with the mentor role.
+  const showMentorNav = mentor || mode !== "live";
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -82,6 +86,20 @@ export default function LearnerShell({ children, rail }: { children: React.React
                 );
               })}
             </nav>
+            {showMentorNav ? (
+              <>
+                <span className="mono-label">MENTOR</span>
+                <nav aria-label="Mentor">
+                  <a
+                    href="/mentor"
+                    className={isActive(pathname || "", "/mentor", false) ? "is-active" : ""}
+                    aria-current={isActive(pathname || "", "/mentor", false) ? "page" : undefined}
+                  >
+                    <ShieldCheck /> <span>Review queue</span>
+                  </a>
+                </nav>
+              </>
+            ) : null}
             <span className="mono-label">ACCOUNT</span>
             <nav aria-label="Account">
               <a
