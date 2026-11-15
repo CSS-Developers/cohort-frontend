@@ -397,8 +397,8 @@ export type ReadinessRequirement = {
   key: string;
   description: string;
   met: boolean;
-  current: Record<string, unknown>;
-  target: Record<string, unknown>;
+  current: unknown;
+  target: unknown;
   days_apart?: number;
 };
 
