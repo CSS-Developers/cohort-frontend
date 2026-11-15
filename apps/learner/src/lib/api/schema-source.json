@@ -1,0 +1,9 @@
+{
+  "repository": "https://github.com/CSS-Developers/cohort-backend",
+  "branch": "main",
+  "commit": "3ea3a1a45a096793dd9d45b544b9ec975474e0c0",
+  "uncommittedChanges": false,
+  "settings": "config.settings.test",
+  "exportCommand": "DJANGO_SETTINGS_MODULE=config.settings.test uv run --frozen python manage.py spectacular --validate --fail-on-warn --format openapi-json --file <temporary-output>",
+  "schemaSha256": "2562c06f18e4b076cf2f3e0ef9b649f47cc1e1251c9be73410a9ffff0d979a93"
+}

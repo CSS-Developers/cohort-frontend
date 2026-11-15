@@ -1,3 +1,5 @@
+import type { paths } from "./api/schema";
+
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
 const ACCESS_TOKEN_KEY = "cohort_access_token";
 
@@ -62,7 +64,10 @@ export type PracticeUnit = {
   starter_code?: Record<string, string>;
 };
 
-export type JobAccepted = { job_id: string; status: string };
+export type JobAccepted = paths["/api/v1/units/{id}/run"]["post"]["responses"][202]["content"]["application/json"];
+type Draft = paths["/api/v1/units/{id}/draft"]["get"]["responses"][200]["content"]["application/json"];
+type LoginInput = paths["/api/v1/auth/login"]["post"]["requestBody"]["content"]["application/json"];
+type CodeInput = paths["/api/v1/units/{id}/run"]["post"]["requestBody"]["content"]["application/json"];
 export type RunResult = {
   status: "pending" | "completed" | "failed";
   results?: Array<{ name?: string; passed: boolean; message?: string; stdout?: string; stderr?: string }>;
@@ -78,31 +83,31 @@ export const learnerApi = {
   login(identifier: string, password: string) {
     return request<{ access: string; token_type: string; expires_in: number }>("/auth/login", {
       method: "POST",
-      body: JSON.stringify({ identifier, password }),
+      body: JSON.stringify({ identifier, password } satisfies LoginInput),
     });
   },
   getUnit(unitId: string) {
     return request<PracticeUnit>(`/units/${unitId}`);
   },
   getDraft(unitId: string, language: string) {
-    return request<{ language: string; code: string }>(`/units/${unitId}/draft?language=${encodeURIComponent(language)}`);
+    return request<Draft>(`/units/${unitId}/draft?language=${encodeURIComponent(language)}`);
   },
   saveDraft(unitId: string, language: string, code: string) {
-    return request<{ language: string; code: string }>(`/units/${unitId}/draft`, {
+    return request<Draft>(`/units/${unitId}/draft`, {
       method: "PUT",
-      body: JSON.stringify({ language, code }),
+      body: JSON.stringify({ language, code } satisfies CodeInput),
     });
   },
   run(unitId: string, language: string, code: string) {
     return request<JobAccepted>(`/units/${unitId}/run`, {
       method: "POST",
-      body: JSON.stringify({ language, code }),
+      body: JSON.stringify({ language, code } satisfies CodeInput),
     });
   },
   submit(unitId: string, language: string, code: string) {
     return request<JobAccepted>(`/units/${unitId}/submit`, {
       method: "POST",
-      body: JSON.stringify({ language, code }),
+      body: JSON.stringify({ language, code } satisfies CodeInput),
     });
   },
   getRunResult(taskId: string) {
