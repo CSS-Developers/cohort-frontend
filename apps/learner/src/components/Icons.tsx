@@ -56,3 +56,11 @@ export function CircleDot({ className }: IconProps) {
 export function FileCheck({ className }: IconProps) {
   return <svg {...iconProps(className)}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><path d="M14 2v6h6" /><path d="m9 15l2 2l4-4" /></svg>;
 }
+
+export function Terminal({ className }: IconProps) {
+  return <svg {...iconProps(className)}><path d="m4 17l6-6l-6-6m8 14h8" /></svg>;
+}
+
+export function RotateCcw({ className }: IconProps) {
+  return <svg {...iconProps(className)}><path d="M3 12a9 9 0 1 0 9-9a9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>;
+}

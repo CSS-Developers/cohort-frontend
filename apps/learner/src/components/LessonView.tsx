@@ -273,7 +273,26 @@ export default function LessonView({
               return <p key={index}>{block.text}</p>;
             })}
 
-            {unit.type === "practice" || unit.type === "lab" ? <CodeWorkspace unitId={unit.id} /> : null}
+            {unit.type === "practice" ? <CodeWorkspace unitId={unit.id} /> : null}
+
+            {unit.type === "lab" ? (
+              <section className="lesson-lab-cta">
+                <span className="mono-label">LAB ENVIRONMENT</span>
+                <h2>Practise this in a real sandbox.</h2>
+                <p>
+                  A private terminal or SQL session runs in your browser. Complete the task, run the
+                  checker, then come back to mark the unit complete.
+                </p>
+                <a
+                  className="ui-button ui-button--primary"
+                  href={`/labs/${unit.id}?track=${encodeURIComponent(trackSlug)}&module=${encodeURIComponent(
+                    resolved?.module.slug ?? moduleSlug,
+                  )}&enrollment=${encodeURIComponent(path?.enrollmentId ?? "")}`}
+                >
+                  Open lab <ArrowRight />
+                </a>
+              </section>
+            ) : null}
 
             {unit.check_questions.map(question => (
               <section className="lesson-check" key={question.id}>

@@ -435,6 +435,48 @@ export type OfficialResultPage = {
   results: OfficialResult[];
 };
 
+export type LabSessionState = {
+  id: string;
+  lab_id: string;
+  status: "pending" | "running" | "stopped" | "failed";
+  expires_at: string | null;
+  queue_position: number | null;
+  terminal_token?: string;
+};
+
+export type LabSessionStart = {
+  session_id: string;
+  status: "pending" | "running" | "stopped" | "failed";
+  terminal_token?: string;
+};
+
+export type LabCheckResult = {
+  passed: boolean;
+  message?: string;
+  details?: unknown;
+};
+
+export const labApi = {
+  start(
+    unitId: string,
+    body: { enrollment_id: string; unit_version_id: string; lab_type: "terminal" | "sql" },
+  ) {
+    return request<LabSessionStart>(`/labs/${unitId}/sessions`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    });
+  },
+  get(sessionId: string) {
+    return request<LabSessionState>(`/labs/sessions/${sessionId}`);
+  },
+  end(sessionId: string) {
+    return request<void>(`/labs/sessions/${sessionId}`, { method: "DELETE" });
+  },
+  check(sessionId: string) {
+    return request<LabCheckResult>(`/labs/sessions/${sessionId}/check`, { method: "POST" });
+  },
+};
+
 export const examApi = {
   list() {
     return request<ExamPage>("/exams?limit=100");
