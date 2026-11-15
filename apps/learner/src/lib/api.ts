@@ -75,7 +75,7 @@ async function request<T>(path: string, init: RequestInit = {}, retryOn401 = tru
   if (!API_BASE_URL) throw new ApiError("The local API is not configured.", 0);
 
   const headers = new Headers(init.headers);
-  headers.set("Content-Type", "application/json");
+  if (!(init.body instanceof FormData)) headers.set("Content-Type", "application/json");
   const token = getAccessToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
@@ -329,3 +329,167 @@ export async function pollJob<T extends RunResult>(
   }
   throw new ApiError("The code runner did not finish within 30 seconds.", 408);
 }
+
+export type ExamSummary = {
+  id: string;
+  exam_code: string;
+  kind: "quiz" | "mock" | "certification";
+  length: number;
+  time_limit: number;
+  pass_mark: string | number;
+  max_attempts: number;
+  cooldown_hours: number;
+  allow_flagging: boolean;
+  proctored: boolean;
+};
+
+export type ExamPage = { next: string | null; previous: string | null; results: ExamSummary[] };
+
+export type NavigatorEntry = { n: number; answered: boolean; flagged: boolean };
+
+export type AttemptState = {
+  id: string;
+  blueprint_id: string;
+  exam_code: string;
+  kind: string;
+  status: string;
+  total_items: number;
+  remaining_seconds: number;
+  allow_flagging: boolean;
+  navigator: NavigatorEntry[];
+};
+
+export type AttemptItem = {
+  n: number;
+  total: number;
+  type: "single" | "multi" | "ordering" | "fill" | "code" | "performance" | "scenario";
+  scenario: string;
+  stem: string;
+  options: Array<{ id: string; text: string }>;
+  response: Record<string, unknown> | null;
+  flagged: boolean;
+  remaining_seconds: number;
+};
+
+export type AttemptReviewItem = {
+  n: number;
+  stem: string;
+  your_response: unknown;
+  correct: boolean | null;
+  correct_answer: unknown;
+  explanation: string;
+};
+
+export type AttemptResult = {
+  status: string;
+  released: boolean;
+  message?: string;
+  submitted_at?: string | null;
+  score?: string | number | null;
+  passed?: boolean | null;
+  domain_scores?: Record<string, { earned?: number; total?: number; percent: number }> | null;
+  review?: AttemptReviewItem[] | null;
+};
+
+export type ExamAttemptDetail = { attempt: AttemptState; result: AttemptResult | null };
+
+export type ReadinessRequirement = {
+  key: string;
+  description: string;
+  met: boolean;
+  current: Record<string, unknown>;
+  target: Record<string, unknown>;
+  days_apart?: number;
+};
+
+export type ExamReadiness = {
+  exam_code: string;
+  gate_status: "ready" | "locked";
+  requirements: ReadinessRequirement[];
+  domain_mastery: Record<string, { percent: number; questions: number }>;
+  practise_next: Array<{ objective: string; percent: number; questions: number }>;
+  mock_history: Array<{ attempt_id: string; submitted_at: string; score: number }>;
+};
+
+export type IdentityCheck = {
+  id: string;
+  status: string;
+  reason: string;
+  created_at: string;
+  reviewed_at: string | null;
+};
+
+export type OfficialResult = {
+  id: string;
+  exam_code: string;
+  passed: boolean;
+  score: string | number | null;
+  status: string;
+  reason: string;
+  created_at: string;
+};
+
+export type OfficialResultPage = {
+  next: string | null;
+  previous: string | null;
+  results: OfficialResult[];
+};
+
+export const examApi = {
+  list() {
+    return request<ExamPage>("/exams?limit=100");
+  },
+  start(blueprintId: string) {
+    return request<AttemptState>(`/exams/${blueprintId}/attempts`, { method: "POST" });
+  },
+  getAttempt(attemptId: string) {
+    return request<ExamAttemptDetail>(`/attempts/${attemptId}`);
+  },
+  getItem(attemptId: string, n: number) {
+    return request<AttemptItem>(`/attempts/${attemptId}/items/${n}`);
+  },
+  saveItem(attemptId: string, n: number, body: Record<string, unknown>) {
+    return request<AttemptItem>(`/attempts/${attemptId}/items/${n}`, {
+      method: "PUT",
+      body: JSON.stringify(body),
+    });
+  },
+  submit(attemptId: string, idempotencyKey: string) {
+    return request<AttemptResult>(`/attempts/${attemptId}/submit`, {
+      method: "POST",
+      headers: { "Idempotency-Key": idempotencyKey },
+    });
+  },
+  proctorEvent(attemptId: string, type: string, form?: FormData) {
+    const body = form ?? new FormData();
+    body.append("type", type);
+    body.append("at", new Date().toISOString());
+    return request<{ id: string; type: string; at: string }>(
+      `/attempts/${attemptId}/proctor-events`,
+      { method: "POST", body },
+    );
+  },
+  identityCheck() {
+    return request<IdentityCheck>("/me/identity-checks");
+  },
+  submitIdentityCheck(idPhoto: File, selfie: File) {
+    const body = new FormData();
+    body.append("id_photo", idPhoto);
+    body.append("selfie", selfie);
+    return request<IdentityCheck>("/me/identity-checks", { method: "POST", body });
+  },
+  readiness(examCode: string) {
+    return request<ExamReadiness>(`/me/readiness/${encodeURIComponent(examCode)}`);
+  },
+  officialResults() {
+    return request<OfficialResultPage>("/me/official-results?limit=100");
+  },
+  reportOfficialResult(input: { examCode: string; passed: boolean; score?: string; evidence: File }) {
+    const body = new FormData();
+    body.append("exam_code", input.examCode);
+    body.append("passed", String(input.passed));
+    if (input.score) body.append("score", input.score);
+    body.append("evidence", input.evidence);
+    return request<OfficialResult>("/me/official-results", { method: "POST", body });
+  },
+};

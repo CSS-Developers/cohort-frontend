@@ -4,11 +4,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import PublicShell from "./PublicShell";
 import { useAuth } from "./AuthProvider";
-import { ArrowLeft, ArrowRight, BookOpen, Clock, LayoutDashboard, LogOut, CircleDot, Check } from "./Icons";
+import { ArrowLeft, ArrowRight, BookOpen, Clock, LayoutDashboard, LogOut, CircleDot, Check, FileCheck } from "./Icons";
 
 const primaryNav = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/learn/software-engineering", label: "Learning path", icon: BookOpen, exact: false },
+  { href: "/exams", label: "Exams", icon: FileCheck, exact: false },
   { href: "/readiness", label: "Readiness", icon: CircleDot, exact: false },
   { href: "/achievements", label: "Achievements", icon: Check, exact: false },
   { href: "/access", label: "Access & billing", icon: Clock, exact: false },
