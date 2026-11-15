@@ -1,16 +1,26 @@
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
 const ACCESS_TOKEN_KEY = "cohort_access_token";
 
+export type ApiErrorDetails = Record<string, unknown>;
+
 export class ApiError extends Error {
   status: number;
   code?: string;
+  details: ApiErrorDetails;
 
-  constructor(message: string, status: number, code?: string) {
+  constructor(message: string, status: number, code?: string, details?: ApiErrorDetails) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    this.details = details ?? {};
   }
+}
+
+export function apiErrorDetail(error: unknown, key: string): string | undefined {
+  if (!(error instanceof ApiError)) return undefined;
+  const value = error.details?.[key];
+  return typeof value === "string" ? value : undefined;
 }
 
 export function isApiConfigured(unitId?: string): boolean {
@@ -48,12 +58,13 @@ export async function apiDownload(path: string, retryOn401 = true): Promise<Blob
 
   if (!response.ok) {
     const body = (await response.json().catch(() => undefined)) as
-      | { detail?: string; message?: string; code?: string }
+      | { error?: { code?: string; message?: string; details?: ApiErrorDetails } }
       | undefined;
     throw new ApiError(
-      body?.detail ?? body?.message ?? "The file could not be downloaded.",
+      body?.error?.message ?? "The file could not be downloaded.",
       response.status,
-      body?.code,
+      body?.error?.code,
+      body?.error?.details,
     );
   }
 
@@ -134,11 +145,13 @@ async function request<T>(path: string, init: RequestInit = {}, retryOn401 = tru
 
   const body = await readBody(response);
   if (!response.ok) {
+    const envelope = (body as { error?: { message?: string; code?: string; details?: ApiErrorDetails } } | undefined)
+      ?.error;
     throw new ApiError(
-      (body as { error?: { message?: string } } | undefined)?.error?.message ??
-        `The API request failed with status ${response.status}.`,
+      envelope?.message ?? `The API request failed with status ${response.status}.`,
       response.status,
-      (body as { error?: { code?: string } } | undefined)?.error?.code,
+      envelope?.code,
+      envelope?.details,
     );
   }
   return body as T;
@@ -291,12 +304,16 @@ export const authApi = {
       body: JSON.stringify({ identifier, code, new_password: newPassword }),
     });
   },
-  setupTwoFactor() {
-    return request<{ uri: string; qr: string }>("/auth/2fa/setup", { method: "POST" });
+  setupTwoFactor(setupToken?: string) {
+    return request<{ uri: string; qr: string }>("/auth/2fa/setup", {
+      method: "POST",
+      headers: setupToken ? { "X-Setup-Token": setupToken } : undefined,
+    });
   },
-  confirmTwoFactor(code: string) {
+  confirmTwoFactor(code: string, setupToken?: string) {
     return request<{ backup_codes: string[] }>("/auth/2fa/confirm", {
       method: "POST",
+      headers: setupToken ? { "X-Setup-Token": setupToken } : undefined,
       body: JSON.stringify({ code }),
     });
   },

@@ -3,7 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { ArrowRight } from "./Icons";
 import { useAuth } from "./AuthProvider";
-import { ApiError, authApi, isApiBaseConfigured } from "../lib/api";
+import { ApiError, apiErrorDetail, authApi, isApiBaseConfigured } from "../lib/api";
 
 function useNextPath() {
   const [next, setNext] = useState("/dashboard");
@@ -107,6 +107,15 @@ export function LoginFlow() {
       }
       window.location.href = next;
     } catch (requestError) {
+      if (requestError instanceof ApiError && requestError.code === "MFA_SETUP_REQUIRED") {
+        const token = apiErrorDetail(requestError, "setup_token");
+        if (token) {
+          window.location.href = `/security/2fa?token=${encodeURIComponent(token)}`;
+          return;
+        }
+        setError("Your role requires two-factor setup before you can continue. Open Security settings to finish it.");
+        return;
+      }
       setError(requestError instanceof ApiError ? requestError.message : "Unable to log in. Try again.");
     } finally {
       setIsSubmitting(false);
