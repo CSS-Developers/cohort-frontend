@@ -30,6 +30,26 @@ export type ApiEnrollment = {
   status: string;
 };
 
+export type EnrollmentChoice = ApiEnrollment & { track_name: string; track_slug: string };
+
+export async function loadEnrollmentChoices(): Promise<EnrollmentChoice[]> {
+  const [tracks, enrollments] = await Promise.all([
+    get<ListEnvelope<ApiTrack>>("/tracks?limit=100"),
+    get<ListEnvelope<ApiEnrollment>>("/me/enrollments?limit=100"),
+  ]);
+  return enrollments.results
+    .filter(enrollment => enrollment.status === "active" || enrollment.status === "paused")
+    .map(enrollment => {
+      const track = tracks.results.find(item => item.id === enrollment.track_id);
+      return {
+        ...enrollment,
+        track_name: track?.name ?? "Track",
+        track_slug: track?.slug ?? "",
+      };
+    })
+    .sort((a, b) => (a.started_at < b.started_at ? 1 : -1));
+}
+
 export type EnrolledUnit = {
   unit: ApiUnitSummary;
   track: { id: string; slug: string; name: string };

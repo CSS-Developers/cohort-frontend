@@ -745,3 +745,105 @@ export const certificateApi = {
     return request<PublicPortfolio>(`/portfolio/${encodeURIComponent(slug)}`);
   },
 };
+
+/* ------------------------------------------------------- access policy (6) */
+
+export type AccessStateName = "active" | "at_risk" | "paused" | "lapsed" | "comeback" | "paid";
+
+export type AccessSummary = {
+  enrollment_id: string;
+  state: AccessStateName;
+  is_read_only: boolean;
+  idle_days: number;
+  days_until_lapse: number | null;
+  banner: string | null;
+  pause_tokens_remaining: number;
+  pause_ends_at: string | null;
+  comeback_available: boolean;
+  comeback_ends_at: string | null;
+  comeback_required_unit_ids: string[];
+  paid_until: string | null;
+};
+
+export const accessApi = {
+  summary(enrollmentId?: string) {
+    const query = enrollmentId ? `?enrollment=${encodeURIComponent(enrollmentId)}` : "";
+    return request<AccessSummary>(`/me/access${query}`);
+  },
+  pause(enrollmentId: string, days: number) {
+    return request<AccessSummary>("/me/access/pause", {
+      method: "POST",
+      body: JSON.stringify({ enrollment: enrollmentId, days }),
+    });
+  },
+  resume(enrollmentId: string) {
+    return request<AccessSummary>("/me/access/resume", {
+      method: "POST",
+      body: JSON.stringify({ enrollment: enrollmentId }),
+    });
+  },
+  comeback(enrollmentId: string) {
+    return request<AccessSummary>("/me/access/comeback", {
+      method: "POST",
+      body: JSON.stringify({ enrollment: enrollmentId }),
+    });
+  },
+};
+
+/* ----------------------------------------------------------- payments (8.1) */
+
+export type Plan = {
+  code: string;
+  name: string;
+  amount_pesewas: number;
+  currency: string;
+  interval_days: number;
+};
+
+export type Payment = {
+  id: string;
+  reference: string;
+  amount_pesewas: number;
+  currency: string;
+  status: "pending" | "succeeded" | "failed" | "refunded" | string;
+  channel: string;
+  created_at: string;
+};
+
+export type PaymentPage = {
+  next: string | null;
+  previous: string | null;
+  results: Payment[];
+};
+
+export type PaymentIntent = {
+  payment_id: string;
+  reference: string;
+  status: string;
+  authorization_url: string | null;
+};
+
+export const paymentApi = {
+  plans() {
+    return request<Plan[] | { results: Plan[] }>("/plans");
+  },
+  history() {
+    return request<PaymentPage>("/me/payments?limit=100");
+  },
+  createIntent(input: {
+    enrollmentId: string;
+    planCode: string;
+    channel: "mobile_money" | "card";
+    phone?: string;
+  }) {
+    return request<PaymentIntent>("/payments/intents", {
+      method: "POST",
+      body: JSON.stringify({
+        enrollment_id: input.enrollmentId,
+        plan_code: input.planCode,
+        channel: input.channel,
+        phone: input.phone,
+      }),
+    });
+  },
+};

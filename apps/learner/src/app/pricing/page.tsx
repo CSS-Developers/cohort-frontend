@@ -1,2 +1,16 @@
 import PublicShell from "../../components/PublicShell";
-export default function Pricing(){return <PublicShell><main className="simple-page shell"><span className="mono-label">ACCESS // PRICING</span><h1>Invest in<br/><span>real skills.</span></h1><div className="simple-cards"><article><h2>Starter</h2><strong>Free</strong><p>Explore the platform and begin your learning habit.</p><a href="/signup">Get started ↗</a></article><article><h2>Focused</h2><strong>₵120</strong><p>Full path access, labs, projects, and certificates.</p><a href="/signup">Choose focused ↗</a></article></div></main></PublicShell>}
+import PricingPlans from "../../components/PricingPlans";
+
+export const metadata = {
+  title: "Pricing",
+  description:
+    "Cohort Learn access plans in GHS, paid by mobile money or card, with free access that never expires.",
+};
+
+export default function Pricing() {
+  return (
+    <PublicShell>
+      <PricingPlans />
+    </PublicShell>
+  );
+}
