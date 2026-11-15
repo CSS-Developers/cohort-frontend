@@ -181,12 +181,17 @@ export type Learner = {
   roles: LearnerRole[];
 };
 
+export type NotificationChannel = "in_app" | "email" | "whatsapp" | "sms" | "push";
+
 export type NotificationItem = {
   id: string;
   type: string;
-  channel: string;
-  status: string;
+  channel: NotificationChannel | string;
+  template?: string;
+  status: "queued" | "sent" | "delivered" | "failed" | "suppressed" | string;
+  sent_at?: string | null;
   read_at: string | null;
+  unread?: boolean;
   created_at: string;
   payload?: Record<string, unknown>;
 };
@@ -197,11 +202,16 @@ export type NotificationPage = {
   results: NotificationItem[];
 };
 
+export type NotificationChannelFlags = {
+  in_app?: boolean;
+  email?: boolean;
+  whatsapp?: boolean;
+  sms?: boolean;
+  push?: boolean;
+};
+
 export type NotificationPreferences = {
-  email: boolean;
-  whatsapp: boolean;
-  sms: boolean;
-  push: boolean;
+  channels: NotificationChannelFlags;
   quiet_start: string;
   quiet_end: string;
 };
@@ -299,8 +309,10 @@ export const authApi = {
 };
 
 export const notificationApi = {
-  list(limit = 12) {
-    return request<NotificationPage>(`/me/notifications?limit=${limit}`);
+  list(options: { limit?: number; unread?: boolean } = {}) {
+    const params = new URLSearchParams({ limit: String(options.limit ?? 20) });
+    if (options.unread) params.set("unread", "true");
+    return request<NotificationPage>(`/me/notifications?${params.toString()}`);
   },
   markRead(id: string) {
     return request<NotificationItem>(`/me/notifications/${id}/read`, { method: "POST" });
@@ -313,7 +325,7 @@ export const notificationApi = {
   },
   savePreferences(input: Partial<NotificationPreferences>) {
     return request<NotificationPreferences>("/me/notification-preferences", {
-      method: "PATCH",
+      method: "PUT",
       body: JSON.stringify(input),
     });
   },

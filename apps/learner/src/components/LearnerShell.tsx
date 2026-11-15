@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import PublicShell from "./PublicShell";
 import { useAuth } from "./AuthProvider";
-import { ArrowLeft, ArrowRight, BookOpen, Clock, LayoutDashboard, LogOut, CircleDot, Check, FileCheck, FolderCode, Terminal } from "./Icons";
+import { ArrowLeft, ArrowRight, Bell, BookOpen, Clock, LayoutDashboard, LogOut, CircleDot, Check, FileCheck, FolderCode, Terminal } from "./Icons";
 
 const primaryNav = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, exact: true },
@@ -85,6 +85,13 @@ export default function LearnerShell({ children, rail }: { children: React.React
             <span className="mono-label">ACCOUNT</span>
             <nav aria-label="Account">
               <a
+                href="/notifications"
+                className={isActive(pathname || "", "/notifications", false) ? "is-active" : ""}
+                aria-current={isActive(pathname || "", "/notifications", false) ? "page" : undefined}
+              >
+                <Bell /> <span>Notifications</span>
+              </a>
+              <a
                 href="/settings"
                 className={isActive(pathname || "", "/settings", false) ? "is-active" : ""}
                 aria-current={isActive(pathname || "", "/settings", false) ? "page" : undefined}
@@ -127,3 +134,4 @@ export default function LearnerShell({ children, rail }: { children: React.React
     </PublicShell>
   );
 }
+

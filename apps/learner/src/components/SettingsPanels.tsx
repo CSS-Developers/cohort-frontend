@@ -2,9 +2,11 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useAuth } from "./AuthProvider";
-import { ApiError, notificationApi, type NotificationPreferences } from "../lib/api";
+import { ApiError, notificationApi, type NotificationChannel, type NotificationPreferences } from "../lib/api";
+import { channelEnabled, defaultPreferences } from "../lib/notifications";
 import { Switch } from "../../../../packages/ui/src/interactive";
 import { useToast } from "../../../../packages/ui/src/interactive";
+import { ArrowRight } from "./Icons";
 
 const timezones = [
   "Africa/Accra",
@@ -100,18 +102,17 @@ export function ProfileForm() {
   );
 }
 
-const defaultPreferences: NotificationPreferences = {
-  email: true,
-  whatsapp: false,
-  sms: false,
-  push: true,
-  quiet_start: "21:00",
-  quiet_end: "07:00",
-};
-
-const channels: Array<{ key: keyof Pick<NotificationPreferences, "email" | "whatsapp" | "sms" | "push">; title: string; body: string }> = [
+const channels: Array<{
+  key: NotificationChannel;
+  title: string;
+  body: string;
+}> = [
   { key: "email", title: "Email", body: "Session reminders, review outcomes and certificates." },
-  { key: "whatsapp", title: "WhatsApp", body: "Time-sensitive nudges when a streak or access window is at risk." },
+  {
+    key: "whatsapp",
+    title: "WhatsApp",
+    body: "Time-sensitive nudges when a streak or access window is at risk.",
+  },
   { key: "sms", title: "SMS", body: "Fallback alerts when other channels are unavailable." },
   { key: "push", title: "Web push", body: "Browser notifications on this device." },
 ];
@@ -132,7 +133,12 @@ export function NotificationPreferencesPanel() {
     notificationApi
       .getPreferences()
       .then(next => {
-        if (active) setPreferences(next);
+        if (!active) return;
+        setPreferences({
+          channels: { ...defaultPreferences.channels, ...(next.channels ?? {}) },
+          quiet_start: next.quiet_start || defaultPreferences.quiet_start,
+          quiet_end: next.quiet_end || defaultPreferences.quiet_end,
+        });
       })
       .catch(() => undefined)
       .finally(() => {
@@ -149,7 +155,11 @@ export function NotificationPreferencesPanel() {
     setSaving(true);
     try {
       const saved = await notificationApi.savePreferences(next);
-      setPreferences(saved);
+      setPreferences(current => ({
+        channels: { ...current.channels, ...(saved.channels ?? {}) },
+        quiet_start: saved.quiet_start || current.quiet_start,
+        quiet_end: saved.quiet_end || current.quiet_end,
+      }));
     } catch {
       toast.push("Could not save notification preferences.", "error");
     } finally {
@@ -167,16 +177,21 @@ export function NotificationPreferencesPanel() {
           </div>
           <Switch
             label={`${channel.title} notifications`}
-            checked={preferences[channel.key]}
+            checked={channelEnabled(preferences, channel.key)}
             disabled={loading}
-            onChange={value => void persist({ ...preferences, [channel.key]: value })}
+            onChange={value =>
+              void persist({
+                ...preferences,
+                channels: { ...preferences.channels, [channel.key]: value },
+              })
+            }
           />
         </div>
       ))}
       <div className="settings-choice">
         <div>
           <strong>Quiet hours</strong>
-          <small>Non-essential messages wait until quiet hours end.</small>
+          <small>Non-essential messages wait until quiet hours end. Access warnings still go out.</small>
         </div>
         <div className="quiet-hours">
           <label>
@@ -185,7 +200,9 @@ export function NotificationPreferencesPanel() {
               type="time"
               value={preferences.quiet_start.slice(0, 5)}
               disabled={loading}
-              onChange={event => void persist({ ...preferences, quiet_start: `${event.target.value}:00` })}
+              onChange={event =>
+                void persist({ ...preferences, quiet_start: `${event.target.value}:00` })
+              }
             />
           </label>
           <label>
@@ -194,10 +211,21 @@ export function NotificationPreferencesPanel() {
               type="time"
               value={preferences.quiet_end.slice(0, 5)}
               disabled={loading}
-              onChange={event => void persist({ ...preferences, quiet_end: `${event.target.value}:00` })}
+              onChange={event =>
+                void persist({ ...preferences, quiet_end: `${event.target.value}:00` })
+              }
             />
           </label>
         </div>
+      </div>
+      <div className="settings-choice">
+        <div>
+          <strong>In-app notifications</strong>
+          <small>Access warnings, receipts and exam-day messages cannot be turned off.</small>
+        </div>
+        <a className="text-button" href="/notifications">
+          Notification centre <ArrowRight />
+        </a>
       </div>
       {mode !== "live" ? (
         <p className="panel-muted">Preview mode — preferences are saved locally until you sign in.</p>

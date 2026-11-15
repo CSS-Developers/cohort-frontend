@@ -3,73 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "./AuthProvider";
 import { notificationApi, type NotificationItem } from "../lib/api";
-
-const typeLabels: Record<string, { title: string; body: string }> = {
-  streak_broken: { title: "Your streak paused", body: "One short session today puts it back on track." },
-  streak_milestone: { title: "Streak milestone reached", body: "Consistency is compounding. Keep going." },
-  access_at_risk: { title: "Access needs attention", body: "Complete a session or review your access pause." },
-  access_paused: { title: "Access paused", body: "Your place is held. Resume whenever you're ready." },
-  access_comeback: { title: "Welcome back", body: "Your access resumed. Pick up where you left off." },
-  project_reviewed: { title: "Project review available", body: "A mentor has reviewed your latest submission." },
-  mentor_feedback: { title: "New mentor feedback", body: "Open your project to read the review." },
-  exam_reminder: { title: "Exam window approaching", body: "Check your readiness score before you book." },
-  certificate_issued: { title: "Certificate issued", body: "Your verifiable certificate is ready to share." },
-  payment_failed: { title: "Payment failed", body: "Update your payment method to keep access." },
-  weekly_digest: { title: "Your weekly summary", body: "See what you covered and what is next." },
-  welcome: { title: "Welcome to Cohort", body: "Start with the placement check to map your path." },
-};
-
-const fallback = { title: "Update from Cohort", body: "Open your dashboard for the latest." };
-
-function describe(item: NotificationItem) {
-  if (typeof item.payload?.title === "string" && item.payload.title.trim()) {
-    return {
-      title: item.payload.title,
-      body: typeof item.payload.body === "string" ? item.payload.body : "",
-    };
-  }
-  return typeLabels[item.type] ?? fallback;
-}
-
-function relative(iso: string) {
-  const then = new Date(iso).getTime();
-  if (Number.isNaN(then)) return "";
-  const minutes = Math.round((Date.now() - then) / 60_000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.round(hours / 24);
-  if (days < 7) return `${days}d ago`;
-  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-}
-
-const demoNotifications: NotificationItem[] = [
-  {
-    id: "demo-1",
-    type: "exam_reminder",
-    channel: "in_app",
-    status: "sent",
-    read_at: null,
-    created_at: new Date(Date.now() - 45 * 60_000).toISOString(),
-  },
-  {
-    id: "demo-2",
-    type: "project_reviewed",
-    channel: "in_app",
-    status: "sent",
-    read_at: null,
-    created_at: new Date(Date.now() - 26 * 60 * 60_000).toISOString(),
-  },
-  {
-    id: "demo-3",
-    type: "weekly_digest",
-    channel: "in_app",
-    status: "sent",
-    read_at: new Date(Date.now() - 3 * 24 * 60 * 60_000).toISOString(),
-    created_at: new Date(Date.now() - 3 * 24 * 60 * 60_000).toISOString(),
-  },
-];
+import {
+  demoNotifications,
+  describeNotification,
+  isUnread,
+  relativeTime,
+} from "../lib/notifications";
 
 export default function NotificationBell() {
   const { mode } = useAuth();
@@ -86,7 +25,7 @@ export default function NotificationBell() {
       return;
     }
     try {
-      const page = await notificationApi.list();
+      const page = await notificationApi.list({ limit: 12 });
       setItems(page.results);
       setFailed(false);
     } catch {
@@ -116,12 +55,16 @@ export default function NotificationBell() {
     };
   }, [open]);
 
-  const unread = items.filter(item => !item.read_at).length;
+  const unread = items.filter(isUnread).length;
 
   async function markRead(item: NotificationItem) {
-    if (item.read_at) return;
+    if (!isUnread(item)) return;
     const stamp = new Date().toISOString();
-    setItems(current => current.map(entry => (entry.id === item.id ? { ...entry, read_at: stamp } : entry)));
+    setItems(current =>
+      current.map(entry =>
+        entry.id === item.id ? { ...entry, read_at: stamp, unread: false } : entry,
+      ),
+    );
     if (mode === "live") {
       await notificationApi.markRead(item.id).catch(() => undefined);
     }
@@ -129,7 +72,9 @@ export default function NotificationBell() {
 
   async function markAll() {
     const stamp = new Date().toISOString();
-    setItems(current => current.map(entry => ({ ...entry, read_at: entry.read_at ?? stamp })));
+    setItems(current =>
+      current.map(entry => ({ ...entry, read_at: entry.read_at ?? stamp, unread: false })),
+    );
     if (mode === "live") {
       await notificationApi.markAllRead().catch(() => undefined);
     }
@@ -174,21 +119,26 @@ export default function NotificationBell() {
           ) : (
             <div className="ui-notification-list">
               {items.map(item => {
-                const copy = describe(item);
+                const copy = describeNotification(item);
+                const unreadItem = isUnread(item);
                 return (
                   <button
                     key={item.id}
                     type="button"
-                    className={`ui-notification ${item.read_at ? "" : "is-unread"}`.trim()}
+                    className={`ui-notification ${unreadItem ? "is-unread" : ""}`.trim()}
                     onClick={() => void markRead(item)}
                   >
-                    {item.read_at ? <span className="notification-dot-spacer" aria-hidden="true" /> : <span className="ui-notification-dot" aria-hidden="true" />}
+                    {unreadItem ? (
+                      <span className="ui-notification-dot" aria-hidden="true" />
+                    ) : (
+                      <span className="notification-dot-spacer" aria-hidden="true" />
+                    )}
                     <span>
                       <strong>{copy.title}</strong>
                       {copy.body ? <small>{copy.body}</small> : null}
                       <small className="notification-time">
-                        {relative(item.created_at)}
-                        {item.read_at ? "" : " · unread"}
+                        {relativeTime(item.created_at)}
+                        {unreadItem ? " · unread" : ""}
                       </small>
                     </span>
                   </button>
@@ -196,6 +146,9 @@ export default function NotificationBell() {
               })}
             </div>
           )}
+          <a className="notification-panel-foot" href="/notifications">
+            Open the notification centre
+          </a>
         </div>
       ) : null}
     </div>
