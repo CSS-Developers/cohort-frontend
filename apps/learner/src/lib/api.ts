@@ -25,6 +25,41 @@ export function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> 
   return request<T>(path, init);
 }
 
+export async function apiDownload(path: string, retryOn401 = true): Promise<Blob> {
+  if (!API_BASE_URL) throw new ApiError("The local API is not configured.", 0);
+
+  const headers = new Headers();
+  const token = getAccessToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, { headers, credentials: "include" });
+  } catch {
+    throw new ApiError("The API is unreachable. Check your connection and try again.", 0, "NETWORK_ERROR");
+  }
+
+  if (response.status === 401 && retryOn401) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) return apiDownload(path, false);
+    clearAccessToken();
+    if (typeof window !== "undefined") window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+  }
+
+  if (!response.ok) {
+    const body = (await response.json().catch(() => undefined)) as
+      | { detail?: string; message?: string; code?: string }
+      | undefined;
+    throw new ApiError(
+      body?.detail ?? body?.message ?? "The file could not be downloaded.",
+      response.status,
+      body?.code,
+    );
+  }
+
+  return response.blob();
+}
+
 export function getAccessToken(): string | null {
   if (typeof window === "undefined") return null;
   return window.sessionStorage.getItem(ACCESS_TOKEN_KEY);
@@ -625,5 +660,88 @@ export const examApi = {
     if (input.score) body.append("score", input.score);
     body.append("evidence", input.evidence);
     return request<OfficialResult>("/me/official-results", { method: "POST", body });
+  },
+};
+
+/* ------------------------------------------------------- certificates (5.2) */
+
+export type CertificateKind = "level" | "exam" | "track";
+
+export type CertificateRecord = {
+  id: string;
+  public_id: string;
+  kind: CertificateKind;
+  track_id: string | null;
+  level_id: string | null;
+  exam_code: string;
+  issued_at: string;
+  status: "valid" | "revoked";
+};
+
+export type CertificatePage = {
+  next: string | null;
+  previous: string | null;
+  results: CertificateRecord[];
+};
+
+export type PublicProject = {
+  title: string;
+  repo_url: string;
+  live_url: string;
+};
+
+export type CertificateVerification = {
+  public_id: string;
+  learner_name: string;
+  title: string;
+  issued_at: string;
+  status: "valid" | "revoked";
+  aligned_objectives: string[];
+  non_affiliation: string;
+  projects: PublicProject[];
+  revoked_reason?: string;
+};
+
+export type OwnPortfolio = {
+  slug: string;
+  is_public: boolean;
+  projects: Array<{
+    id: string;
+    unit_id?: string;
+    title?: string;
+    repo_url: string;
+    live_url: string;
+    status: string;
+  }>;
+};
+
+export type PublicPortfolio = {
+  slug: string;
+  learner_name: string;
+  projects: PublicProject[];
+  certificates: CertificateRecord[];
+};
+
+export const certificateApi = {
+  list() {
+    return request<CertificatePage>("/me/certificates?limit=100");
+  },
+  verify(publicId: string) {
+    return request<CertificateVerification>(`/verify/${encodeURIComponent(publicId)}`);
+  },
+  downloadPdf(certificateId: string) {
+    return apiDownload(`/certificates/${encodeURIComponent(certificateId)}/pdf`);
+  },
+  ownPortfolio() {
+    return request<OwnPortfolio>("/me/portfolio");
+  },
+  savePortfolio(input: { slug: string; is_public: boolean }) {
+    return request<OwnPortfolio>("/me/portfolio", {
+      method: "PUT",
+      body: JSON.stringify(input),
+    });
+  },
+  publicPortfolio(slug: string) {
+    return request<PublicPortfolio>(`/portfolio/${encodeURIComponent(slug)}`);
   },
 };

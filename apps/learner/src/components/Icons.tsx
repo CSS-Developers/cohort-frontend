@@ -68,3 +68,27 @@ export function FolderCode({ className }: IconProps) {
 export function RotateCcw({ className }: IconProps) {
   return <svg {...iconProps(className)}><path d="M3 12a9 9 0 1 0 9-9a9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>;
 }
+
+export function Award({ className }: IconProps) {
+  return <svg {...iconProps(className)}><circle cx="12" cy="8" r="6" /><path d="M15.477 12.89 17 22l-5-3l-5 3l1.523-9.11" /></svg>;
+}
+
+export function Download({ className }: IconProps) {
+  return <svg {...iconProps(className)}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><path d="m7 10 5 5 5-5" /><path d="M12 15V3" /></svg>;
+}
+
+export function Copy({ className }: IconProps) {
+  return <svg {...iconProps(className)}><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></svg>;
+}
+
+export function ExternalLink({ className }: IconProps) {
+  return <svg {...iconProps(className)}><path d="M15 3h6v6" /><path d="M10 14 21 3" /><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /></svg>;
+}
+
+export function QrCode({ className }: IconProps) {
+  return <svg {...iconProps(className)}><rect width="5" height="5" x="3" y="3" rx="1" /><rect width="5" height="5" x="16" y="3" rx="1" /><rect width="5" height="5" x="3" y="16" rx="1" /><path d="M21 16h-3a2 2 0 0 0-2 2v3m6 0v.01M21 21v-1M12 7v3a2 2 0 0 1-2 2H7m0 4h.01M12 12h.01M12 16v.01M12 21v-1" /></svg>;
+}
+
+export function Linkedin({ className }: IconProps) {
+  return <svg {...iconProps(className)}><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-4 0v7h-4v-7a6 6 0 0 1 6-6z" /><rect width="4" height="12" x="2" y="9" /><circle cx="4" cy="4" r="2" /></svg>;
+}
