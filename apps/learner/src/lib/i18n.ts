@@ -51,10 +51,13 @@ const en = {
   "nav.notifications": "Notifications",
   "nav.settings": "Settings",
   "nav.reviewQueue": "Review queue",
+  "nav.admin": "Admin console",
+  "nav.authoring": "Authoring desk",
   "nav.accountSecurity": "Account security",
 
   "shell.myDesk": "MY DESK",
   "shell.mentor": "MENTOR",
+  "shell.admin": "ADMIN",
   "shell.account": "ACCOUNT",
   "shell.signOut": "Sign out",
   "shell.signingOut": "Signing out…",

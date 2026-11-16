@@ -876,3 +876,254 @@ export const paymentApi = {
     });
   },
 };
+
+// ------------------------------------------------------------------ admin (spec 9.3)
+
+export type AdminUserRecord = {
+  id: string;
+  email: string;
+  phone: string;
+  name: string;
+  timezone: string;
+  status: string;
+  two_factor_enabled: boolean;
+  email_verified_at: string | null;
+  phone_verified_at: string | null;
+  created_at: string;
+  roles: LearnerRole[];
+};
+
+export type AdminUserPage = {
+  next: string | null;
+  previous: string | null;
+  results: AdminUserRecord[];
+};
+
+export type AdminProgressRecord = {
+  id: string;
+  enrollment: string;
+  track: string;
+  unit: string;
+  unit_title: string;
+  unit_type: string;
+  status: string;
+  score: number | null;
+  completed_at: string | null;
+  created_at: string;
+};
+
+export type AdminAccessEvent = {
+  id: string;
+  enrollment: string;
+  from_state: string;
+  to_state: string;
+  transition: string;
+  reason: string;
+  actor: string | null;
+  at: string;
+  created_at: string;
+};
+
+export type AdminAuditRecord = {
+  id: string;
+  actor_id: string | null;
+  action: string;
+  target_type: string;
+  target_id: string;
+  reason: string;
+  at: string;
+};
+
+export type AdminAuditPage = {
+  next: string | null;
+  previous: string | null;
+  results: AdminAuditRecord[];
+};
+
+export const adminApi = {
+  users(search = "") {
+    const query = search ? `?search=${encodeURIComponent(search)}` : "";
+    return request<AdminUserPage>(`/admin/users${query}`);
+  },
+  user(id: string) {
+    return request<AdminUserRecord>(`/admin/users/${id}`);
+  },
+  progress(id: string) {
+    return request<AdminProgressRecord[] | { results: AdminProgressRecord[] }>(
+      `/admin/users/${id}/progress`,
+    );
+  },
+  notifications(id: string) {
+    return request<NotificationItem[] | { results: NotificationItem[] }>(
+      `/admin/users/${id}/notifications`,
+    );
+  },
+  assignRole(id: string, input: { role: string; trackId?: string; reason: string }) {
+    return request<LearnerRole>(`/admin/users/${id}/roles`, {
+      method: "POST",
+      body: JSON.stringify({ role: input.role, track_id: input.trackId, reason: input.reason }),
+    });
+  },
+  removeRole(id: string, roleId: string, reason: string) {
+    return request<unknown>(`/admin/users/${id}/roles/${roleId}/remove`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    });
+  },
+  resetPassword(id: string, reason: string) {
+    return request<unknown>(`/admin/users/${id}/password-reset`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    });
+  },
+  deactivate(id: string, reason: string) {
+    return request<unknown>(`/admin/users/${id}/deactivate`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    });
+  },
+  accessHistory(enrollmentId: string) {
+    return request<AdminAccessEvent[] | { results: AdminAccessEvent[] }>(
+      `/admin/access/${enrollmentId}/events`,
+    );
+  },
+  transition(input: { enrollmentId: string; toState: string; reason: string }) {
+    return request<AdminAccessEvent>("/admin/access/transitions", {
+      method: "POST",
+      body: JSON.stringify({
+        enrollment_id: input.enrollmentId,
+        to_state: input.toState,
+        reason: input.reason,
+      }),
+    });
+  },
+  grantPause(input: { enrollmentId: string; reason: string }) {
+    return request<unknown>("/admin/access/pause-tokens", {
+      method: "POST",
+      body: JSON.stringify({ enrollment_id: input.enrollmentId, reason: input.reason }),
+    });
+  },
+  freeze(input: { startsOn: string; endsOn: string; reason: string }) {
+    return request<unknown>("/admin/freeze-periods", {
+      method: "POST",
+      body: JSON.stringify({
+        starts_on: input.startsOn,
+        ends_on: input.endsOn,
+        reason: input.reason,
+      }),
+    });
+  },
+  auditLog(input: { search?: string; actor?: string; from?: string; to?: string } = {}) {
+    const params = new URLSearchParams();
+    if (input.search) params.set("search", input.search);
+    if (input.actor) params.set("actor", input.actor);
+    if (input.from) params.set("from", input.from);
+    if (input.to) params.set("to", input.to);
+    const query = params.toString();
+    return request<AdminAuditPage>(`/admin/audit-log${query ? `?${query}` : ""}`);
+  },
+  report(name: string, cohortId?: string) {
+    const query = cohortId ? `?cohort_id=${encodeURIComponent(cohortId)}` : "";
+    return request<{
+      generated_at: string;
+      metrics: Array<{ name: string; value: number | null; unit: string }>;
+    }>(`/admin/reports/${encodeURIComponent(name)}${query}`);
+  },
+};
+
+// ------------------------------------------------------------------ CMS (spec 9.1)
+
+export type CmsBlock = {
+  type: "heading" | "text" | "code" | "image" | "callout" | "diagram" | "video";
+  text?: string;
+  language?: string;
+  url?: string;
+  alt?: string;
+  transcript?: string;
+};
+
+export type CmsDraftRecord = {
+  id: string;
+  unit_id: string;
+  version: number;
+  revision: number;
+  status: string;
+  title: string;
+  blocks: CmsBlock[];
+  objective_ids: string[];
+  approved_by: string | null;
+  approved_at: string | null;
+  approved_revision: number | null;
+  published_version: number | null;
+  check_questions?: Array<{ id: string; prompt: string; options: string[] }>;
+  instructions?: string;
+  starter_code?: Record<string, string>;
+  language?: string;
+  sample_tests?: string[];
+  hints?: string[];
+  cpu_seconds?: number;
+  memory_mb?: number;
+  image?: string;
+};
+
+export type CmsDraftPage = {
+  next: string | null;
+  previous: string | null;
+  results: CmsDraftRecord[];
+};
+
+export type CmsCoverageRecord = {
+  objective_code: string;
+  lessons: number;
+  tasks: number;
+  questions: number;
+  labs: number;
+  projects: number;
+  other_units: number;
+  total_content: number;
+  gap: boolean;
+  warnings: string[];
+};
+
+export const cmsApi = {
+  list(kind: "units" | "practice-tasks" | "labs") {
+    return request<CmsDraftPage>(`/cms/${kind}`);
+  },
+  detail(kind: "units" | "practice-tasks" | "labs", id: string) {
+    return request<CmsDraftRecord>(`/cms/${kind}/${id}`);
+  },
+  create(kind: "units" | "practice-tasks" | "labs", body: Record<string, unknown>) {
+    return request<CmsDraftRecord>(`/cms/${kind}`, { method: "POST", body: JSON.stringify(body) });
+  },
+  update(kind: "units" | "practice-tasks" | "labs", id: string, body: Record<string, unknown>) {
+    return request<CmsDraftRecord>(`/cms/${kind}/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(body),
+    });
+  },
+  transition(
+    kind: "units" | "practice-tasks" | "labs",
+    id: string,
+    action: "review" | "approve" | "publish",
+    revision: number,
+  ) {
+    return request<CmsDraftRecord>(`/cms/${kind}/${id}/${action}`, {
+      method: "POST",
+      body: JSON.stringify({ revision }),
+    });
+  },
+  versions(kind: "units" | "practice-tasks" | "labs", id: string) {
+    return request<CmsDraftPage>(`/cms/${kind}/${id}/versions`);
+  },
+  coverage(examCode: string, trackId: string) {
+    return request<CmsCoverageRecord[] | { results: CmsCoverageRecord[] }>(
+      `/cms/coverage/${encodeURIComponent(examCode)}?track_id=${encodeURIComponent(trackId)}`,
+    );
+  },
+  validateSolution(id: string) {
+    return request<{ passed: boolean; sample_results: unknown[]; hidden_results: unknown[] }>(
+      `/cms/practice-tasks/${id}/validate-solution`,
+      { method: "POST" },
+    );
+  },
+};

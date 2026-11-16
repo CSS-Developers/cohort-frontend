@@ -29,9 +29,13 @@ export default function LearnerShell({ children, rail }: { children: React.React
   const { status, logout, user, mode } = useAuth();
   const { t } = useLocale();
   const mentor = Boolean(user?.roles?.some(role => role.role === "mentor"));
-  // In preview the desk is shown so the workflow can be evaluated; in live mode
-  // it appears only for accounts with the mentor role.
+  const admin = Boolean(user?.roles?.some(role => role.role === "admin"));
+  const author = Boolean(user?.roles?.some(role => role.role === "author" || role.role === "reviewer"));
+  // In preview the staff desks are shown so the workflows can be evaluated; in
+  // live mode each appears only for accounts with the matching role.
   const showMentorNav = mentor || mode !== "live";
+  const showAdminNav = admin || mode !== "live";
+  const showAuthorNav = admin || author || mode !== "live";
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -103,6 +107,31 @@ export default function LearnerShell({ children, rail }: { children: React.React
                   >
                     <ShieldCheck /> <span>{t("nav.reviewQueue")}</span>
                   </a>
+                </nav>
+              </>
+            ) : null}
+            {showAdminNav || showAuthorNav ? (
+              <>
+                <span className="mono-label">{t("shell.admin")}</span>
+                <nav aria-label={t("shell.admin")}>
+                  {showAdminNav ? (
+                    <a
+                      href="/admin"
+                      className={isActive(pathname || "", "/admin", true) ? "is-active" : ""}
+                      aria-current={isActive(pathname || "", "/admin", true) ? "page" : undefined}
+                    >
+                      <ShieldCheck /> <span>{t("nav.admin")}</span>
+                    </a>
+                  ) : null}
+                  {showAuthorNav ? (
+                    <a
+                      href="/admin/authoring"
+                      className={isActive(pathname || "", "/admin/authoring", false) ? "is-active" : ""}
+                      aria-current={isActive(pathname || "", "/admin/authoring", false) ? "page" : undefined}
+                    >
+                      <BookOpen /> <span>{t("nav.authoring")}</span>
+                    </a>
+                  ) : null}
                 </nav>
               </>
             ) : null}
