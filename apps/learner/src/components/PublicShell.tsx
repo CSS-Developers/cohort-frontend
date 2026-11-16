@@ -47,6 +47,7 @@ export default function PublicShell({
         <div>
           <a href="/privacy">{t("nav.privacy")}</a>
           <a href="/contact">{t("nav.contact")}</a>
+          <a href="/status">{t("nav.status")}</a>
           <a href="/login">{t("nav.logIn")}</a>
         </div>
       </footer>

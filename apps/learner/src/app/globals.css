@@ -1996,3 +1996,98 @@ html[data-animations="off"] *,html[data-animations="off"] *::before,html[data-an
 .language-coverage li span:last-child{color:var(--text-secondary);font-size:12px}
 @media(max-width:640px){.settings-choice{align-items:flex-start;flex-direction:column;gap:12px}.settings-choice select{max-width:100%;width:100%}}
 
+/* -- Public status page (spec 22.4) -- */
+.status-page{margin:0 auto;max-width:1100px;padding:40px 0 96px}
+.status-heading{align-items:flex-start;display:flex;gap:40px;justify-content:space-between;padding:40px 0 28px}
+.status-heading h1{font-size:clamp(42px,6vw,72px);letter-spacing:-.08em;line-height:.95;margin:16px 0 20px}
+.status-heading h1 span{color:var(--brand-primary)}
+.status-heading p{color:var(--muted);max-width:56ch}
+.status-badge{background:var(--surface-sunken);border:1px solid var(--border-default);border-radius:12px;display:grid;gap:7px;min-width:280px;padding:20px 22px}
+.status-badge strong{font-size:20px;letter-spacing:-.03em}
+.status-badge small{color:var(--muted);font-size:12px;line-height:1.55}
+.status-badge.is-operational{background:rgba(31,157,104,.1);border-color:rgba(31,157,104,.35);color:#14764e}
+.status-badge.is-degraded{background:rgba(230,166,44,.14);border-color:rgba(192,122,18,.4);color:#96600c}
+.status-badge.is-maintenance{background:rgba(47,111,190,.1);border-color:rgba(47,111,190,.35);color:#2b5f9e}
+.status-badge.is-outage{background:rgba(192,57,43,.1);border-color:rgba(192,57,43,.35);color:#a32c20}
+.status-badge.is-unknown{color:var(--text-secondary)}
+.status-badge strong small{color:inherit}
+.status-dot{background:currentColor;border-radius:50%;display:inline-block;flex:none;height:8px;width:8px}
+.status-badge .status-dot{height:9px;margin-bottom:2px;width:9px}
+.status-toolbar{align-items:center;border-bottom:1px solid var(--line);border-top:1px solid var(--line);color:var(--muted);display:flex;font-size:12px;gap:20px;justify-content:space-between;padding:12px 0}
+.status-toolbar span{align-items:center;display:inline-flex;gap:7px}
+.status-toolbar svg{height:13px;width:13px}
+.status-open{background:rgba(230,166,44,.1);border:1px solid rgba(192,122,18,.35);border-radius:10px;margin-top:28px;padding:20px 22px}
+.status-open h2{margin:8px 0 6px}
+.status-open p{color:var(--muted);margin:0}
+.status-services{margin-top:32px}
+.status-services-head{color:var(--muted);display:grid;font-size:11px;gap:24px;grid-template-columns:minmax(220px,1.4fr) minmax(200px,1.2fr) 90px 170px;letter-spacing:.08em;padding-bottom:10px}
+.status-service{align-items:center;border-top:1px solid var(--border-default);display:grid;gap:24px;grid-template-columns:minmax(220px,1.4fr) minmax(200px,1.2fr) 90px 170px;padding:18px 0}
+.status-service-name{display:grid;gap:4px}
+.status-service-name strong{font-size:15px}
+.status-service-name small{color:var(--muted);font-size:12px;line-height:1.5}
+.status-service-name em{color:#96600c;font-size:11px;font-style:normal;line-height:1.45}
+.status-bars{display:flex;gap:2px;height:28px}
+.status-bar{background:var(--border-default);border-radius:1px;display:inline-block;flex:1;height:100%;min-width:2px}
+.status-bar.is-operational{background:#3fb883}
+.status-bar.is-degraded{background:#e6a62c}
+.status-bar.is-maintenance{background:#4f86cf}
+.status-bar.is-outage{background:#cf5040}
+.status-bars.is-unknown .status-bar{background:var(--border-strong);opacity:.5}
+.status-uptime{display:grid;gap:3px}
+.status-uptime strong{font-size:15px}
+.status-uptime small{color:var(--muted);font-size:11px}
+.status-pill{align-items:center;border:1px solid transparent;border-radius:99px;display:inline-flex;font-size:11px;font-weight:600;gap:7px;justify-self:start;padding:6px 11px;white-space:nowrap}
+.status-pill.is-operational{background:rgba(31,157,104,.12);color:#14764e}
+.status-pill.is-degraded{background:rgba(230,166,44,.16);color:#96600c}
+.status-pill.is-maintenance{background:rgba(47,111,190,.12);color:#2b5f9e}
+.status-pill.is-outage{background:rgba(192,57,43,.12);color:#a32c20}
+.status-pill.is-unknown{background:var(--surface-sunken);color:var(--text-secondary)}
+.status-pill.is-resolved{background:rgba(31,157,104,.12);color:#14764e}
+.status-legend{align-items:center;border-top:1px solid var(--border-default);color:var(--muted);display:flex;flex-wrap:wrap;font-size:11px;gap:8px 16px;margin:0;padding-top:14px}
+.status-legend .status-bar{flex:none;height:10px;width:10px}
+.status-maintenance{border:1px dashed var(--border-strong);border-radius:10px;margin-top:36px;padding:20px 22px}
+.status-maintenance h2{margin:8px 0 6px}
+.status-maintenance p{color:var(--muted);margin:0 0 12px}
+.status-maintenance-meta{color:var(--muted);display:flex;flex-wrap:wrap;font-size:11px;gap:8px 20px}
+.status-maintenance-meta span{align-items:center;display:inline-flex;gap:6px}
+.status-maintenance-meta svg{height:12px;width:12px}
+.status-history{margin-top:56px}
+.status-history-heading h2{margin:10px 0 22px}
+.status-incidents{border-top:1px solid var(--border-default)}
+.status-incident{border-bottom:1px solid var(--border-default)}
+.status-incident summary{align-items:baseline;cursor:pointer;display:flex;flex-wrap:wrap;gap:6px 16px;list-style:none;padding:18px 0}
+.status-incident summary::-webkit-details-marker{display:none}
+.status-incident summary:focus-visible{outline:2px solid var(--brand-primary);outline-offset:3px}
+.status-incident-title{flex:1 1 220px;font-size:15px;font-weight:600}
+.status-incident-meta{color:var(--muted);font-size:11px;white-space:nowrap}
+.status-incident.is-sev1 .status-pill{background:rgba(192,57,43,.12);color:#a32c20}
+.status-incident.is-sev2 .status-pill{background:rgba(230,166,44,.16);color:#96600c}
+.status-incident-body{padding:0 0 22px}
+.status-incident-body>p{color:var(--muted);margin:0 0 16px;max-width:70ch}
+.status-incident-body ol{display:grid;gap:12px;list-style:none;margin:0;padding:0}
+.status-incident-body li{border-left:2px solid var(--border-default);display:grid;gap:4px;padding-left:14px}
+.status-incident-body li span{color:var(--muted);font-size:11px}
+.status-incident-body li p{margin:0}
+.status-review{background:var(--surface-sunken);border-radius:8px;margin-top:18px;padding:14px 16px}
+.status-review p{color:var(--muted);font-size:13px;line-height:1.6;margin:8px 0 0}
+.status-subscribe{align-items:start;background:var(--surface-raised);border:1px solid var(--border-default);border-radius:12px;display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;margin-top:56px;padding:26px 28px}
+.status-subscribe h2{margin:8px 0 6px}
+.status-subscribe p{color:var(--muted);margin:0;max-width:52ch}
+.status-subscribe-form{display:flex;flex-wrap:wrap;gap:10px}
+.status-subscribe-form input{background:var(--surface-base);border:1px solid var(--border-default);border-radius:8px;color:var(--text-primary);font:400 14px/1 var(--font-body);min-width:220px;padding:12px 14px}
+.status-subscribe-form input:focus-visible{outline:2px solid var(--brand-primary);outline-offset:1px}
+.status-subscribed{align-items:center;color:#14764e;display:flex;font-size:13px;gap:8px}
+.status-footnote{align-items:flex-start;color:var(--muted);display:flex;font-size:12px;gap:8px;line-height:1.6;margin:32px 0 0;max-width:80ch}
+.status-footnote svg{flex:none;height:14px;margin-top:2px;width:14px}
+[data-theme="dark"] .status-badge.is-operational{color:#6fd8a8}
+[data-theme="dark"] .status-badge.is-degraded{color:#f0c169}
+[data-theme="dark"] .status-badge.is-maintenance{color:#8fb6ea}
+[data-theme="dark"] .status-badge.is-outage{color:#f29186}
+[data-theme="dark"] .status-service-name em{color:#f0c169}
+[data-theme="dark"] .status-pill.is-operational,[data-theme="dark"] .status-pill.is-resolved{color:#6fd8a8}
+[data-theme="dark"] .status-pill.is-degraded{color:#f0c169}
+[data-theme="dark"] .status-pill.is-maintenance{color:#8fb6ea}
+[data-theme="dark"] .status-pill.is-outage,[data-theme="dark"] .status-incident.is-sev1 .status-pill{color:#f29186}
+[data-theme="dark"] .status-subscribed{color:#6fd8a8}
+@media(max-width:900px){.status-heading{display:block}.status-badge{margin-top:24px;min-width:0}.status-services-head{display:none}.status-service{grid-template-columns:1fr;gap:12px}.status-uptime{grid-template-columns:auto auto;justify-content:start}.status-bars{order:3}.status-subscribe{display:block}.status-subscribe-form{margin-top:18px}.status-subscribe-form input{flex:1}}
+

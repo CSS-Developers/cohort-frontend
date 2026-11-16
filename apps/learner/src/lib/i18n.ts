@@ -38,6 +38,7 @@ const en = {
   "nav.startAssessment": "Start assessment",
   "nav.privacy": "Privacy",
   "nav.contact": "Contact",
+  "nav.status": "Status",
   "nav.dashboard": "Dashboard",
   "nav.learningPath": "Learning path",
   "nav.labs": "Labs",

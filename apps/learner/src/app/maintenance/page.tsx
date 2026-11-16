@@ -71,6 +71,9 @@ export default function MaintenancePage() {
           <a className="ui-button ui-button--secondary" href="/offline">
             <Clock /> Offline page
           </a>
+          <a className="ui-button ui-button--secondary" href="/status">
+            Live status page
+          </a>
           <a className="text-button" href="/contact">
             Tell us if this lasts longer than 30 minutes
           </a>
