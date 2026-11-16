@@ -6,7 +6,9 @@ import { useAuth } from "./AuthProvider";
 import { Dialog } from "../../../../packages/ui/src/interactive";
 import { ApiError, examApi, type AttemptItem, type AttemptResult, type ExamAttemptDetail } from "../lib/api";
 import { demoAttempt, demoItems, formatClock, gradeDemoAttempt } from "../lib/assessment";
-import { ArrowLeft, ArrowRight, Check, CircleDot, Clock, Lock } from "./Icons";
+import { flagStatus } from "../lib/proctoring";
+import ProctoringStrip from "./ProctoringStrip";
+import { ArrowLeft, ArrowRight, Check, CircleDot, Clock } from "./Icons";
 
 type Response = Record<string, unknown> | null;
 type SaveState = "idle" | "saving" | "saved" | "error";
@@ -49,9 +51,18 @@ function scoreOf(score: string | number | null | undefined): number {
   return Number.isFinite(numeric) ? Math.round(numeric) : 0;
 }
 
-function ExamResultView({ result, examCode }: { result: AttemptResult; examCode: string }) {
+function ExamResultView({
+  result,
+  examCode,
+  flags,
+}: {
+  result: AttemptResult;
+  examCode: string;
+  flags: number;
+}) {
   const domains = Object.entries(result.domain_scores ?? {});
   const score = scoreOf(result.score);
+  const integrity = flagStatus(flags);
   return (
     <main className="exam-result shell">
       <div className="exam-result-head">
@@ -86,6 +97,19 @@ function ExamResultView({ result, examCode }: { result: AttemptResult; examCode:
               : "Review the domain breakdown, practise the weakest objectives, and retake when eligible.")}
         </p>
       </div>
+
+      {flags > 0 ? (
+        <section className={`exam-integrity ${integrity.tone}`} aria-label="Integrity summary">
+          <span className="mono-label">INTEGRITY // {flags} FLAG{flags === 1 ? "" : "S"}</span>
+          <p>{integrity.detail}</p>
+          {integrity.review ? (
+            <small>
+              More than three flags holds a certification result until an admin clears it. Snapshots
+              and flag times are kept for 30 days.
+            </small>
+          ) : null}
+        </section>
+      ) : null}
 
       {result.released && result.score !== null && result.score !== undefined ? (
         <div className="exam-result-grid">
@@ -201,9 +225,9 @@ export default function ExamRunner({ attemptId }: { attemptId: string }) {
   const [submitOpen, setSubmitOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [proctorFlags, setProctorFlags] = useState(0);
 
   const saveTimers = useRef<Record<number, number>>({});
-  const proctorThrottle = useRef<Record<string, number>>({});
   const expiring = useRef(false);
   const [idempotencyKey, setIdempotencyKey] = useState("");
 
@@ -331,45 +355,6 @@ export default function ExamRunner({ attemptId }: { attemptId: string }) {
       active = false;
     };
   }, [attempt, attemptId, current, demo, items, live, result]);
-
-  /* ------------------------------------------------------- proctor events */
-  useEffect(() => {
-    if (!live || !attempt || attempt.kind !== "certification" || result) return;
-
-    function record(type: string) {
-      const now = Date.now();
-      if (now - (proctorThrottle.current[type] ?? 0) < 4_000) return;
-      proctorThrottle.current[type] = now;
-      void examApi.proctorEvent(attemptId, type).catch(() => undefined);
-    }
-
-    function onVisibility() {
-      if (document.visibilityState === "hidden") record("tab_switch");
-    }
-    function onFullscreen() {
-      if (!document.fullscreenElement) record("fullscreen_exit");
-    }
-    function onCopy() {
-      record("copy_paste");
-    }
-    function onContext(event: MouseEvent) {
-      event.preventDefault();
-      record("right_click");
-    }
-
-    document.addEventListener("visibilitychange", onVisibility);
-    document.addEventListener("fullscreenchange", onFullscreen);
-    document.addEventListener("copy", onCopy);
-    document.addEventListener("paste", onCopy);
-    document.addEventListener("contextmenu", onContext);
-    return () => {
-      document.removeEventListener("visibilitychange", onVisibility);
-      document.removeEventListener("fullscreenchange", onFullscreen);
-      document.removeEventListener("copy", onCopy);
-      document.removeEventListener("paste", onCopy);
-      document.removeEventListener("contextmenu", onContext);
-    };
-  }, [attempt, attemptId, live, result]);
 
   /* ------------------------------------------------------------- save answer */
   const persist = useCallback(
@@ -541,7 +526,7 @@ export default function ExamRunner({ attemptId }: { attemptId: string }) {
   }
 
   if (result) {
-    return <ExamResultView result={result} examCode={attempt?.exam_code ?? "Exam"} />;
+    return <ExamResultView result={result} examCode={attempt?.exam_code ?? "Exam"} flags={proctorFlags} />;
   }
 
   if (!attempt) return null;
@@ -576,21 +561,13 @@ export default function ExamRunner({ attemptId }: { attemptId: string }) {
         </div>
       </header>
 
-      {attempt.kind === "certification" && live ? (
-        <div className="exam-proctor-banner">
-          <Lock />
-          <span>
-            Proctored session. Stay in full screen; tab switches, copy, paste and right-click are
-            logged.
-          </span>
-          <button
-            type="button"
-            className="text-button"
-            onClick={() => void document.documentElement.requestFullscreen?.().catch(() => undefined)}
-          >
-            Enter full screen
-          </button>
-        </div>
+      {attempt.kind === "certification" || demo ? (
+        <ProctoringStrip
+          attemptId={attemptId}
+          live={live}
+          active={!result}
+          onFlagsChange={setProctorFlags}
+        />
       ) : null}
 
       <div className="exam-runner-body">
@@ -839,6 +816,14 @@ export default function ExamRunner({ attemptId }: { attemptId: string }) {
             : `${attempt.total_items - answeredCount} question${attempt.total_items - answeredCount === 1 ? "" : "s"} still unanswered.`}
           {flaggedCount > 0 ? ` ${flaggedCount} flagged for review.` : ""}
         </p>
+        {proctorFlags > 0 ? (
+          <p className="panel-muted">
+            {proctorFlags} integrity flag{proctorFlags === 1 ? "" : "s"} this session.
+            {proctorFlags > 3
+              ? " More than three holds the result for an admin before release."
+              : " Three is the limit before an admin reviews the attempt."}
+          </p>
+        ) : null}
         <p className="panel-muted">
           {attempt.kind === "certification"
             ? "Certification results are released after proctoring review."

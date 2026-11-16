@@ -14,7 +14,12 @@ import {
   passMarkOf,
   rememberAttempt,
 } from "../lib/assessment";
-import { ArrowRight, Check, CircleDot, Clock, Lock } from "./Icons";
+import {
+  identityStatus,
+  proctoringPreflight,
+  type CameraState,
+} from "../lib/proctoring";
+import { AlertTriangle, ArrowRight, Check, CircleDot, Clock, Lock } from "./Icons";
 
 type StartStep = "rules" | "identity" | "review" | "blocked";
 
@@ -109,6 +114,10 @@ export default function ExamCatalogue() {
   const [startError, setStartError] = useState("");
   const [identity, setIdentity] = useState<IdentityCheck | null>(null);
   const [identityLoading, setIdentityLoading] = useState(false);
+  const [identityUnavailable, setIdentityUnavailable] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [camera, setCamera] = useState<CameraState>("idle");
+  const [cameraError, setCameraError] = useState("");
 
   useEffect(() => {
     if (!live) {
@@ -142,24 +151,90 @@ export default function ExamCatalogue() {
       .filter(group => group.items.length > 0);
   }, [exams]);
 
+  const verification = useMemo(
+    () => identityStatus(identity, { unavailable: identityUnavailable }),
+    [identity, identityUnavailable],
+  );
+
+  const preflight = useMemo(
+    () =>
+      proctoringPreflight({
+        identity: verification,
+        fullscreen,
+        camera,
+        rulesAccepted: agreed,
+        proctored: live && Boolean(selected?.proctored),
+      }),
+    [agreed, camera, fullscreen, live, selected?.proctored, verification],
+  );
+
+  useEffect(() => {
+    if (!live || !selected) return;
+    const sync = () => setFullscreen(Boolean(document.fullscreenElement));
+    sync();
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, [live, selected]);
+
+  async function enterFullscreen() {
+    setStartError("");
+    try {
+      await document.documentElement.requestFullscreen?.();
+    } catch {
+      setStartError("This browser refused full screen. Use a normal desktop window, not an embedded frame.");
+    }
+  }
+
+  async function checkCamera() {
+    setCameraError("");
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCamera("unsupported");
+      setCameraError("This browser has no camera API. The sitting is still sent for review.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      stream.getTracks().forEach(track => track.stop());
+      setCamera("granted");
+    } catch (error) {
+      setCamera("denied");
+      setCameraError(
+        error instanceof DOMException && error.name === "NotAllowedError"
+          ? "Camera blocked. Allow camera access in the address bar, then try again."
+          : "No camera found. Connect a camera and try again.",
+      );
+    }
+  }
+
   async function openExam(exam: ExamSummary) {
     setSelected(exam);
     setAgreed(false);
     setStartError("");
+    setCameraError("");
+    setCamera(live ? "idle" : "unsupported");
+    setFullscreen(Boolean(document.fullscreenElement));
+    setIdentityUnavailable(false);
     setStep("rules");
     if (!live || !exam.proctored) return;
     setIdentityLoading(true);
     try {
       const check = await examApi.identityCheck();
       setIdentity(check);
-      setStep(check.status === "approved" ? "rules" : "review");
+      setStep(
+        check.status === "approved"
+          ? "rules"
+          : check.status === "rejected"
+            ? "identity"
+            : "review",
+      );
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) {
         setIdentity(null);
         setStep("identity");
       } else {
         setIdentity(null);
-        setStep("identity");
+        setIdentityUnavailable(true);
+        setStep("rules");
       }
     } finally {
       setIdentityLoading(false);
@@ -172,10 +247,33 @@ export default function ExamCatalogue() {
     setStartError("");
   }
 
+  async function refreshIdentity() {
+    setIdentityLoading(true);
+    try {
+      const check = await examApi.identityCheck();
+      setIdentity(check);
+      setIdentityUnavailable(false);
+      if (check.status === "approved") setStep("rules");
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        setIdentity(null);
+        setIdentityUnavailable(false);
+      } else {
+        setIdentityUnavailable(true);
+      }
+    } finally {
+      setIdentityLoading(false);
+    }
+  }
+
   async function begin() {
     if (!selected) return;
     if (!agreed) {
       setStartError("Confirm you have read the exam rules before starting.");
+      return;
+    }
+    if (live && selected.proctored && !preflight.ready) {
+      setStartError(`Finish these first: ${preflight.blockers.join(", ")}.`);
       return;
     }
     setStartError("");
@@ -333,7 +431,9 @@ export default function ExamCatalogue() {
         open={Boolean(selected)}
         title={
           step === "identity"
-            ? "Verify your identity"
+            ? verification.state === "rejected"
+              ? "Your ID check was rejected"
+              : "Verify your identity"
             : step === "review"
               ? "Identity check in review"
               : step === "blocked"
@@ -348,16 +448,82 @@ export default function ExamCatalogue() {
           <div className="exam-dialog">
             {step === "rules" ? (
               <>
-                <ul className="exam-rules">
-                  {rules.map(rule => (
-                    <li key={rule}>
-                      <Check /> {rule}
-                    </li>
-                  ))}
-                </ul>
-                {identity?.status === "approved" ? (
-                  <p className="exam-identity-ok">
-                    <Check /> Identity verified for this certification exam.
+                {selected.proctored ? (
+                  <ul className="exam-preflight" aria-label="Proctoring checks">
+                    {preflight.steps.map(stepItem => (
+                      <li key={stepItem.key} className={`is-${stepItem.state}`}>
+                        <span className="exam-preflight-mark">
+                          {stepItem.state === "met" ? (
+                            <Check />
+                          ) : stepItem.state === "blocked" ? (
+                            <AlertTriangle />
+                          ) : (
+                            <CircleDot />
+                          )}
+                        </span>
+                        <div>
+                          <strong>{stepItem.label}</strong>
+                          <small>{stepItem.detail}</small>
+                          {stepItem.key === "identity" && verification.canSubmit ? (
+                            <button
+                              type="button"
+                              className="text-button"
+                              onClick={() => setStep("identity")}
+                            >
+                              Upload an ID check
+                            </button>
+                          ) : null}
+                          {stepItem.key === "identity" && verification.state === "unavailable" ? (
+                            <button
+                              type="button"
+                              className="text-button"
+                              onClick={() => void refreshIdentity()}
+                              disabled={identityLoading}
+                            >
+                              {identityLoading ? "Checking…" : "Check again"}
+                            </button>
+                          ) : null}
+                          {stepItem.key === "fullscreen" && stepItem.state !== "met" ? (
+                            <button
+                              type="button"
+                              className="text-button"
+                              onClick={() => void enterFullscreen()}
+                            >
+                              Enter full screen
+                            </button>
+                          ) : null}
+                          {stepItem.key === "camera" && stepItem.state === "required" ? (
+                            <button
+                              type="button"
+                              className="text-button"
+                              onClick={() => void checkCamera()}
+                            >
+                              Allow camera
+                            </button>
+                          ) : null}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <ul className="exam-rules">
+                    {rules.map(rule => (
+                      <li key={rule}>
+                        <Check /> {rule}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {!live && selected.proctored ? (
+                  <p className="exam-preview-proctor">
+                    <Lock /> Preview: a live certification sitting checks your ID, keeps you in full
+                    screen, takes a webcam snapshot every minute and logs tab switches. The sample
+                    attempt shows the flag monitor.
+                  </p>
+                ) : null}
+                {cameraError ? (
+                  <p className="form-error" role="alert">
+                    {cameraError}
                   </p>
                 ) : null}
                 <label className="checkbox-label exam-agree">
@@ -381,7 +547,7 @@ export default function ExamCatalogue() {
                     type="button"
                     className="ui-button ui-button--primary"
                     onClick={() => void begin()}
-                    disabled={starting || !agreed}
+                    disabled={starting || !preflight.ready}
                   >
                     {starting ? "Starting…" : "Start the timer"} <ArrowRight />
                   </button>
@@ -390,20 +556,31 @@ export default function ExamCatalogue() {
             ) : null}
 
             {step === "identity" ? (
-              <IdentityUpload
-                onSubmitted={check => {
-                  setIdentity(check);
-                  setStep(check.status === "approved" ? "rules" : "review");
-                }}
-                onCancel={closeDialog}
-              />
+              <>
+                {verification.state === "rejected" ? (
+                  <p className="exam-identity-rejected" role="alert">
+                    <AlertTriangle /> {verification.detail}
+                  </p>
+                ) : null}
+                <IdentityUpload
+                  onSubmitted={check => {
+                    setIdentity(check);
+                    setIdentityUnavailable(false);
+                    setStep(check.status === "approved" ? "rules" : "review");
+                  }}
+                  onCancel={closeDialog}
+                />
+              </>
             ) : null}
 
             {step === "review" ? (
               <>
-                <p>
-                  Your identity check is {identity?.status ?? "pending"}. You can sit a practice mock
-                  now; the certification attempt unlocks once an admin approves it.
+                <p className={`exam-identity-state ${verification.tone}`}>
+                  <strong>{verification.label}.</strong> {verification.detail}
+                </p>
+                <p className="panel-muted">
+                  Practice mocks are not proctored, so you can sit one now. The certification
+                  attempt unlocks as soon as a reviewer approves the check.
                 </p>
                 <div className="exam-dialog-actions">
                   <button type="button" className="ui-button ui-button--secondary" onClick={closeDialog}>
@@ -411,11 +588,21 @@ export default function ExamCatalogue() {
                   </button>
                   <button
                     type="button"
-                    className="ui-button ui-button--primary"
-                    onClick={() => setStep("identity")}
+                    className="ui-button ui-button--secondary"
+                    onClick={() => void refreshIdentity()}
+                    disabled={identityLoading}
                   >
-                    Upload a new check
+                    {identityLoading ? "Checking…" : "Check again"}
                   </button>
+                  {verification.canSubmit ? (
+                    <button
+                      type="button"
+                      className="ui-button ui-button--primary"
+                      onClick={() => setStep("identity")}
+                    >
+                      Upload a new check
+                    </button>
+                  ) : null}
                 </div>
               </>
             ) : null}
