@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "./AuthProvider";
+import Kobi from "./Kobi";
+import { KobiCallout } from "./KobiProvider";
 
 function greetingFor(hour: number) {
   if (hour < 12) return "Good morning";
@@ -34,17 +36,21 @@ export default function DashboardGreeting() {
   }
 
   return (
-    <div>
-      <span className="mono-label">LEARNER HOME // {today.toUpperCase()}</span>
-      <h1>
-        {greeting},
-        <br />
-        <span>{firstName}.</span>
-      </h1>
-      <p>
-        One focused session today keeps your technical momentum moving.
-        {mode === "offline" ? " You are offline — progress will sync when the connection returns." : ""}
-      </p>
+    <div className="dashboard-greeting">
+      <div>
+        <span className="mono-label">LEARNER HOME // {today.toUpperCase()}</span>
+        <h1>
+          {greeting},
+          <br />
+          <span>{firstName}.</span>
+        </h1>
+        <p>
+          One focused session today keeps your technical momentum moving.
+          {mode === "offline" ? " You are offline — progress will sync when the connection returns." : ""}
+        </p>
+      </div>
+      <Kobi pose="hello" size={104} decorative className="dashboard-kobi" />
+      <KobiCallout event="welcome" />
     </div>
   );
 }

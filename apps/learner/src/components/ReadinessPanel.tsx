@@ -17,6 +17,8 @@ import {
   shortDate,
 } from "../lib/readiness";
 import { ArrowRight, Check, CircleDot, Clock, FileCheck } from "./Icons";
+import Kobi from "./Kobi";
+import { KobiCallout } from "./KobiProvider";
 
 type Target = { code: string; label: string };
 
@@ -184,6 +186,7 @@ export default function ReadinessPanel() {
             ticked by hand.
           </p>
         </div>
+        <Kobi pose="focused" size={116} decorative className="readiness-kobi" />
         <div className="readiness-score">
           <span className="mono-label">{ready ? "GATE OPEN" : "GATE LOCKED"}</span>
           <strong>
@@ -197,6 +200,15 @@ export default function ReadinessPanel() {
           </small>
         </div>
       </div>
+
+      <KobiCallout
+        event="focus"
+        message={
+          ready
+            ? "The gate is open. Read each condition once more before you book."
+            : "Steady pace. Close the open conditions one at a time."
+        }
+      />
 
       {!live ? (
         <div className="demo-banner">

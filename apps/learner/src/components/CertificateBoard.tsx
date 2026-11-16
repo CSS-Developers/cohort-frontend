@@ -31,6 +31,8 @@ import {
   QrCode,
 } from "./Icons";
 import { QRCodeSVG } from "qrcode.react";
+import Kobi from "./Kobi";
+import { KobiCallout } from "./KobiProvider";
 
 const PRINT_COPY_KEY = "cohort_certificate_print_copy";
 
@@ -369,7 +371,22 @@ export default function CertificateBoard() {
             <span>Track {counts.track}</span>
           </div>
         </div>
+        <Kobi
+          pose={counts.valid > 0 ? "nest-complete" : "hello"}
+          size={96}
+          decorative
+          className="certificate-kobi"
+        />
       </div>
+
+      <KobiCallout
+        event={counts.valid > 0 ? "completed" : "empty"}
+        message={
+          counts.valid > 0
+            ? "Nest complete! Your credentials travel with you."
+            : "No nest yet. Finish a level and the first certificate lands here."
+        }
+      />
 
       {preview ? (
         <div className="demo-banner">
@@ -441,6 +458,9 @@ export default function CertificateBoard() {
                   key={view.record.id}
                 >
                   <div className="certificate-seal">{valid ? <Award /> : <Lock />}</div>
+                  {valid ? (
+                    <Kobi pose="nest-complete" size={24} decorative className="certificate-card-kobi" />
+                  ) : null}
 
                   <div className="certificate-body">
                     <div className="certificate-top">

@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "./AuthProvider";
 import { ArrowRight, Check, CircleDot } from "./Icons";
+import Kobi from "./Kobi";
+import { KobiCallout } from "./KobiProvider";
 import { apiRequest } from "../lib/api";
 import {
   applyDraft,
@@ -255,9 +257,11 @@ export default function ChallengesDesk() {
 
       {!loading && challenges.length === 0 ? (
         <section className="achievement-panel certificate-empty">
+          <Kobi pose="hello" size={88} decorative />
           <span className="mono-label">NO EVENTS</span>
           <h2>Nothing on the board yet</h2>
           <p>Challenges appear here when your cohort opens one.</p>
+          <KobiCallout event="empty" />
         </section>
       ) : null}
 

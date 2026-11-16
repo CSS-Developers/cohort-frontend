@@ -5,6 +5,8 @@ import LearnerShell from "../../components/LearnerShell";
 import { ArrowRight, Check, Clock, RotateCcw, Terminal } from "../../components/Icons";
 import { queuedActions, flushQueue, type QueuedAction } from "../../lib/offline";
 import type { PathTrack } from "../../lib/catalogue";
+import Kobi from "../../components/Kobi";
+import { KobiCallout } from "../../components/KobiProvider";
 
 const CACHE_PREFIX = "cohort_path_v1_";
 
@@ -109,6 +111,16 @@ export default function OfflinePage() {
           Many learners study on a mid-range phone, on mobile data, sometimes during a power cut.
           Nothing you have already done is thrown away when the signal drops.
         </p>
+
+        <Kobi pose="resting" size={96} decorative className="offline-kobi" />
+        <KobiCallout
+          event="offline"
+          message={
+            online
+              ? "Connection is back. Saved work is syncing on its own."
+              : "No network. Your saved work is safe on this device."
+          }
+        />
 
         <div className={`offline-state ${online ? "is-online" : "is-offline"}`} role="status">
           <span className="offline-dot" aria-hidden="true" />

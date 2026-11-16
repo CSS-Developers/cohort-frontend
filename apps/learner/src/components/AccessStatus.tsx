@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ArrowRight } from "./Icons";
+import { KobiCallout } from "./KobiProvider";
 
 type AccessState = "active" | "at-risk" | "paused" | "lapsed";
 
@@ -15,5 +16,24 @@ const stateCopy: Record<AccessState, { label: string; title: string; body: strin
 export default function AccessStatus() {
   const [state, setState] = useState<AccessState>("at-risk");
   const copy = stateCopy[state];
-  return <section className={`access-status access-${state}`}><div className="access-status-top"><span className="mono-label">{copy.label}</span><div className="access-switcher">{(["active", "at-risk", "paused", "lapsed"] as AccessState[]).map(option => <button className={state === option ? "is-selected" : ""} key={option} onClick={() => setState(option)}>{option}</button>)}</div></div><h2>{copy.title}</h2><p>{copy.body}</p><div className="access-status-bottom"><span className="access-days">{state === "active" ? "12" : state === "at-risk" ? "4" : "—"} <small>{state === "lapsed" ? "days since activity" : "days active window"}</small></span><a className="ui-button ui-button--primary" href={state === "paused" ? "/access?resume=1" : state === "lapsed" ? "/access?comeback=1" : "/learn/software-engineering"}>{copy.action} <ArrowRight /></a></div></section>;
+  return (
+    <>
+      <section className={`access-status access-${state}`}><div className="access-status-top"><span className="mono-label">{copy.label}</span><div className="access-switcher">{(["active", "at-risk", "paused", "lapsed"] as AccessState[]).map(option => <button className={state === option ? "is-selected" : ""} key={option} onClick={() => setState(option)}>{option}</button>)}</div></div><h2>{copy.title}</h2><p>{copy.body}</p><div className="access-status-bottom"><span className="access-days">{state === "active" ? "12" : state === "at-risk" ? "4" : "—"} <small>{state === "lapsed" ? "days since activity" : "days active window"}</small></span><a className="ui-button ui-button--primary" href={state === "paused" ? "/access?resume=1" : state === "lapsed" ? "/access?comeback=1" : "/learn/software-engineering"}>{copy.action} <ArrowRight /></a></div></section>
+      {state === "paused" ? (
+        <KobiCallout
+          event="offline"
+          message="Access is on pause. Your progress is safe until you resume."
+        />
+      ) : state !== "active" ? (
+        <KobiCallout
+          event="at-risk"
+          message={
+            state === "lapsed"
+              ? "Your comeback route is open. One short challenge restores full access."
+              : "A short session today keeps your access window open."
+          }
+        />
+      ) : null}
+    </>
+  );
 }

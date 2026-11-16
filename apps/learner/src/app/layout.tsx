@@ -4,6 +4,7 @@ import OfflineRegistration from "../components/OfflineRegistration";
 import OfflineBanner from "../components/OfflineBanner";
 import WebVitals from "../components/WebVitals";
 import { AuthProvider } from "../components/AuthProvider";
+import { KobiBubble, KobiProvider } from "../components/KobiProvider";
 import { PreferencesProvider, preferencesInitScript } from "../components/PreferencesProvider";
 import { ThemeProvider, themeInitScript } from "../components/ThemeProvider";
 import { ToastProvider } from "../../../../packages/ui/src/interactive";
@@ -51,10 +52,13 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <PreferencesProvider>
             <AuthProvider>
               <ToastProvider>
-                <div id="main-content" tabIndex={-1}>
-                  {children}
-                </div>
-                <OfflineBanner />
+                <KobiProvider>
+                  <div id="main-content" tabIndex={-1}>
+                    {children}
+                  </div>
+                  <OfflineBanner />
+                  <KobiBubble />
+                </KobiProvider>
               </ToastProvider>
             </AuthProvider>
           </PreferencesProvider>

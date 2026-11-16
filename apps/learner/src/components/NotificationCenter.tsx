@@ -32,6 +32,8 @@ import {
   statusLabel,
 } from "../lib/notifications";
 import { ArrowRight, Bell, Check, Clock, Lock, RotateCcw } from "./Icons";
+import Kobi from "./Kobi";
+import { kobiForNotification } from "../lib/kobi";
 
 type Filter = "all" | "unread" | "held" | "failed";
 
@@ -368,6 +370,7 @@ export default function NotificationCenter() {
                       const priority = meta ? priorityMeta[meta.priority] : null;
                       const status = statusLabel(item.status);
                       const unreadItem = isUnread(item);
+                      const kobiPose = kobiForNotification(item.type);
                       return (
                         <li
                           className={`notification-row ${unreadItem ? "is-unread" : ""}`}
@@ -377,6 +380,9 @@ export default function NotificationCenter() {
                             className={`notification-mark ${unreadItem ? "is-unread" : ""}`}
                             aria-hidden="true"
                           />
+                          {kobiPose ? (
+                            <Kobi pose={kobiPose} size={30} decorative className="notification-kobi" />
+                          ) : null}
                           <div className="notification-row-body">
                             <div className="notification-row-top">
                               <span className="mono-label">

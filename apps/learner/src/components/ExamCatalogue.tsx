@@ -20,6 +20,8 @@ import {
   type CameraState,
 } from "../lib/proctoring";
 import { AlertTriangle, ArrowRight, Check, CircleDot, Clock, Lock } from "./Icons";
+import Kobi from "./Kobi";
+import { KobiCallout } from "./KobiProvider";
 
 type StartStep = "rules" | "identity" | "review" | "blocked";
 
@@ -317,7 +319,13 @@ export default function ExamCatalogue() {
           <strong>{exams.length}</strong>
           <small>{live ? "from your enrolled tracks" : "preview catalogue"}</small>
         </div>
+        <Kobi pose="focused" size={104} decorative className="exams-kobi" />
       </div>
+
+      <KobiCallout
+        event="focus"
+        message="Read the question twice. Answer once. Once the timer starts, there are no hints from me."
+      />
 
       {!live ? (
         <div className="demo-banner">

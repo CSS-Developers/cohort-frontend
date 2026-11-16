@@ -1954,3 +1954,36 @@ html[data-animations="off"] *,html[data-animations="off"] *::before,html[data-an
 @media(max-width:1080px){.challenge-room-grid{grid-template-columns:1fr}.challenge-room-side{grid-template-columns:1fr 1fr}}
 @media(max-width:900px){.challenge-week{grid-template-columns:1fr 1fr}.challenge-week>div:nth-child(3){border-left:0}.challenge-week>div:nth-child(n+3){border-top:1px solid var(--border-default)}.challenge-tiles,.challenge-desk,.challenge-skeletons,.challenge-room-side{grid-template-columns:1fr}.challenge-room-head{display:block}.challenge-clock{margin-top:22px;min-width:0}.challenge-room{padding-top:28px}}
 @media(max-width:640px){.challenges-page{padding-top:28px}.challenge-week{grid-template-columns:1fr}.challenge-week>div{border-left:0}.challenge-week>div+div{border-top:1px solid var(--border-default)}.challenge-awards{grid-template-columns:1fr}.challenge-standings li{grid-template-columns:30px 1fr 84px;gap:10px}.challenge-squad{display:block}.challenge-squad-score{margin-top:16px;text-align:left}.challenge-form-actions{flex-wrap:wrap}}
+
+/* -- Kobi, the weaver-bird study buddy (spec 20) -- */
+.kobi{display:block;flex:none;overflow:visible}
+.kobi.is-hello{animation:kobi-wave 2.6s ease-in-out 1}
+@keyframes kobi-wave{0%,100%{transform:rotate(0)}20%{transform:rotate(-4deg)}40%{transform:rotate(3deg)}60%{transform:rotate(-2deg)}80%{transform:rotate(1deg)}}
+.kobi-callout{align-items:center;animation:kobi-rise .3s ease-out;background:var(--surface-raised);border:1px solid var(--border-default);border-radius:12px;bottom:24px;box-shadow:0 18px 40px rgba(12,23,32,.16);display:flex;gap:12px;left:24px;max-width:min(380px,calc(100vw - 32px));padding:12px 14px;position:fixed;z-index:60}
+.kobi-callout p{color:var(--text-primary);font-size:13px;line-height:1.5;margin:0}
+.kobi-callout .kobi{flex:none}
+.kobi-callout button{align-items:center;align-self:flex-start;background:transparent;border:0;border-radius:50%;color:var(--text-secondary);cursor:pointer;display:inline-flex;flex:none;font-size:16px;height:26px;justify-content:center;line-height:1;width:26px}
+.kobi-callout button:hover{background:var(--surface-sunken);color:var(--text-primary)}
+@keyframes kobi-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.kobi-hint-button{align-items:center;background:var(--brand-tint);border:1px solid transparent;border-radius:99px;color:var(--brand-primary);cursor:pointer;display:inline-flex;font:600 11px/1 var(--font-body);gap:7px;padding:8px 13px;transition:border-color .15s}
+.kobi-hint-button:hover{border-color:var(--brand-primary)}
+.kobi-hint-button:focus-visible{outline:2px solid var(--brand-primary);outline-offset:2px}
+.kobi-lab-note{align-items:center;display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.kobi-preview{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));margin-top:16px}
+.kobi-preview figure{align-items:center;background:var(--surface-sunken);border:1px solid var(--border-default);border-radius:8px;display:grid;gap:4px;justify-items:center;margin:0;padding:12px 8px}
+.kobi-preview figcaption{color:var(--text-secondary);font-size:10px;letter-spacing:.04em;text-align:center;text-transform:uppercase}
+.dashboard-greeting{align-items:flex-start;display:flex;gap:20px;justify-content:space-between}
+.dashboard-greeting h1{margin-bottom:16px}
+.dashboard-kobi{align-self:flex-end;flex:none;margin-bottom:-6px}
+.readiness-kobi{align-self:flex-end;flex:none;margin-bottom:-4px}
+.certificate-kobi{flex:none;margin-left:-8px}
+.certificate-card{position:relative}
+.certificate-card-kobi{bottom:10px;opacity:.85;pointer-events:none;position:absolute;right:12px}
+.offline-kobi{margin:8px 0 20px}
+.maintenance-kobi{margin-top:20px}
+.exams-kobi{flex:none;margin-left:-8px}
+.notification-kobi{flex:none;margin-top:2px}
+.auth-kobi{margin-top:18px}
+[data-theme="dark"] .kobi-callout{background:var(--surface-raised);border-color:var(--border-default);box-shadow:0 18px 40px rgba(0,0,0,.5)}
+[data-theme="dark"] .kobi-preview figure{background:var(--surface-sunken);border-color:var(--border-default)}
+@media(max-width:640px){.kobi-callout{bottom:78px;left:12px;right:12px;max-width:none}.dashboard-kobi,.readiness-kobi,.certificate-kobi,.exams-kobi{display:none}.dashboard-greeting{display:block}}

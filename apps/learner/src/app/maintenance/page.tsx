@@ -1,5 +1,7 @@
 import PublicShell from "../../components/PublicShell";
 import { Check, Clock, Terminal } from "../../components/Icons";
+import Kobi from "../../components/Kobi";
+import { KobiCallout } from "../../components/KobiProvider";
 
 export const metadata = { title: "Scheduled maintenance" };
 
@@ -31,7 +33,13 @@ export default function MaintenancePage() {
             Cohort Learn is briefly read-only while we deploy. This page is served by the app itself,
             so if you can read it, the frontend is up and the API is the part catching up.
           </p>
+          <Kobi pose="resting" size={104} decorative className="maintenance-kobi" />
         </div>
+
+        <KobiCallout
+          event="offline"
+          message="Brief pause. The nest stays warm — saved work syncs when we are back."
+        />
 
         <div className="maintenance-grid">
           <section>

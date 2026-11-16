@@ -16,7 +16,9 @@ import {
   type LabType,
   type TerminalState,
 } from "../lib/labs";
+import { kobiLine } from "../lib/kobi";
 import { ArrowLeft, Check, CircleDot, Clock, Lock, RotateCcw, Terminal } from "./Icons";
+import { useKobi, KobiHintButton } from "./KobiProvider";
 
 type LabUnitPayload = {
   id: string;
@@ -62,6 +64,7 @@ export default function LabWorkspace({
 }) {
   const { mode, status } = useAuth();
   const router = useRouter();
+  const { say } = useKobi();
   const demo = unitId.startsWith("demo-");
   const live = mode === "live" && !demo;
 
@@ -346,6 +349,7 @@ export default function LabWorkspace({
       if (demo) {
         const result = demoCheck(labType, demoState);
         setCheck(result);
+        say("lab-check", kobiLine(result.passed ? "passed" : "failed"), result.passed ? "passed" : "failed");
         return;
       }
       if (!session) {
@@ -353,14 +357,16 @@ export default function LabWorkspace({
         return;
       }
       const result = await labApi.check(session.id);
-      setCheck({
+      const outcome: CheckOutcome = {
         passed: result.passed,
         message:
           result.message ??
           (result.passed
             ? "The checker passed. Your end state matches the task."
             : "The checker found work left to do. Read the task and try again."),
-      });
+      };
+      setCheck(outcome);
+      say("lab-check", kobiLine(outcome.passed ? "passed" : "failed"), outcome.passed ? "passed" : "failed");
     } catch (requestError) {
       if (requestError instanceof ApiError && (requestError.status === 404 || requestError.status === 405)) {
         setCheck({
@@ -549,6 +555,15 @@ export default function LabWorkspace({
             >
               {checking ? "Checking…" : "Run checker"}
             </button>
+            <div className="kobi-lab-note">
+              <KobiHintButton
+                message={
+                  labType === "sql"
+                    ? "Read the expected rows first, then select only the columns the task names."
+                    : "Compare the task's end state with where your shell is now, then change one thing."
+                }
+              />
+            </div>
           </div>
 
           {actionError ? (

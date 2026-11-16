@@ -7,6 +7,9 @@ import { useAuth } from "../../components/AuthProvider";
 import { NotificationPreferencesPanel, ProfileForm } from "../../components/SettingsPanels";
 import DataRightsPanel from "../../components/DataRightsPanel";
 import AccessibilityPanel from "../../components/AccessibilityPanel";
+import Kobi from "../../components/Kobi";
+import { useKobi } from "../../components/KobiProvider";
+import { kobiPoseLabels, type KobiPose } from "../../lib/kobi";
 import { roleLabel, roleNeedsMfa } from "../../lib/security";
 
 const themeOptions: Array<{ label: string; value: ThemeChoice }> = [
@@ -17,8 +20,19 @@ const themeOptions: Array<{ label: string; value: ThemeChoice }> = [
 
 const futureLanguages = ["Twi", "Ga", "Ewe", "French"];
 
+const kobiPoses: KobiPose[] = [
+  "hello",
+  "hint",
+  "well-done",
+  "nest-complete",
+  "concerned",
+  "resting",
+  "focused",
+];
+
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
+  const { quiet, setQuiet } = useKobi();
   const { user, mode } = useAuth();
   const mandatory = roleNeedsMfa(user?.roles);
   const enabled = Boolean(user?.two_factor_enabled);
@@ -167,6 +181,45 @@ export default function SettingsPage() {
             <AlertTriangle />
             Language choice is shown for transparency: only English copy ships today, and nothing
             is machine-translated behind your back.
+          </p>
+        </section>
+
+        <section className="settings-section">
+          <div className="settings-section-heading">
+            <span className="mono-label">KOBI</span>
+            <h2>Your study buddy</h2>
+          </div>
+          <div className="settings-choice">
+            <div>
+              <strong>Quiet mode</strong>
+              <small>
+                Kobi gives short scripted nudges and encouragement, never answers. Quiet mode turns
+                off every bubble and hint button. Kobi never appears in the exam room, admin screens
+                or payment pages either way.
+              </small>
+            </div>
+            <button
+              type="button"
+              className="ui-switch"
+              role="switch"
+              aria-checked={quiet}
+              onClick={() => setQuiet(!quiet)}
+            >
+              {quiet ? "Quiet" : "Speaking"}
+            </button>
+          </div>
+          <div className="kobi-preview">
+            {kobiPoses.map(pose => (
+              <figure key={pose}>
+                <Kobi pose={pose} size={64} decorative />
+                <figcaption>{kobiPoseLabels[pose].split(" ").slice(1).join(" ")}</figcaption>
+              </figure>
+            ))}
+          </div>
+          <p className="account-note">
+            <Check />
+            Seven poses, flat two-colour art, readable at 24px. Motion follows your reduced-motion
+            setting and shows the still pose instead.
           </p>
         </section>
 
