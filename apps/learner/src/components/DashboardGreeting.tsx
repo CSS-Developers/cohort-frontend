@@ -2,28 +2,27 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "./AuthProvider";
+import { useLocale } from "./LocaleProvider";
 import Kobi from "./Kobi";
 import { KobiCallout } from "./KobiProvider";
+import type { MessageKey } from "../lib/i18n";
 
-function greetingFor(hour: number) {
-  if (hour < 12) return "Good morning";
-  if (hour < 18) return "Good afternoon";
-  return "Good evening";
+function greetingFor(hour: number): MessageKey {
+  if (hour < 12) return "greeting.morning";
+  if (hour < 18) return "greeting.afternoon";
+  return "greeting.evening";
 }
 
 export default function DashboardGreeting() {
   const { status, firstName, mode } = useAuth();
-  const [greeting, setGreeting] = useState("Welcome back");
+  const { t, formatDate } = useLocale();
+  const [greeting, setGreeting] = useState<MessageKey>("greeting.default");
 
   useEffect(() => {
     setGreeting(greetingFor(new Date().getHours()));
   }, []);
 
-  const today = new Date().toLocaleDateString("en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "short",
-  });
+  const today = formatDate(new Date()).toUpperCase();
 
   if (status === "loading") {
     return (
@@ -38,15 +37,15 @@ export default function DashboardGreeting() {
   return (
     <div className="dashboard-greeting">
       <div>
-        <span className="mono-label">LEARNER HOME // {today.toUpperCase()}</span>
+        <span className="mono-label">{t("greeting.label", { date: today })}</span>
         <h1>
-          {greeting},
+          {t(greeting)},
           <br />
           <span>{firstName}.</span>
         </h1>
         <p>
-          One focused session today keeps your technical momentum moving.
-          {mode === "offline" ? " You are offline — progress will sync when the connection returns." : ""}
+          {t("greeting.lede")}
+          {mode === "offline" ? ` ${t("greeting.offlineNote")}` : ""}
         </p>
       </div>
       <Kobi pose="hello" size={104} decorative className="dashboard-kobi" />

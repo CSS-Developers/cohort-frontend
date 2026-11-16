@@ -5,7 +5,10 @@ import OfflineBanner from "../components/OfflineBanner";
 import WebVitals from "../components/WebVitals";
 import { AuthProvider } from "../components/AuthProvider";
 import { KobiBubble, KobiProvider } from "../components/KobiProvider";
+import { LocaleProvider } from "../components/LocaleProvider";
 import { PreferencesProvider, preferencesInitScript } from "../components/PreferencesProvider";
+import SkipLink from "../components/SkipLink";
+import { localeInitScript } from "../lib/i18n";
 import { ThemeProvider, themeInitScript } from "../components/ThemeProvider";
 import { ToastProvider } from "../../../../packages/ui/src/interactive";
 
@@ -37,30 +40,31 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en-GH" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script dangerouslySetInnerHTML={{ __html: preferencesInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: localeInitScript }} />
       </head>
       <body>
-        <a className="skip-link" href="#main-content">
-          Skip to content
-        </a>
         <OfflineRegistration />
         <WebVitals />
         <ThemeProvider>
           <PreferencesProvider>
-            <AuthProvider>
-              <ToastProvider>
-                <KobiProvider>
-                  <div id="main-content" tabIndex={-1}>
-                    {children}
-                  </div>
-                  <OfflineBanner />
-                  <KobiBubble />
-                </KobiProvider>
-              </ToastProvider>
-            </AuthProvider>
+            <LocaleProvider>
+              <SkipLink />
+              <AuthProvider>
+                <ToastProvider>
+                  <KobiProvider>
+                    <div id="main-content" tabIndex={-1}>
+                      {children}
+                    </div>
+                    <OfflineBanner />
+                    <KobiBubble />
+                  </KobiProvider>
+                </ToastProvider>
+              </AuthProvider>
+            </LocaleProvider>
           </PreferencesProvider>
         </ThemeProvider>
       </body>

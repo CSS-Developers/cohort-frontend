@@ -4,18 +4,20 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import PublicShell from "./PublicShell";
 import { useAuth } from "./AuthProvider";
+import { useLocale } from "./LocaleProvider";
 import { ArrowLeft, ArrowRight, Award, Bell, BookOpen, Clock, LayoutDashboard, LogOut, CircleDot, Check, FileCheck, FolderCode, Terminal, ShieldCheck } from "./Icons";
+import type { MessageKey } from "../lib/i18n";
 
-const primaryNav = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, exact: true },
-  { href: "/learn/software-engineering", label: "Learning path", icon: BookOpen, exact: false },
-  { href: "/labs", label: "Labs", icon: Terminal, exact: false },
-  { href: "/exams", label: "Exams", icon: FileCheck, exact: false },
-  { href: "/projects", label: "Projects", icon: FolderCode, exact: false },
-  { href: "/readiness", label: "Readiness", icon: CircleDot, exact: false },
-  { href: "/achievements", label: "Achievements", icon: Check, exact: false },
-  { href: "/challenges", label: "Challenges", icon: Award, exact: false },
-  { href: "/access", label: "Access & billing", icon: Clock, exact: false },
+const primaryNav: Array<{ href: string; label: MessageKey; icon: typeof LayoutDashboard; exact: boolean }> = [
+  { href: "/dashboard", label: "nav.dashboard", icon: LayoutDashboard, exact: true },
+  { href: "/learn/software-engineering", label: "nav.learningPath", icon: BookOpen, exact: false },
+  { href: "/labs", label: "nav.labs", icon: Terminal, exact: false },
+  { href: "/exams", label: "nav.exams", icon: FileCheck, exact: false },
+  { href: "/projects", label: "nav.projects", icon: FolderCode, exact: false },
+  { href: "/readiness", label: "nav.readiness", icon: CircleDot, exact: false },
+  { href: "/achievements", label: "nav.achievements", icon: Check, exact: false },
+  { href: "/challenges", label: "nav.challenges", icon: Award, exact: false },
+  { href: "/access", label: "nav.access", icon: Clock, exact: false },
 ];
 
 function isActive(pathname: string, href: string, exact: boolean) {
@@ -25,6 +27,7 @@ function isActive(pathname: string, href: string, exact: boolean) {
 
 export default function LearnerShell({ children, rail }: { children: React.ReactNode; rail: React.ReactNode }) {
   const { status, logout, user, mode } = useAuth();
+  const { t } = useLocale();
   const mentor = Boolean(user?.roles?.some(role => role.role === "mentor"));
   // In preview the desk is shown so the workflow can be evaluated; in live mode
   // it appears only for accounts with the mentor role.
@@ -63,16 +66,18 @@ export default function LearnerShell({ children, rail }: { children: React.React
             className="sidebar-toggle"
             type="button"
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-            aria-label={sidebarCollapsed ? "Show navigation" : "Hide navigation"}
+            aria-label={sidebarCollapsed ? t("shell.showNavigation") : t("shell.hideNavigation")}
             aria-expanded={!sidebarCollapsed}
             aria-controls="learner-navigation"
           >
             {sidebarCollapsed ? <ArrowRight /> : <ArrowLeft />}
-            <span className="sidebar-toggle-label">{sidebarCollapsed ? "Show navigation" : "Hide navigation"}</span>
+            <span className="sidebar-toggle-label">
+              {sidebarCollapsed ? t("shell.showNavigation") : t("shell.hideNavigation")}
+            </span>
           </button>
           <div id="learner-navigation" className="sidebar-content">
-            <span className="mono-label">MY DESK</span>
-            <nav aria-label="Learning">
+            <span className="mono-label">{t("shell.myDesk")}</span>
+            <nav aria-label={t("shell.learningNav")}>
               {primaryNav.map(item => {
                 const Icon = item.icon;
                 return (
@@ -82,40 +87,40 @@ export default function LearnerShell({ children, rail }: { children: React.React
                     href={item.href}
                     aria-current={isActive(pathname || "", item.href, item.exact) ? "page" : undefined}
                   >
-                    <Icon /> <span>{item.label}</span>
+                    <Icon /> <span>{t(item.label)}</span>
                   </a>
                 );
               })}
             </nav>
             {showMentorNav ? (
               <>
-                <span className="mono-label">MENTOR</span>
-                <nav aria-label="Mentor">
+                <span className="mono-label">{t("shell.mentor")}</span>
+                <nav aria-label={t("shell.mentorNav")}>
                   <a
                     href="/mentor"
                     className={isActive(pathname || "", "/mentor", false) ? "is-active" : ""}
                     aria-current={isActive(pathname || "", "/mentor", false) ? "page" : undefined}
                   >
-                    <ShieldCheck /> <span>Review queue</span>
+                    <ShieldCheck /> <span>{t("nav.reviewQueue")}</span>
                   </a>
                 </nav>
               </>
             ) : null}
-            <span className="mono-label">ACCOUNT</span>
-            <nav aria-label="Account">
+            <span className="mono-label">{t("shell.account")}</span>
+            <nav aria-label={t("shell.accountNav")}>
               <a
                 href="/notifications"
                 className={isActive(pathname || "", "/notifications", false) ? "is-active" : ""}
                 aria-current={isActive(pathname || "", "/notifications", false) ? "page" : undefined}
               >
-                <Bell /> <span>Notifications</span>
+                <Bell /> <span>{t("nav.notifications")}</span>
               </a>
               <a
                 href="/settings"
                 className={isActive(pathname || "", "/settings", false) ? "is-active" : ""}
                 aria-current={isActive(pathname || "", "/settings", false) ? "page" : undefined}
               >
-                <CircleDot /> <span>Settings</span>
+                <CircleDot /> <span>{t("nav.settings")}</span>
               </a>
               <button
                 type="button"
@@ -127,7 +132,7 @@ export default function LearnerShell({ children, rail }: { children: React.React
                   setSigningOut(false);
                 }}
               >
-                <LogOut /> <span>{signingOut ? "Signing out…" : "Sign out"}</span>
+                <LogOut /> <span>{signingOut ? t("shell.signingOut") : t("shell.signOut")}</span>
               </button>
             </nav>
           </div>
@@ -138,12 +143,14 @@ export default function LearnerShell({ children, rail }: { children: React.React
             className="sidebar-toggle"
             type="button"
             onClick={() => setRailCollapsed(!railCollapsed)}
-            aria-label={railCollapsed ? "Show rail" : "Hide rail"}
+            aria-label={railCollapsed ? t("shell.showRail") : t("shell.hideRail")}
             aria-expanded={!railCollapsed}
             aria-controls="learner-rail-content"
           >
             {railCollapsed ? <ArrowLeft /> : <ArrowRight />}
-            <span className="sidebar-toggle-label">{railCollapsed ? "Show rail" : "Hide rail"}</span>
+            <span className="sidebar-toggle-label">
+              {railCollapsed ? t("shell.showRail") : t("shell.hideRail")}
+            </span>
           </button>
           <div id="learner-rail-content" className="rail-content">
             {rail}
@@ -153,4 +160,3 @@ export default function LearnerShell({ children, rail }: { children: React.React
     </PublicShell>
   );
 }
-

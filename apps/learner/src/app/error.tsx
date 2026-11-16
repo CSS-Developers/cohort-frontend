@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import PublicShell from "../components/PublicShell";
+import { useLocale } from "../components/LocaleProvider";
 import { AlertTriangle, ArrowLeft, ArrowRight, RotateCcw } from "../components/Icons";
 import { reportError } from "../lib/monitoring";
 
@@ -13,6 +14,7 @@ export default function ErrorPage({
   reset: () => void;
 }) {
   const [reference, setReference] = useState("");
+  const { t } = useLocale();
 
   useEffect(() => {
     setReference(reportError(error, { scope: "route", digest: error.digest }));
@@ -21,47 +23,44 @@ export default function ErrorPage({
   return (
     <PublicShell>
       <main className="error-page shell" role="alert">
-        <span className="mono-label">SOMETHING BROKE // NOT YOUR FAULT</span>
+        <span className="mono-label">{t("error.label")}</span>
         <h1>
-          This screen
+          {t("error.title")}
           <br />
-          <span>did not load.</span>
+          <span>{t("error.titleAccent")}</span>
         </h1>
-        <p>
-          Nothing you finished has been lost. Retry the screen first. If it keeps failing, quote the
-          reference below to support — it points at the exact failure.
-        </p>
+        <p>{t("error.lede")}</p>
 
         <div className="error-facts">
           <div>
-            <span className="mono-label">REFERENCE</span>
+            <span className="mono-label">{t("error.reference")}</span>
             <strong>{reference || "…"}</strong>
           </div>
           <div>
-            <span className="mono-label">WHAT TO TRY</span>
+            <span className="mono-label">{t("error.try")}</span>
             <ul>
-              <li>Retry once — most failures are a dropped connection.</li>
-              <li>If you are offline, open the offline page for saved lessons.</li>
-              <li>Still stuck? Email support with the reference and what you clicked.</li>
+              <li>{t("error.try1")}</li>
+              <li>{t("error.try2")}</li>
+              <li>{t("error.try3")}</li>
             </ul>
           </div>
         </div>
 
         <div className="error-actions">
           <button type="button" className="ui-button ui-button--primary" onClick={reset}>
-            <RotateCcw /> Try again
+            <RotateCcw /> {t("error.retry")}
           </button>
           <a className="ui-button ui-button--secondary" href="/dashboard">
-            <ArrowLeft /> Dashboard
+            <ArrowLeft /> {t("nav.dashboard")}
           </a>
           <a className="ui-button ui-button--secondary" href="/offline">
-            Offline help <ArrowRight />
+            {t("offline.help")} <ArrowRight />
           </a>
         </div>
 
         {error.digest ? (
           <p className="error-digest">
-            <AlertTriangle /> Server digest {error.digest}. Share it if support asks for it.
+            <AlertTriangle /> {t("error.digest", { digest: error.digest })}
           </p>
         ) : null}
       </main>

@@ -2,11 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "./AuthProvider";
+import { useLocale } from "./LocaleProvider";
 import NotificationBell from "./NotificationBell";
 import { ChevronDown, LogOut } from "./Icons";
 
 export default function ProfileMenu() {
   const { status, mode, user, displayName, initials, logout } = useAuth();
+  const { t } = useLocale();
   const [open, setOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -39,10 +41,10 @@ export default function ProfileMenu() {
     return (
       <div className="nav-actions">
         <a className="nav-login" href="/login">
-          Log in
+          {t("nav.logIn")}
         </a>
         <a className="ui-button ui-button--primary" href="/signup">
-          Start assessment
+          {t("nav.startAssessment")}
         </a>
       </div>
     );
@@ -72,24 +74,26 @@ export default function ProfileMenu() {
           <div className="profile-dropdown" role="menu">
             <div className="profile-dropdown-heading">
               <strong>{displayName}</strong>
-              <span>{roleLabel.toUpperCase()} ACCOUNT</span>
+              <span>{t("profile.accountSuffix", { role: roleLabel.toUpperCase() })}</span>
               <small>{user?.email || user?.phone || ""}</small>
-              {mode !== "live" ? <small className="ui-badge ui-badge--warning">Preview data</small> : null}
+              {mode !== "live" ? (
+                <small className="ui-badge ui-badge--warning">{t("profile.previewData")}</small>
+              ) : null}
             </div>
             <a href="/dashboard" role="menuitem">
-              Dashboard
+              {t("nav.dashboard")}
             </a>
             <a href="/learn/software-engineering" role="menuitem">
-              Learning path
+              {t("nav.learningPath")}
             </a>
             <a href="/access" role="menuitem">
-              Access &amp; billing
+              {t("nav.access")}
             </a>
             <a href="/settings" role="menuitem">
-              Settings
+              {t("nav.settings")}
             </a>
             <a href="/security/2fa" role="menuitem">
-              Account security
+              {t("nav.accountSecurity")}
             </a>
             <button
               className="profile-sign-out"
@@ -102,7 +106,7 @@ export default function ProfileMenu() {
                 setSigningOut(false);
               }}
             >
-              <LogOut /> {signingOut ? "Signing out…" : "Log out"}
+              <LogOut /> {signingOut ? t("shell.signingOut") : t("shell.signOut")}
             </button>
           </div>
         ) : null}

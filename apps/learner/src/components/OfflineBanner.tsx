@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useOfflineSync } from "../lib/offline";
+import { useLocale } from "./LocaleProvider";
 import { Check, RotateCcw } from "./Icons";
 
 export default function OfflineBanner() {
   const { online, queued, syncing, syncNow } = useOfflineSync();
+  const { t } = useLocale();
   const [recentlySynced, setRecentlySynced] = useState(false);
 
   useEffect(() => {
@@ -33,7 +35,7 @@ export default function OfflineBanner() {
     return (
       <div className="offline-toast is-done" role="status">
         <Check />
-        <span>Back online. Your saved work has been synced.</span>
+        <span>{t("offline.synced")}</span>
       </div>
     );
   }
@@ -44,18 +46,18 @@ export default function OfflineBanner() {
       <span className="offline-toast-text">
         {online
           ? syncing
-            ? `Back online — sending ${queued} saved ${queued === 1 ? "action" : "actions"}…`
-            : `${queued} saved ${queued === 1 ? "action is" : "actions are"} waiting to sync.`
-          : "You're offline. Your work is saved and will sync when the connection returns."}
+            ? t("offline.sending", { count: queued })
+            : t("offline.queued", { count: queued })
+          : t("offline.offline")}
       </span>
       {online && queued > 0 ? (
         <button type="button" className="offline-retry" onClick={() => void syncNow()} disabled={syncing}>
-          <RotateCcw /> {syncing ? "Syncing…" : "Sync now"}
+          <RotateCcw /> {syncing ? t("offline.syncing") : t("offline.syncNow")}
         </button>
       ) : null}
       {!online ? (
         <a className="offline-link" href="/offline">
-          Offline help
+          {t("offline.help")}
         </a>
       ) : null}
     </div>

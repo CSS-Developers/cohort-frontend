@@ -9,16 +9,16 @@ import DataRightsPanel from "../../components/DataRightsPanel";
 import AccessibilityPanel from "../../components/AccessibilityPanel";
 import Kobi from "../../components/Kobi";
 import { useKobi } from "../../components/KobiProvider";
+import { useLocale } from "../../components/LocaleProvider";
 import { kobiPoseLabels, type KobiPose } from "../../lib/kobi";
+import type { Locale, MessageKey } from "../../lib/i18n";
 import { roleLabel, roleNeedsMfa } from "../../lib/security";
 
-const themeOptions: Array<{ label: string; value: ThemeChoice }> = [
-  { label: "Light", value: "light" },
-  { label: "Dark", value: "dark" },
-  { label: "System", value: "system" },
+const themeOptions: Array<{ label: MessageKey; value: ThemeChoice }> = [
+  { label: "settings.theme.light", value: "light" },
+  { label: "settings.theme.dark", value: "dark" },
+  { label: "settings.theme.system", value: "system" },
 ];
-
-const futureLanguages = ["Twi", "Ga", "Ewe", "French"];
 
 const kobiPoses: KobiPose[] = [
   "hello",
@@ -34,6 +34,7 @@ export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const { quiet, setQuiet } = useKobi();
   const { user, mode } = useAuth();
+  const { t, locale, setLocale, available, planned, names, coverage, formatNumber } = useLocale();
   const mandatory = roleNeedsMfa(user?.roles);
   const enabled = Boolean(user?.two_factor_enabled);
 
@@ -41,113 +42,109 @@ export default function SettingsPage() {
     <LearnerShell
       rail={
         <div className="rail-card">
-          <span className="mono-label">ACCOUNT STATUS</span>
-          <strong className="rail-status">{enabled ? "PROTECTED" : "PASSWORD ONLY"}</strong>
-          <p>
-            {enabled
-              ? "Two-factor is on. Your email and phone are both confirmed."
-              : "Two-factor is off. Add an authenticator app before you sit a certification exam."}
-          </p>
+          <span className="mono-label">{t("settings.status.section")}</span>
+          <strong className="rail-status">
+            {enabled ? t("settings.status.on") : t("settings.status.off")}
+          </strong>
+          <p>{enabled ? t("settings.status.onBody") : t("settings.status.offBody")}</p>
           <a href="/security/2fa">
-            Security settings <ArrowRight />
+            {t("settings.status.link")} <ArrowRight />
           </a>
         </div>
       }
     >
       <div className="settings-page">
         <a className="back-link" href="/dashboard">
-          <ArrowLeft /> Dashboard
+          <ArrowLeft /> {t("settings.back")}
         </a>
 
         <div className="settings-heading">
-          <span className="mono-label">ACCOUNT // SETTINGS</span>
+          <span className="mono-label">{t("settings.label")}</span>
           <h1>
-            Your learning
+            {t("settings.title")}
             <br />
-            <span>your way.</span>
+            <span>{t("settings.titleAccent")}</span>
           </h1>
-          <p>Manage how Cohort Learn looks, how we reach you, and what happens to your data.</p>
+          <p>{t("settings.lede")}</p>
         </div>
 
         {mode !== "live" ? (
           <div className="demo-banner">
             <span className="mono-label">PREVIEW MODE</span>
-            <span>
-              The API is not connected. Profile edits, preferences and exports stay in this browser
-              so you can see the flow without a backend.
-            </span>
+            <span>{t("settings.preview")}</span>
           </div>
         ) : null}
 
         <section className="settings-section">
           <div className="settings-section-heading">
-            <span className="mono-label">PROFILE</span>
-            <h2>How we know you</h2>
+            <span className="mono-label">{t("settings.profile.section")}</span>
+            <h2>{t("settings.profile.title")}</h2>
           </div>
           <ProfileForm />
         </section>
 
         <section className="settings-section">
           <div className="settings-section-heading">
-            <span className="mono-label">SECURITY</span>
-            <h2>Protect the account</h2>
+            <span className="mono-label">{t("settings.security.section")}</span>
+            <h2>{t("settings.security.title")}</h2>
           </div>
 
           <div className="settings-choice">
             <div>
               <strong className="settings-choice-title">
-                <ShieldCheck /> Two-factor authentication
+                <ShieldCheck /> {t("settings.twoFactor.title")}
               </strong>
               <small>
                 {enabled
-                  ? "An authenticator code is asked for at every login. Backup codes are available if your phone is lost."
+                  ? t("settings.twoFactor.on")
                   : mandatory
-                    ? "Your role requires it. Set it up now — you cannot reach other pages at login until it is on."
-                    : "Optional for learners, strongly recommended before exams. A code at login, not just a password."}
+                    ? t("settings.twoFactor.required")
+                    : t("settings.twoFactor.optional")}
               </small>
             </div>
             <span className={`security-state ${enabled ? "is-on" : mandatory ? "is-required" : "is-off"}`}>
-              {enabled ? "Enabled" : mandatory ? "Required" : "Off"}
+              {enabled
+                ? t("settings.twoFactor.enabled")
+                : mandatory
+                  ? t("settings.twoFactor.requiredState")
+                  : t("settings.twoFactor.off")}
             </span>
           </div>
           <div className="settings-choice">
             <div>
               <strong className="settings-choice-title">
-                <KeyRound /> Password
+                <KeyRound /> {t("settings.password.title")}
               </strong>
-              <small>At least 10 characters, hashed with Argon2id, never logged in plain text.</small>
+              <small>{t("settings.password.body")}</small>
             </div>
             <a className="text-button" href="/security/2fa#password">
-              Change <ArrowRight />
+              {t("settings.change")} <ArrowRight />
             </a>
           </div>
           <div className="settings-choice">
             <div>
               <strong className="settings-choice-title">
-                <Lock /> Roles on this account
+                <Lock /> {t("settings.roles.title")}
               </strong>
-              <small>
-                {roleLabel(user?.roles)}. Roles decide what you can see and whether two-factor is
-                mandatory.
-              </small>
+              <small>{t("settings.roles.body", { roles: roleLabel(user?.roles) })}</small>
             </div>
             <a className="text-button" href="/security/2fa">
-              Review <ArrowRight />
+              {t("settings.review")} <ArrowRight />
             </a>
           </div>
         </section>
 
         <section className="settings-section">
           <div className="settings-section-heading">
-            <span className="mono-label">PREFERENCES</span>
-            <h2>Make the space yours</h2>
+            <span className="mono-label">{t("settings.preferences.section")}</span>
+            <h2>{t("settings.preferences.title")}</h2>
           </div>
           <div className="settings-choice">
             <div>
-              <strong>Appearance</strong>
-              <small>Choose the theme for your learning space.</small>
+              <strong>{t("settings.appearance")}</strong>
+              <small>{t("settings.appearanceHint")}</small>
             </div>
-            <div className="segmented-control" role="group" aria-label="Appearance">
+            <div className="segmented-control" role="group" aria-label={t("settings.appearanceGroup")}>
               {themeOptions.map(option => (
                 <button
                   className={theme === option.value ? "is-selected" : ""}
@@ -155,48 +152,67 @@ export default function SettingsPage() {
                   aria-pressed={theme === option.value}
                   onClick={() => setTheme(option.value)}
                 >
-                  {option.label}
+                  {t(option.label)}
                 </button>
               ))}
             </div>
           </div>
           <div className="settings-choice">
             <div>
-              <strong>Language</strong>
-              <small>
-                English for now. The interface is built so Twi, Ga, Ewe or French can be added
-                without rewriting screens.
-              </small>
+              <strong>{t("language.title")}</strong>
+              <small>{t("language.hint")}</small>
             </div>
-            <select defaultValue="English" aria-label="Interface language">
-              <option>English</option>
-              {futureLanguages.map(language => (
-                <option key={language} disabled>
-                  {language} — coming later
+            <select
+              value={locale}
+              aria-label={t("language.select")}
+              onChange={event => setLocale(event.target.value as Locale)}
+            >
+              {available.map(option => (
+                <option key={option} value={option}>
+                  {names[option]}
+                </option>
+              ))}
+              {planned.map(option => (
+                <option key={option} value={option} disabled>
+                  {t("language.option", { language: names[option] })}
                 </option>
               ))}
             </select>
           </div>
+          <div className="language-coverage">
+            <span className="mono-label">{t("language.coverageTitle")}</span>
+            <ul>
+              {[...available, ...planned].map(option => {
+                const report = coverage(option);
+                return (
+                  <li key={option}>
+                    <span>{names[option]}</span>
+                    <span>
+                      {t("language.coverage", {
+                        translated: formatNumber(report.translated),
+                        total: formatNumber(report.total),
+                      })}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
           <p className="account-note">
             <AlertTriangle />
-            Language choice is shown for transparency: only English copy ships today, and nothing
-            is machine-translated behind your back.
+            {t("language.note")}
           </p>
         </section>
 
         <section className="settings-section">
           <div className="settings-section-heading">
-            <span className="mono-label">KOBI</span>
-            <h2>Your study buddy</h2>
+            <span className="mono-label">{t("kobi.section")}</span>
+            <h2>{t("kobi.title")}</h2>
           </div>
           <div className="settings-choice">
             <div>
-              <strong>Quiet mode</strong>
-              <small>
-                Kobi gives short scripted nudges and encouragement, never answers. Quiet mode turns
-                off every bubble and hint button. Kobi never appears in the exam room, admin screens
-                or payment pages either way.
-              </small>
+              <strong>{t("kobi.quiet")}</strong>
+              <small>{t("kobi.quietBody")}</small>
             </div>
             <button
               type="button"
@@ -205,7 +221,7 @@ export default function SettingsPage() {
               aria-checked={quiet}
               onClick={() => setQuiet(!quiet)}
             >
-              {quiet ? "Quiet" : "Speaking"}
+              {quiet ? t("kobi.quietOn") : t("kobi.quietOff")}
             </button>
           </div>
           <div className="kobi-preview">
@@ -218,37 +234,35 @@ export default function SettingsPage() {
           </div>
           <p className="account-note">
             <Check />
-            Seven poses, flat two-colour art, readable at 24px. Motion follows your reduced-motion
-            setting and shows the still pose instead.
+            {t("kobi.poses")}
           </p>
         </section>
 
         <section className="settings-section">
           <div className="settings-section-heading">
-            <span className="mono-label">NOTIFICATIONS</span>
-            <h2>Useful, not noisy</h2>
+            <span className="mono-label">{t("settings.notifications.section")}</span>
+            <h2>{t("settings.notifications.title")}</h2>
           </div>
           <NotificationPreferencesPanel />
         </section>
 
         <section className="settings-section">
           <div className="settings-section-heading">
-            <span className="mono-label">ACCESSIBILITY</span>
-            <h2>Readable on the phone you own</h2>
+            <span className="mono-label">{t("settings.accessibility.section")}</span>
+            <h2>{t("settings.accessibility.title")}</h2>
           </div>
           <AccessibilityPanel />
         </section>
 
         <section className="settings-section settings-danger">
           <div className="settings-section-heading">
-            <span className="mono-label">YOUR DATA</span>
-            <h2>Take your data with you</h2>
+            <span className="mono-label">{t("settings.data.section")}</span>
+            <h2>{t("settings.data.title")}</h2>
           </div>
           <DataRightsPanel />
           <p className="account-note">
             <Check />
-            Export and deletion work through the same account you are signed in to. No support
-            ticket, no email chain.
+            {t("settings.data.note")}
           </p>
         </section>
       </div>
