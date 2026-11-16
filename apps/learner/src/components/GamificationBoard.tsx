@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "./AuthProvider";
-import { apiRequest, ApiError } from "../lib/api";
+import { apiRequest } from "../lib/api";
+import { deadlineLabel, phaseFor } from "../lib/challenges";
 import {
   badgeFamilyLabel,
-  challengeStatus,
   challengeWindow,
   demoBadges,
   demoChallenges,
@@ -15,6 +15,8 @@ import {
   demoXpEntries,
   levelFromXp,
   reasonLabel,
+  resetCountdown,
+  weekLabel,
   xpPercent,
   xpRules,
   type BadgeFamily,
@@ -76,13 +78,6 @@ export default function GamificationBoard() {
   const [preview, setPreview] = useState(!live);
   const [loading, setLoading] = useState(live);
   const [notice, setNotice] = useState("");
-
-  const [teamName, setTeamName] = useState("");
-  const [teamMembers, setTeamMembers] = useState("");
-  const [teamError, setTeamError] = useState("");
-  const [teamNotice, setTeamNotice] = useState("");
-  const [selectedChallenge, setSelectedChallenge] = useState<string>("");
-  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!live) {
@@ -161,8 +156,6 @@ export default function GamificationBoard() {
       .filter(group => group.items.length > 0);
   }, [badges]);
 
-  const activeChallenge = challenges.find(challenge => challenge.id === selectedChallenge) ?? null;
-
   const toggleOptIn = useCallback(async () => {
     const next = !leaderboard.opted_in;
     setLeaderboard(previous => ({ ...previous, opted_in: next }));
@@ -192,70 +185,6 @@ export default function GamificationBoard() {
       "Streak repair unlocks when one day is missed. Complete double the next day's work to restore it.",
     );
   }, []);
-
-  async function createTeam(event: FormEvent) {
-    event.preventDefault();
-    setTeamError("");
-    setTeamNotice("");
-
-    const members = teamMembers
-      .split(/[\s,;]+/)
-      .map(value => value.trim())
-      .filter(Boolean);
-
-    if (!activeChallenge) {
-      setTeamError("Choose a challenge first.");
-      return;
-    }
-    if (!teamName.trim()) {
-      setTeamError("Give your squad a name.");
-      return;
-    }
-    if (members.length < 3 || members.length > 5) {
-      setTeamError("A squad needs three to five learners. Add their emails, separated by commas.");
-      return;
-    }
-    if (challengeStatus(activeChallenge) !== "open") {
-      setTeamError("This challenge is not open for team formation.");
-      return;
-    }
-
-    setBusy(true);
-    try {
-      if (!preview) {
-        await apiRequest(`/challenges/${activeChallenge.id}/teams`, {
-          method: "POST",
-          body: JSON.stringify({ name: teamName.trim(), member_ids: members }),
-        });
-      }
-      const created = {
-        id: `team-${Date.now()}`,
-        name: teamName.trim(),
-        score: 0,
-        members: members.length,
-      };
-      setChallenges(previous =>
-        previous.map(challenge =>
-          challenge.id === activeChallenge.id
-            ? { ...challenge, teams: [...challenge.teams, created], my_team: created.id }
-            : challenge,
-        ),
-      );
-      setTeamName("");
-      setTeamMembers("");
-      setTeamNotice(
-        preview
-          ? "Squad created for this preview. In a live cohort every member gets an invite."
-          : "Squad created. Every member gets an invite.",
-      );
-    } catch (error) {
-      setTeamError(
-        error instanceof ApiError ? error.message : "Unable to create the squad right now.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
     <main className="gamification-page shell">
@@ -472,8 +401,9 @@ export default function GamificationBoard() {
         </div>
 
         <p className="leaderboard-note">
-          Weekly XP inside your cohort, resetting every Monday. You always see your own position and
-          the two learners either side of you.
+          Weekly XP inside your cohort. The board opened on {weekLabel()} and resets in{" "}
+          {resetCountdown()}, every Monday at 00:00. You always see your own position and the two
+          learners either side of you.
         </p>
 
         {leaderboard.opted_in ? (
@@ -509,113 +439,71 @@ export default function GamificationBoard() {
             <span className="mono-label">TEAM CHALLENGES</span>
             <h2>Small squads, time-boxed</h2>
           </div>
-          <span className="mono-label">{challenges.length} EVENTS</span>
+          <a className="mono-label challenge-inline-link" href="/challenges">
+            Challenge desk <ArrowRight />
+          </a>
         </div>
+        <p className="leaderboard-note">
+          Form a squad of three to five, submit one repository, and see where you land when the
+          window closes. Team scores run on their own clock; weekly XP resets separately.
+        </p>
 
         <div className="challenge-list">
           {challenges.map(challenge => {
-            const status = challengeStatus(challenge);
-            const isActive = challenge.id === selectedChallenge;
+            const phase = phaseFor(challenge.starts_at, challenge.ends_at);
+            const ranked = [...challenge.teams].sort((a, b) => b.score - a.score).slice(0, 3);
             return (
-              <article className={`challenge-card is-${status}`} key={challenge.id}>
+              <article className={`challenge-card is-${phase}`} key={challenge.id}>
                 <div className="challenge-head">
                   <div>
                     <span className="mono-label">
-                      {status === "open" ? "OPEN" : status === "upcoming" ? "UPCOMING" : "CLOSED"} ·{" "}
+                      {phase === "open" ? "OPEN" : phase === "upcoming" ? "UPCOMING" : "CLOSED"} ·{" "}
                       {challengeWindow(challenge)}
                     </span>
                     <h3>{challenge.name}</h3>
                   </div>
-                  {challenge.my_team ? (
-                    <span className="project-status is-approved">
-                      <Check /> Your squad
-                    </span>
-                  ) : null}
+                  <span className="mono-label">
+                    {phase === "open"
+                      ? deadlineLabel(challenge.ends_at)
+                      : phase === "upcoming"
+                        ? "Formation opens at start"
+                        : "Results published"}
+                  </span>
                 </div>
                 <p>{challenge.instructions}</p>
 
-                {challenge.teams.length > 0 ? (
+                {ranked.length > 0 ? (
                   <ol className="challenge-board">
-                    {[...challenge.teams]
-                      .sort((a, b) => b.score - a.score)
-                      .map((team, index) => (
-                        <li key={team.id} className={team.id === challenge.my_team ? "is-you" : ""}>
-                          <span>{String(index + 1).padStart(2, "0")}</span>
-                          <strong>{team.name}</strong>
-                          <small>{team.members} members</small>
-                          <strong className="challenge-score">{team.score}</strong>
-                        </li>
-                      ))}
+                    {ranked.map((team, index) => (
+                      <li key={team.id} className={team.id === challenge.my_team ? "is-you" : ""}>
+                        <span>{String(index + 1).padStart(2, "0")}</span>
+                        <strong>{team.name}</strong>
+                        <small>{team.members} members</small>
+                        <strong className="challenge-score">{team.score}</strong>
+                      </li>
+                    ))}
                   </ol>
                 ) : (
                   <p className="panel-muted">No squads yet. Form the first one.</p>
                 )}
 
-                {status === "open" && !challenge.my_team ? (
-                  <button
-                    type="button"
-                    className="ui-button ui-button--secondary"
-                    onClick={() => {
-                      setSelectedChallenge(isActive ? "" : challenge.id);
-                      setTeamError("");
-                      setTeamNotice("");
-                    }}
-                  >
-                    {isActive ? "Close form" : "Form a squad"} <ArrowRight />
-                  </button>
-                ) : null}
+                <a
+                  className="ui-button ui-button--secondary"
+                  href={`/challenges/${challenge.id}`}
+                >
+                  {challenge.my_team
+                    ? "Open your squad"
+                    : phase === "closed"
+                      ? "View results"
+                      : phase === "upcoming"
+                        ? "Read the brief"
+                        : "Form a squad"}{" "}
+                  <ArrowRight />
+                </a>
               </article>
             );
           })}
         </div>
-
-        {activeChallenge ? (
-          <form className="challenge-form" onSubmit={createTeam}>
-            <div className="panel-heading">
-              <div>
-                <span className="mono-label">SQUAD FOR {activeChallenge.name.toUpperCase()}</span>
-                <h3>Three to five learners</h3>
-              </div>
-            </div>
-            <label>
-              Squad name
-              <input
-                value={teamName}
-                onChange={event => setTeamName(event.target.value)}
-                placeholder="e.g. Null Terminators"
-                required
-              />
-            </label>
-            <label>
-              Members
-              <input
-                value={teamMembers}
-                onChange={event => setTeamMembers(event.target.value)}
-                placeholder="ama@example.com, kofi@example.com, efua@example.com"
-              />
-            </label>
-            <p className="field-hint">
-              Three to five learners, including you. Every member gets an invite before the challenge
-              starts.
-            </p>
-            {teamError ? (
-              <p className="form-error" role="alert">
-                {teamError}
-              </p>
-            ) : null}
-            <div className="challenge-form-actions">
-              <button type="submit" className="ui-button ui-button--primary" disabled={busy}>
-                {busy ? "Creating…" : "Create squad"} <ArrowRight />
-              </button>
-            </div>
-          </form>
-        ) : null}
-
-        {teamNotice ? (
-          <p className="check-feedback is-correct" role="status">
-            {teamNotice}
-          </p>
-        ) : null}
       </section>
 
       <section className="achievement-panel">

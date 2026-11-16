@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import PublicShell from "./PublicShell";
 import { useAuth } from "./AuthProvider";
-import { ArrowLeft, ArrowRight, Bell, BookOpen, Clock, LayoutDashboard, LogOut, CircleDot, Check, FileCheck, FolderCode, Terminal, ShieldCheck } from "./Icons";
+import { ArrowLeft, ArrowRight, Award, Bell, BookOpen, Clock, LayoutDashboard, LogOut, CircleDot, Check, FileCheck, FolderCode, Terminal, ShieldCheck } from "./Icons";
 
 const primaryNav = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, exact: true },
@@ -14,6 +14,7 @@ const primaryNav = [
   { href: "/projects", label: "Projects", icon: FolderCode, exact: false },
   { href: "/readiness", label: "Readiness", icon: CircleDot, exact: false },
   { href: "/achievements", label: "Achievements", icon: Check, exact: false },
+  { href: "/challenges", label: "Challenges", icon: Award, exact: false },
   { href: "/access", label: "Access & billing", icon: Clock, exact: false },
 ];
 

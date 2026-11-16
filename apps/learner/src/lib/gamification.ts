@@ -139,6 +139,43 @@ export function challengeWindow(challenge: ChallengeState): string {
   return `${format(challenge.starts_at)} → ${format(challenge.ends_at)}`;
 }
 
+const WEEK_MS = 7 * 86_400_000;
+
+export function weekStart(date: Date = new Date()): Date {
+  const start = new Date(date);
+  start.setHours(0, 0, 0, 0);
+  start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  return start;
+}
+
+export function weekEnd(date: Date = new Date()): Date {
+  return new Date(weekStart(date).getTime() + WEEK_MS);
+}
+
+export function weekLabel(date: Date = new Date()): string {
+  return weekStart(date).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+export function resetCountdown(date: Date = new Date()): string {
+  const remaining = weekEnd(date).getTime() - date.getTime();
+  if (remaining <= 0) return "now";
+  const days = Math.floor(remaining / 86_400_000);
+  const hours = Math.floor((remaining % 86_400_000) / 3_600_000);
+  const minutes = Math.floor((remaining % 3_600_000) / 60_000);
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  return `${minutes}m`;
+}
+
+export function rankWindow<T extends { rank: number }>(
+  rows: T[],
+  ownRank: number | null,
+  radius = 2,
+): T[] {
+  if (ownRank === null) return rows;
+  return rows.filter(row => Math.abs(row.rank - ownRank) <= radius);
+}
+
 /* --------------------------------------------------------------- demo data */
 
 const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
