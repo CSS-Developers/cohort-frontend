@@ -1,0 +1,205 @@
+/*
+ * Cohort Learn design tokens (spec §18.1–§18.3), neobrutalist variant.
+ * Values are RGB channels so Tailwind can apply opacity (e.g. bg-brand-primary/10).
+ *
+ * The neobrutalist look stays inside the spec:
+ *   - thick ink borders and flat colour blocks instead of soft greys (borders have no rule in §18);
+ *   - corner radii unchanged: 6px inputs/chips, 10px cards/panels, 999px pills (§18.3);
+ *   - no offset shadows: "flat by default; one subtle shadow level for menus and dialogs only" (§18.3);
+ *   - Inter at 400/500/600 only (§18.2); dark theme stays the workspace default (§17.1).
+ * Surface, text and status values are adjusted from the spec defaults, which §18.1 allows
+ * ("working defaults the team can keep or adjust"). Every text pair was re-checked for WCAG AA:
+ * lowest light pair 4.74:1, lowest dark pair 5.14:1; ink borders are >= 4.7:1 against surfaces.
+ *
+ * TODO (decision §24 item 2, owner Johnson / designer): brand-primary and brand-secondary are
+ * still placeholders. Secondary is Kobi's yellow (#FFD127). Re-run the contrast check after.
+ */
+:root {
+  --brand-primary: 29 78 216;          /* placeholder #1D4ED8 (darker than before: 4.5:1 on cream) */
+  --brand-primary-hover: 30 64 175;    /* #1E40AF, primary ~10% darker */
+  --brand-secondary: 255 209 39;       /* placeholder #FFD127: Kobi's yellow */
+  --brand-tint: 29 78 216;             /* used at 8% opacity */
+  --brand-on-primary: 255 255 255;
+  --brand-on-secondary: 17 24 39;      /* text on yellow, both themes (12.2:1) */
+
+  --surface-base: 245 242 234;         /* #F5F2EA warm paper */
+  --surface-raised: 255 255 255;       /* #FFFFFF cards sit on paper */
+  --surface-sunken: 236 232 222;       /* #ECE8DE inputs, code blocks, editor gutter */
+  --border-default: 217 211 196;       /* #D9D3C4 quiet dividers */
+  --border-strong: 17 24 39;           /* #111827 ink outlines (cards, buttons, inputs) */
+
+  --text-primary: 17 24 39;            /* #111827 */
+  --text-secondary: 91 100 116;        /* #5B6474 */
+
+  --status-success: 22 101 52;         /* #166534: AA on cream and tints */
+  --status-warning: 146 64 14;         /* #92400E */
+  --status-danger: 185 28 28;          /* #B91C1C */
+  --status-info: 29 78 216;            /* #1D4ED8 */
+
+  --dot: 17 24 39;
+  --dot-alpha: 0.13;
+  --tint-opacity: 0.08;
+  color-scheme: light;
+}
+
+.dark {
+  --brand-primary: 96 165 250;         /* primary, lightened for contrast */
+  --brand-primary-hover: 147 197 253;
+  --brand-secondary: 255 209 39;
+  --brand-tint: 96 165 250;
+  --brand-on-primary: 15 20 32;
+  --brand-on-secondary: 17 24 39;
+
+  --surface-base: 15 20 32;            /* #0F1420 (spec) */
+  --surface-raised: 23 29 43;          /* #171D2B (spec) */
+  --surface-sunken: 11 15 24;          /* #0B0F18 (spec) */
+  --border-default: 42 50 67;          /* #2A3243 (spec) */
+  --border-strong: 124 136 161;        /* #7C88A1 light ink on dark: 4.7:1 on raised */
+
+  --text-primary: 232 236 242;         /* #E8ECF2 */
+  --text-secondary: 154 164 181;       /* #9AA4B5 */
+
+  --status-success: 74 222 128;        /* #4ADE80 */
+  --status-warning: 251 191 36;        /* #FBBF24 */
+  --status-danger: 248 113 113;        /* #F87171 */
+  --status-info: 96 165 250;           /* #60A5FA */
+
+  --dot: 154 164 181;
+  --dot-alpha: 0.09;
+  --tint-opacity: 0.16;
+  color-scheme: dark;
+}
+
+/* Paper dot grid for browsing screens. Not used on learning screens (§17.3 #1, the work is the hero). */
+.bg-dots {
+  background-image: radial-gradient(rgb(var(--dot) / var(--dot-alpha)) 1px, transparent 1.3px);
+  background-size: 18px 18px;
+}
+
+/* ---------- Kobi (§20) ---------- */
+
+/* Sticker outline drawn from the ink token: dark on light screens, light on dark screens (§20.1). */
+.kobi-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  filter: drop-shadow(var(--kobi-o) 0 0 rgb(var(--border-strong))) drop-shadow(calc(-1 * var(--kobi-o)) 0 0 rgb(var(--border-strong)))
+    drop-shadow(0 var(--kobi-o) 0 rgb(var(--border-strong))) drop-shadow(0 calc(-1 * var(--kobi-o)) 0 rgb(var(--border-strong)));
+}
+.kobi-ground {
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  bottom: -3%;
+  height: 8%;
+  border-radius: 999px;
+  background: rgb(var(--border-strong) / 0.2);
+}
+
+/*
+ * Idle loop: slow breathing bob with a ground shadow that shrinks as Kobi rises, plus an
+ * occasional glance. Depth comes from motion, not shading, so the art stays flat (§20.1).
+ * Off for reduced motion and data saver (§18.3, §20.5, §21.3).
+ */
+@keyframes kobi-bob {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-4%) scale(0.985, 1.02); }
+}
+@keyframes kobi-ground {
+  0%, 100% { transform: scaleX(1); opacity: 1; }
+  50% { transform: scaleX(0.8); opacity: 0.55; }
+}
+@keyframes kobi-glance {
+  0%, 84%, 100% { transform: rotate(0deg); }
+  88% { transform: rotate(-5deg); }
+  92% { transform: rotate(3deg); }
+  95% { transform: rotate(0deg); }
+}
+@keyframes kobi-breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.015, 0.975); }
+}
+@keyframes kobi-hop {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  35% { transform: translateY(-9%) scale(0.97, 1.04); }
+  55% { transform: translateY(0) scale(1.04, 0.96); }
+  70% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes kobi-swing {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+
+.kobi-idle .kobi-body { animation: kobi-bob 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+.kobi-idle .kobi-ground { animation: kobi-ground 3.2s ease-in-out infinite; }
+.kobi-idle .kobi-tilt { animation: kobi-glance 7.5s ease-in-out infinite; transform-origin: 50% 90%; }
+
+.kobi-idle[data-pose="resting"] .kobi-body { animation: kobi-breathe 4.8s ease-in-out infinite; }
+.kobi-idle[data-pose="resting"] .kobi-ground { animation: none; }
+.kobi-idle[data-pose="resting"] .kobi-tilt,
+.kobi-idle[data-pose="focused"] .kobi-tilt,
+.kobi-idle[data-pose="nest-complete"] .kobi-tilt { animation: none; }
+.kobi-idle[data-pose="well-done"] .kobi-body { animation: kobi-hop 1.6s ease-in-out infinite; }
+.kobi-idle[data-pose="well-done"] .kobi-ground { animation-duration: 1.6s; }
+.kobi-idle[data-pose="focused"] .kobi-body { animation: kobi-breathe 4s ease-in-out infinite; }
+.kobi-idle[data-pose="nest-complete"] .kobi-body { animation: kobi-swing 4s ease-in-out infinite; transform-origin: 70% 0%; }
+
+/* Celebration (§18.3: up to 1.2s). Confetti is CSS only, no images or libraries. */
+@keyframes celebrate-pop {
+  0% { transform: scale(0.85); opacity: 0; }
+  60% { transform: scale(1.03); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes confetti-fall {
+  0% { transform: translateY(-20%); opacity: 1; }
+  100% { transform: translateY(120%); opacity: 0; }
+}
+.celebrate-pop { animation: celebrate-pop 400ms ease-out both; }
+.confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, rgb(var(--brand-secondary)) 3px, transparent 4px),
+    radial-gradient(circle, rgb(var(--brand-primary)) 3px, transparent 4px),
+    radial-gradient(circle, rgb(var(--status-success)) 3px, transparent 4px);
+  background-size: 60px 70px, 80px 60px, 70px 90px;
+  background-position: 0 0, 20px 15px, 40px 30px;
+  animation: confetti-fall 1.2s ease-in both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .celebrate-pop,
+  .confetti { animation: none !important; opacity: 0; }
+  .celebrate-pop { opacity: 1; }
+  .kobi-idle .kobi-body,
+  .kobi-idle .kobi-ground,
+  .kobi-idle .kobi-tilt { animation: none !important; }
+}
+
+/* Data saver mode (§21.3): hide images, video thumbnails and animations. */
+.data-saver .kobi:not([data-essential]),
+.data-saver img:not([data-essential]),
+.data-saver video,
+.data-saver [data-thumbnail] {
+  display: none !important;
+}
+.data-saver *,
+.data-saver *::before,
+.data-saver *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

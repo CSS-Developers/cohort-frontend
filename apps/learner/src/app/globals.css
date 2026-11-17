@@ -1,0 +1,53 @@
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@cohort/ui/tokens.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-inter: "Inter Variable";
+  --font-mono: "JetBrains Mono";
+}
+
+@layer base {
+  html {
+    @apply bg-surface-base text-fg antialiased;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply min-h-dvh font-sans text-body;
+  }
+  :focus-visible {
+    outline: 2px solid rgb(var(--brand-primary));
+    outline-offset: 2px;
+  }
+}
+
+/* Lesson prose (reading max 720px, body 16/26, §18.2). */
+.prose-lesson p {
+  @apply my-3 text-body text-fg;
+}
+.prose-lesson h2 {
+  @apply mb-2 mt-8 text-h2 text-fg;
+}
+.prose-lesson h3 {
+  @apply mb-2 mt-6 text-h3 text-fg;
+}
+.prose-lesson code {
+  @apply rounded bg-surface-sunken px-1 py-0.5 font-mono text-[0.9em];
+}
+.prose-lesson ol,
+.prose-lesson ul {
+  @apply my-3 ml-6 list-outside;
+}
+.prose-lesson ol {
+  @apply list-decimal;
+}
+.prose-lesson ul {
+  @apply list-disc;
+}
+.prose-lesson li {
+  @apply my-1;
+}
