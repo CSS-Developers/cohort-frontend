@@ -139,10 +139,12 @@ Error responses use the §13.1 shape, with `details.field` when a specific form 
 
 ## Open items in this stream
 
+> The full, owner-by-owner list of remaining work is in `docs/CHANGES_NEEDED.md`.
+
 - **Coordinate the takeover with Johnson** (who keeps the design system and the shadcn/ui swap) and get Kekeli's UI approval.
 - **Public pages.** `/verify/[publicId]` and `/u/[handle]` are client-rendered against the mock. With the real API they should be server-rendered for speed and link previews.
 - **Certificate PDF and QR code** are server work. The mock returns `501 PDF_SERVER_ONLY`.
-- **Admin screens for the new flows** aren't built: ID check approvals, results under review, community moderation and official-result verification.
+- **Admin screens for the new flows** are built and connected (ID checks, flagged results, official results, hiding discussion posts). What's missing is backend lists; see `docs/CHANGES_NEEDED.md`.
 - **Testimonials** are left off the landing page on purpose until there are real pilot learners (§23).
 
 - **Offline.** In mock mode the mock lives in the browser, so lessons "work" offline. With the real API, the service worker caches `/api/v1/units/:id` responses for the current module. Re-test this once the endpoints are live.

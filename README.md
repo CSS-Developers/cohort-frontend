@@ -41,6 +41,7 @@ packages/config      Shared tsconfig
 tools/smoke          Browser smoke tests (Python Playwright) used to verify this work
 docs/HANDOVER.md     What other team members need from this code, and what's still open
 docs/BACKEND_INTEGRATION.md  How the frontend talks to cohort-backend, and the gaps to close
+docs/CHANGES_NEEDED.md   Everything still to change before launch, by owner and priority
 ```
 
 ## Demo tools
