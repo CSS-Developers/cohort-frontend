@@ -54,6 +54,12 @@ const config: NextConfig = {
   reactStrictMode: true,
   transpilePackages: ["@cohort/ui", "@cohort/api-client"],
   poweredByHeader: false,
+  // Real-API builds replace the in-browser mock with an empty module, so its demo data and logic
+  // aren't published as a static file (it would never be loaded, but anyone could fetch it).
+  webpack(cfg) {
+    if (!useMock) cfg.resolve.alias = { ...cfg.resolve.alias, "@cohort/api-client/mock": false };
+    return cfg;
+  },
   async headers() {
     return [
       {
