@@ -115,7 +115,7 @@ function ModulePath({ modules, trackSlug, levelId }: { modules: ModuleSummary[];
                   <span className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-ink" style={{ left: centre(first) }} />
                 </div>
               )}
-              <ol start={r * PER_ROW + 1} className="relative grid grid-cols-4 gap-x-4">
+              <ol start={r * PER_ROW + 1} className="relative grid gap-x-4" style={{ gridTemplateColumns: `repeat(${PER_ROW}, minmax(0, 1fr))` }}>
                 {row.length > 1 && (
                   <span
                     aria-hidden
