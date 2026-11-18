@@ -1,0 +1,217 @@
+/*
+ * Cohort Learn design tokens (spec §18.1–§18.3).
+ * Values are RGB channels so Tailwind can apply opacity (e.g. bg-brand-primary/10).
+ *
+ * Palette: branch A's light look (feature-m01-code-workspace, er-nest07) on this codebase,
+ * see docs/DESIGN_MERGE_PLAN.md. Light surfaces, hairline borders, teal and amber brand.
+ *   - Surfaces, borders and dark theme follow A, which follows the §18.1 defaults.
+ *   - Teal is darkened from A's #08A7B5 (2.91:1 on white) to #0E7A84 (5.08:1) so buttons, links
+ *     and active states pass WCAG AA, which §18.1 requires.
+ *   - Secondary text is the §18.2 default #5B6474: A's #63727C drops to 4.38:1 on inputs.
+ *   - Status colours stay darker than the §18.2 defaults so status words pass AA on light surfaces.
+ *   - border-strong is a hairline for structure; border-control is the >= 3:1 outline that marks
+ *     form controls (WCAG 1.4.11).
+ * Lowest light text pair 4.55:1 (teal on its tint); every pair was checked.
+ *
+ * TODO (§18.1, committee): brand-primary and brand-secondary are placeholders until Cohort's
+ * official colours arrive. Re-run the contrast check after.
+ */
+:root {
+  --brand-primary: 14 122 132;         /* #0E7A84 teal, 5.08:1 with white text */
+  --brand-primary-hover: 12 110 119;   /* #0C6E77, ~10% darker */
+  --brand-secondary: 230 166 44;       /* #E6A62C amber (A): XP, highlights, badges */
+  --brand-tint: 14 122 132;            /* used at 8% opacity */
+  --brand-on-primary: 255 255 255;
+  --brand-on-secondary: 12 23 32;      /* ink on amber, 8.5:1 */
+
+  --surface-base: 247 250 251;         /* #F7FAFB page */
+  --surface-raised: 255 255 255;       /* #FFFFFF cards and panels */
+  --surface-sunken: 238 241 245;       /* #EEF1F5 inputs, code blocks, editor gutter */
+  --border-default: 220 229 233;       /* #DCE5E9 dividers */
+  --border-strong: 195 210 216;        /* #C3D2D8 card and panel hairlines */
+  --border-control: 122 138 150;       /* #7A8A96 input outlines, >= 3.1:1 on every surface */
+  --kobi-outline: 12 23 32;            /* sticker outline around Kobi */
+  --surface-inverse: 18 40 50;         /* #122832 dark "continue" band */
+  --text-on-inverse: 255 255 255;      /* 15.3:1 on the band */
+  --text-on-inverse-muted: 157 177 184; /* #9DB1B8, 6.85:1 */
+  --label-on-inverse: 112 162 170;     /* #70A2AA, 5.41:1 */
+  --inverse-action: 226 255 255;       /* #E2FFFF button on the band */
+  --on-inverse-action: 12 77 88;       /* #0C4D58, 9.0:1 */
+  --accent-amber: 154 100 8;           /* #9A6408 amber status words, 5.0:1 on white */
+  --brand-wash: 232 247 248;           /* #E8F7F8 pale teal panels; teal text 4.62:1 */
+
+  --text-primary: 12 23 32;            /* #0C1720 */
+  --text-secondary: 91 100 116;        /* #5B6474 */
+
+  --status-success: 22 101 52;         /* #166534 */
+  --status-warning: 146 64 14;         /* #92400E */
+  --status-danger: 185 28 28;          /* #B91C1C */
+  --status-info: 29 78 216;            /* #1D4ED8 */
+
+  --tint-opacity: 0.08;
+  color-scheme: light;
+}
+
+.dark {
+  --brand-primary: 34 195 209;         /* #22C3D1, 7.9:1 on raised */
+  --brand-primary-hover: 69 211 223;   /* #45D3DF */
+  --brand-secondary: 251 191 36;       /* #FBBF24 */
+  --brand-tint: 34 195 209;
+  --brand-on-primary: 15 20 32;
+  --brand-on-secondary: 15 20 32;
+
+  --surface-base: 15 20 32;            /* #0F1420 (spec) */
+  --surface-raised: 23 29 43;          /* #171D2B (spec) */
+  --surface-sunken: 11 15 24;          /* #0B0F18 (spec) */
+  --border-default: 42 50 67;          /* #2A3243 (spec) */
+  --border-strong: 58 69 87;           /* #3A4557 hairlines */
+  --border-control: 124 136 161;       /* #7C88A1, >= 4.7:1 */
+  --kobi-outline: 124 136 161;
+  --surface-inverse: 11 21 32;         /* #0B1520 */
+  --text-on-inverse: 255 255 255;
+  --text-on-inverse-muted: 157 177 184;
+  --label-on-inverse: 112 162 170;
+  --inverse-action: 226 255 255;
+  --on-inverse-action: 12 77 88;
+  --accent-amber: 251 191 36;          /* #FBBF24 */
+  --brand-wash: 20 48 58;              /* #14303A */
+
+  --text-primary: 232 236 242;         /* #E8ECF2 */
+  --text-secondary: 154 164 181;       /* #9AA4B5 */
+
+  --status-success: 74 222 128;        /* #4ADE80 */
+  --status-warning: 251 191 36;        /* #FBBF24 */
+  --status-danger: 248 113 113;        /* #F87171 */
+  --status-info: 96 165 250;           /* #60A5FA */
+
+  --tint-opacity: 0.16;
+  color-scheme: dark;
+}
+
+/* ---------- Kobi (§20) ---------- */
+
+/* Sticker outline drawn from the ink token: dark on light screens, light on dark screens (§20.1). */
+.kobi-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  filter: drop-shadow(var(--kobi-o) 0 0 rgb(var(--kobi-outline))) drop-shadow(calc(-1 * var(--kobi-o)) 0 0 rgb(var(--kobi-outline)))
+    drop-shadow(0 var(--kobi-o) 0 rgb(var(--kobi-outline))) drop-shadow(0 calc(-1 * var(--kobi-o)) 0 rgb(var(--kobi-outline)));
+}
+.kobi-ground {
+  position: absolute;
+  left: 20%;
+  right: 20%;
+  bottom: -3%;
+  height: 8%;
+  border-radius: 999px;
+  background: rgb(var(--kobi-outline) / 0.15);
+}
+
+/*
+ * Idle loop: slow breathing bob with a ground shadow that shrinks as Kobi rises, plus an
+ * occasional glance. Depth comes from motion, not shading, so the art stays flat (§20.1).
+ * Off for reduced motion and data saver (§18.3, §20.5, §21.3).
+ */
+@keyframes kobi-bob {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  50% { transform: translateY(-4%) scale(0.985, 1.02); }
+}
+@keyframes kobi-ground {
+  0%, 100% { transform: scaleX(1); opacity: 1; }
+  50% { transform: scaleX(0.8); opacity: 0.55; }
+}
+@keyframes kobi-glance {
+  0%, 84%, 100% { transform: rotate(0deg); }
+  88% { transform: rotate(-5deg); }
+  92% { transform: rotate(3deg); }
+  95% { transform: rotate(0deg); }
+}
+@keyframes kobi-breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.015, 0.975); }
+}
+@keyframes kobi-hop {
+  0%, 100% { transform: translateY(0) scale(1, 1); }
+  35% { transform: translateY(-9%) scale(0.97, 1.04); }
+  55% { transform: translateY(0) scale(1.04, 0.96); }
+  70% { transform: translateY(0) scale(1, 1); }
+}
+@keyframes kobi-swing {
+  0%, 100% { transform: rotate(-2deg); }
+  50% { transform: rotate(2deg); }
+}
+
+.kobi-idle .kobi-body { animation: kobi-bob 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+.kobi-idle .kobi-ground { animation: kobi-ground 3.2s ease-in-out infinite; }
+.kobi-idle .kobi-tilt { animation: kobi-glance 7.5s ease-in-out infinite; transform-origin: 50% 90%; }
+
+.kobi-idle[data-pose="resting"] .kobi-body { animation: kobi-breathe 4.8s ease-in-out infinite; }
+.kobi-idle[data-pose="resting"] .kobi-ground { animation: none; }
+.kobi-idle[data-pose="resting"] .kobi-tilt,
+.kobi-idle[data-pose="focused"] .kobi-tilt,
+.kobi-idle[data-pose="nest-complete"] .kobi-tilt { animation: none; }
+.kobi-idle[data-pose="well-done"] .kobi-body { animation: kobi-hop 1.6s ease-in-out infinite; }
+.kobi-idle[data-pose="well-done"] .kobi-ground { animation-duration: 1.6s; }
+.kobi-idle[data-pose="focused"] .kobi-body { animation: kobi-breathe 4s ease-in-out infinite; }
+.kobi-idle[data-pose="nest-complete"] .kobi-body { animation: kobi-swing 4s ease-in-out infinite; transform-origin: 70% 0%; }
+
+/* Celebration (§18.3: up to 1.2s). Confetti is CSS only, no images or libraries. */
+@keyframes celebrate-pop {
+  0% { transform: scale(0.85); opacity: 0; }
+  60% { transform: scale(1.03); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes confetti-fall {
+  0% { transform: translateY(-20%); opacity: 1; }
+  100% { transform: translateY(120%); opacity: 0; }
+}
+.celebrate-pop { animation: celebrate-pop 400ms ease-out both; }
+.confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(circle, rgb(var(--brand-secondary)) 3px, transparent 4px),
+    radial-gradient(circle, rgb(var(--brand-primary)) 3px, transparent 4px),
+    radial-gradient(circle, rgb(var(--status-success)) 3px, transparent 4px);
+  background-size: 60px 70px, 80px 60px, 70px 90px;
+  background-position: 0 0, 20px 15px, 40px 30px;
+  animation: confetti-fall 1.2s ease-in both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .celebrate-pop,
+  .confetti { animation: none !important; opacity: 0; }
+  .celebrate-pop { opacity: 1; }
+  .kobi-idle .kobi-body,
+  .kobi-idle .kobi-ground,
+  .kobi-idle .kobi-tilt { animation: none !important; }
+}
+
+/* Data saver mode (§21.3): hide images, video thumbnails and animations. */
+.data-saver .kobi:not([data-essential]),
+.data-saver img:not([data-essential]),
+.data-saver video,
+.data-saver [data-thumbnail] {
+  display: none !important;
+}
+.data-saver *,
+.data-saver *::before,
+.data-saver *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

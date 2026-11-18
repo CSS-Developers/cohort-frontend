@@ -1,0 +1,4 @@
+# Generated files: GitHub collapses them in pull request diffs so reviewers see the hand-written code.
+packages/api-client/openapi/openapi.yaml linguist-generated=true
+packages/api-client/src/generated/schema.ts linguist-generated=true
+pnpm-lock.yaml linguist-generated=true
