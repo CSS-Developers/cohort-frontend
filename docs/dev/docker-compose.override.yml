@@ -1,0 +1,15 @@
+# Local integration run only (not part of the backend repo).
+x-dev-env: &dev-env
+  JUDGE0_FAKE_RUNNER: "true"
+  ENABLE_API_DOCS: "true"
+  CORS_ALLOWED_ORIGINS: "http://localhost:3000,http://localhost:3001"
+  CSRF_TRUSTED_ORIGINS: "http://localhost:3000,http://localhost:3001"
+services:
+  api:
+    build: {context: ., dockerfile: Dockerfile.local}
+    image: cohort-backend-local
+    environment: *dev-env
+  worker:
+    image: cohort-backend-local
+    build: {context: ., dockerfile: Dockerfile.local}
+    environment: *dev-env
