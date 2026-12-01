@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Lock } from "lucide-react";
-import { EmptyState, ErrorState, Skeleton, useT } from "@cohort/ui";
+import { cn, EmptyState, ErrorState, Skeleton, useT } from "@cohort/ui";
 import { ExamFlow, QuizFlow } from "@/components/assessment/flow";
 import { api, errorCode, errorMessage, qk } from "@/lib/api";
 import { FocusHeader } from "@/components/shell/focus-shell";
@@ -60,7 +60,10 @@ export default function UnitPage() {
   const fullHeight = u.type === "practice" || u.type === "lab";
 
   return (
-    <div className={fullHeight ? "flex h-dvh flex-col overflow-hidden" : "flex min-h-dvh flex-col"}>
+    <div className={fullHeight ? cn(
+      "flex h-dvh flex-col overflow-hidden",
+      u.type === "practice" && "[@media(max-height:480px)]:h-auto [@media(max-height:480px)]:min-h-dvh [@media(max-height:480px)]:overflow-visible",
+    ) : "flex min-h-dvh flex-col"}>
       <FocusHeader backHref={back} title={u.title} progress={u.module_percent} progressLabel={t("common.percentComplete", { n: u.module_percent })} />
       <main id="main" className={fullHeight ? "flex min-h-0 flex-1 flex-col" : "flex-1"}>
         {u.type === "lesson" && <LessonView unit={u} />}

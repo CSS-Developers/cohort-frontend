@@ -214,7 +214,7 @@ function PayCard() {
             ["card", CreditCard],
           ] as const
         ).map(([c, Icon]) => (
-          <label key={c} className={cn("flex min-h-touch cursor-pointer items-center justify-center gap-2 rounded-input border border-ink text-small font-semibold", channel === c ? "bg-brand-primary/10 text-fg ring-2 ring-inset ring-brand-primary" : "bg-surface-raised hover:bg-surface-sunken")}>
+          <label key={c} className={cn("flex min-h-touch cursor-pointer items-center justify-center gap-2 rounded-input border border-ink text-small font-semibold has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-primary", channel === c ? "bg-brand-primary/10 text-fg ring-2 ring-inset ring-brand-primary" : "bg-surface-raised hover:bg-surface-sunken")}>
             <input type="radio" name="method" className="sr-only" checked={channel === c} onChange={() => setChannel(c)} />
             <Icon className="h-4 w-4" aria-hidden />
             {t(`billing.${c}`)}

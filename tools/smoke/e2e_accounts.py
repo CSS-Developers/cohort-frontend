@@ -3,7 +3,7 @@
 # The demo keeps one account per browser, so the new sign-up replaces the Abena demo account.
 # Exits 1 if any step fails.
 import asyncio, os, re, sys
-from playwright.async_api import async_playwright, expect
+from playwright.async_api import async_playwright, expect, expect
 
 BASE = os.environ.get("LEARNER_URL", "http://localhost:3000")
 OUT = "shots"
@@ -106,9 +106,17 @@ async def main():
 
         async def bell():
             await page.goto(BASE + "/")
-            await page.get_by_role("button", name=re.compile("notification", re.I)).first.click()
-            await page.get_by_role("button", name="Mark all as read").click()
-        await step("notification bell marks all read", page, bell)
+            trigger = page.get_by_role("button", name=re.compile("notification", re.I)).first
+            await trigger.press("Enter")
+            await page.keyboard.press("Tab")
+            mark_read = page.get_by_role("button", name="Mark all as read")
+            await expect(mark_read).to_be_focused()
+            await page.keyboard.press("Escape")
+            await expect(trigger).to_be_focused()
+            await expect(trigger).to_have_attribute("aria-expanded", "false")
+            await trigger.press("Enter")
+            await mark_read.click()
+        await step("notification bell restores focus and marks all read", page, bell)
 
         async def community():
             await page.goto(BASE + "/community/m/mod-2")

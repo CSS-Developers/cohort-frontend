@@ -157,11 +157,11 @@ function ProfileMenu() {
         type="button"
         aria-expanded={open}
         aria-haspopup="true"
-        aria-label={t("shell.profileMenu", { name })}
+        aria-label={t("shell.profileMenu", { name, initials: initials(name) })}
         onClick={() => setOpen((o) => !o)}
         className="flex min-h-touch items-center gap-2 rounded-pill border border-ink bg-surface-raised p-1 text-small font-semibold text-fg hover:border-control sm:pr-2"
       >
-        <span className="flex h-8 w-8 items-center justify-center rounded-pill bg-brand-primary font-mono text-caption text-brand-on">{initials(name)}</span>
+        <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-pill bg-brand-primary font-mono text-caption text-brand-on">{initials(name)}</span>{" "}
         <span className="hidden max-w-[10rem] truncate lg:inline">{name}</span>
         <ChevronDown className="hidden h-4 w-4 text-fg-muted sm:block" aria-hidden />
       </button>

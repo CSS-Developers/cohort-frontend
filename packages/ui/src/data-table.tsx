@@ -156,7 +156,10 @@ export function DataTable<T>({
                 return (
                   <tr
                     key={id}
-                    onClick={onRowClick ? () => onRowClick(r) : undefined}
+                    onClick={onRowClick ? (event) => {
+                      if (event.target instanceof Element && event.target.closest("a, button, input")) return;
+                      onRowClick(r);
+                    } : undefined}
                     className={cn("border-t border-border bg-surface-raised", onRowClick && "cursor-pointer hover:bg-brand-secondary/20")}
                   >
                     {selectable && (
