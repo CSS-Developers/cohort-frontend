@@ -98,7 +98,7 @@ function ModuleNode({ m, trackSlug, levelId, style }: { m: ModuleSummary; trackS
           {body}
         </div>
       ) : (
-        <Link href={`/learn/${trackSlug}/${levelId}/${m.id}`} aria-label={t("track.openModule", { title: m.title })} className="block h-full rounded-card">
+        <Link href={`/learn/${trackSlug}/${levelId}/${m.id}`} className="block h-full rounded-card">
           {body}
         </Link>
       )}

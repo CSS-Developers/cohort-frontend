@@ -16,13 +16,18 @@ export function NotificationBell() {
   const qc = useQueryClient();
   const [open, setOpen] = React.useState(false);
   const ref = React.useRef<HTMLDivElement>(null);
+  const trigger = React.useRef<HTMLButtonElement>(null);
   const q = useQuery({ queryKey: qk.notifications, queryFn: api.notifications, refetchInterval: 60_000 });
   const read = useMutation({ mutationFn: (ids?: string[]) => api.markNotificationsRead(ids), onSuccess: () => void qc.invalidateQueries({ queryKey: qk.notifications }) });
   const unread = q.data?.filter((n) => !n.read).length ?? 0;
 
   React.useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      if (ref.current?.contains(document.activeElement)) trigger.current?.focus();
+    };
     const onClick = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
     document.addEventListener("keydown", onKey);
     document.addEventListener("mousedown", onClick);
@@ -34,7 +39,7 @@ export function NotificationBell() {
 
   return (
     <div ref={ref} className="relative">
-      <IconButton label={unread ? t("bell.labelUnread", { n: unread }) : t("shell.notifications")} aria-expanded={open} aria-haspopup="true" className="relative" onClick={() => setOpen((o) => !o)}>
+      <IconButton ref={trigger} label={unread ? t("bell.labelUnread", { n: unread }) : t("shell.notifications")} aria-expanded={open} className="relative" onClick={() => setOpen((o) => !o)}>
         <Bell className="h-5 w-5" aria-hidden />
         {unread > 0 && (
           <span aria-hidden className="absolute right-1 top-1 flex h-5 min-w-[1.25rem] items-center justify-center rounded-pill border border-ink bg-brand-secondary px-1 text-[11px] font-semibold text-brand-on-secondary">

@@ -2,7 +2,7 @@
 # certification lobby, access states, billing, leaderboard, settings, Kobi quiet mode, offline banner,
 # module resume and 360px phone widths. Exits 1 if any step fails.
 import asyncio, os, re, sys
-from playwright.async_api import async_playwright, expect
+from playwright.async_api import async_playwright, expect, expect
 
 BASE = os.environ.get("LEARNER_URL", "http://localhost:3000")
 OUT = "shots"
@@ -222,6 +222,39 @@ async def main():
                     wide.append(f"{path}={w}")
             assert not wide, "wider than 360px: " + ", ".join(wide)
         await step("phone 360px: no sideways scrolling on 15 screens", pp, phone_widths)
+
+        async def narrow_layout():
+            await pp.set_viewport_size({"width": 320, "height": 568})
+            for path, target in [
+                ("/welcome", pp.get_by_role("link", name="Sign up", exact=True)),
+                ("/achievements/badges", pp.get_by_role("link", name="Certificates", exact=True)),
+            ]:
+                await pp.goto(BASE + path)
+                await expect(target).to_be_visible()
+                assert await pp.evaluate("document.documentElement.scrollWidth <= 320"), path
+
+            await pp.goto(BASE + "/")
+            resume = pp.get_by_role("link", name="Continue", exact=True)
+            await expect(resume).to_be_in_viewport(ratio=1)
+            nav = pp.get_by_role("navigation").filter(has=pp.get_by_role("link", name="Home", exact=True))
+            resume_box = await resume.bounding_box()
+            nav_box = await nav.bounding_box()
+            assert resume_box["y"] + resume_box["height"] <= nav_box["y"], "bottom navigation covers Continue"
+
+        await step("phone 320px: public header, Achievements and Continue fit", pp, narrow_layout)
+
+        async def payment_focus():
+            await pp.goto(BASE + "/billing")
+            mobile_money = pp.get_by_role("radio", name="Mobile money", exact=True)
+            await mobile_money.press("ArrowRight")
+            card = pp.get_by_role("radio", name="Card", exact=True)
+            await expect(card).to_be_checked()
+            await expect(card).to_be_focused()
+            label = card.locator("..")
+            await expect(label).to_have_css("outline-style", "solid")
+            await expect(label).to_have_css("outline-width", "2px")
+
+        await step("billing payment method shows keyboard focus", pp, payment_focus)
 
         for s, n, m in results:
             print(f"{s:4} {n}" + (f"  -- {m}" if m else ""))

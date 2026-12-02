@@ -89,14 +89,7 @@ export default function HomePage() {
           lead={t(greetingKey())}
           accent={`${me.data.name.split(" ")[0] ?? ""}.`}
           lede={t("home.lede")}
-          actions={
-            enrollment && (
-              <Link href={`/learn/${enrollment.track_slug}`} className={buttonClasses("secondary")}>
-                {t("home.openPath")} <ArrowRight className="h-4 w-4" aria-hidden />
-              </Link>
-            )
-          }
-          aside={!me.data.kobi_quiet && <SpeechBubble pose="hello" size={72}>{t("home.kobiHello")}</SpeechBubble>}
+          className="max-sm:pb-0 max-sm:pt-0"
         />
       ) : (
         <Skeleton className="h-40 w-full max-w-lg" />
@@ -117,8 +110,8 @@ export default function HomePage() {
             </>
           ) : (
             <div className="mt-3 flex flex-col gap-2">
-              <div aria-hidden className="h-7 w-72 animate-pulse rounded-input bg-white/10" />
-              <div aria-hidden className="h-4 w-48 animate-pulse rounded-input bg-white/10" />
+              <div aria-hidden className="h-7 w-full max-w-72 animate-pulse rounded-input bg-white/10" />
+              <div aria-hidden className="h-4 w-full max-w-48 animate-pulse rounded-input bg-white/10" />
             </div>
           )}
         </div>
@@ -128,6 +121,17 @@ export default function HomePage() {
           </Link>
         )}
       </InverseBand>
+
+      {me.data && (enrollment || !me.data.kobi_quiet) && (
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          {enrollment && (
+            <Link href={`/learn/${enrollment.track_slug}`} className={buttonClasses("secondary")}>
+              {t("home.openPath")} <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+          )}
+          {!me.data.kobi_quiet && <SpeechBubble pose="hello" size={72}>{t("home.kobiHello")}</SpeechBubble>}
+        </div>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Panel>

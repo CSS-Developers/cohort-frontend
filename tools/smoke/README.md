@@ -13,7 +13,7 @@ python tools/smoke/e2e_accounts.py   # sign-up, onboarding, login, bell, communi
 python tools/smoke/e2e_features.py   # reset, quiz and mock exam, certification lobby, access states, billing, settings, offline, 360px widths
 python tools/smoke/e2e_offline.py    # lesson readable offline, offline fallback
 python tools/smoke/e2e_admin.py      # mentor review, admin actions and audit, CMS rules, CSV import
-python tools/smoke/axe_check.py      # WCAG 2.2 AA on 20 screens, light and dark, serious and critical only
+python tools/smoke/axe_check.py      # WCAG 2.2 AA on desktop and selected 320px screens, both themes
 ```
 
 - Run them against production builds. The service worker only registers in production.

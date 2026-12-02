@@ -52,7 +52,7 @@
     "exitFocus": "Back to module",
     "hideNav": "Hide navigation",
     "showNav": "Show navigation",
-    "profileMenu": "Account menu for {name}",
+    "profileMenu": "Account menu for {initials} {name}",
     "sections": {
       "desk": "My desk",
       "account": "Account"
@@ -1024,6 +1024,7 @@
     "verify": "Verify a certificate",
     "login": "Log in",
     "start": "Start learning",
+    "startShort": "Sign up",
     "tagline": "Technical skills for real opportunities."
   },
   "pages": {

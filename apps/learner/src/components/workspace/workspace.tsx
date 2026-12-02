@@ -294,19 +294,21 @@ export function Workspace({ unit }: { unit: UnitDetail }) {
   const editor = (
     <div className="flex min-h-0 flex-1 flex-col">
       {editorToolbar}
-      <div className="min-h-0 flex-1">
-        {ready && (
-          <CodeEditor
-            ref={editorRef}
-            language={language}
-            value={code}
-            onChange={setCode}
-            dark={workspaceDark}
-            fontSize={desktop ? 14 : 16}
-            onEscapeTab={() => runBtnRef.current?.focus()}
-            label={`${LANG_LABEL[language]} editor`}
-          />
-        )}
+      <div className="relative min-h-0 flex-1 [@media(max-height:480px)]:min-h-48">
+        <div className="absolute inset-0">
+          {ready && (
+            <CodeEditor
+              ref={editorRef}
+              language={language}
+              value={code}
+              onChange={setCode}
+              dark={workspaceDark}
+              fontSize={desktop ? 14 : 16}
+              onEscapeTab={() => runBtnRef.current?.focus()}
+              label={`${LANG_LABEL[language]} editor`}
+            />
+          )}
+        </div>
       </div>
       {!desktop && (
         <div role="toolbar" aria-label={t("workspace.toolbar")} className="flex gap-1 overflow-x-auto border-t border-ink bg-surface-raised p-1">

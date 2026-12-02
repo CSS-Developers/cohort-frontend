@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
@@ -24,7 +25,12 @@ export default function ContentListPage() {
   });
 
   const columns: Column<ContentItem>[] = [
-    { key: "title", header: t("cms.titleField"), value: (r) => r.title, render: (r) => <span className="font-medium">{r.title}</span> },
+    {
+      key: "title",
+      header: t("cms.titleField"),
+      value: (r) => r.title,
+      render: (r) => <Link href={`/admin/content/${r.id}`} className="font-medium text-brand-primary underline underline-offset-2">{r.title}</Link>,
+    },
     { key: "kind", header: t("cms.kind"), value: (r) => r.kind, render: (r) => t(`cms.kinds.${r.kind}`) },
     { key: "status", header: "Status", value: (r) => r.status, render: (r) => <ContentStatusChip status={r.status} /> },
     { key: "version", header: "Version", value: (r) => r.version, render: (r) => t("cms.version", { n: r.version }), hideBelow: "md" },
@@ -36,7 +42,7 @@ export default function ContentListPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-end">
         <div className="min-w-0 flex-1">
           <p className="font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">{t("shell.eyebrow.content")}</p>
           <h1 className="text-[clamp(1.875rem,3.2vw,2.5rem)] font-bold leading-[1.02] tracking-[-0.045em]">{t("cms.title")}</h1>
@@ -50,7 +56,7 @@ export default function ContentListPage() {
         label={t("cms.kind")}
         value={filter}
         onChange={setFilter}
-        className="max-w-xl"
+        className="grid max-w-xl grid-cols-3 sm:flex [&>button]:min-w-0 [&>button]:break-words [&>button]:px-2"
         tabs={[
           { value: "all", label: t("cms.all") },
           { value: "lesson", label: t("cms.kinds.lesson") },

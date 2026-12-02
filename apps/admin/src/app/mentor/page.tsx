@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Repeat } from "lucide-react";
@@ -19,7 +20,7 @@ export default function MentorQueuePage() {
       value: (r) => r.project_title,
       render: (r) => (
         <span className="flex flex-wrap items-center gap-1">
-          {r.project_title}
+          <Link href={`/mentor/review/${r.submission_id}`} className="text-brand-primary underline underline-offset-2">{r.project_title}</Link>
           {r.attempt > 1 && <Chip>{t("mentor.attempt", { n: r.attempt })}</Chip>}
           {r.second_review && (
             <Chip tone="info" icon={<Repeat className="h-3 w-3" aria-hidden />}>

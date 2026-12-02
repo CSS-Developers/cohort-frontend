@@ -217,6 +217,24 @@ export function AdminAreaPage({ area }: { area: AdminArea }) {
   const q = useQuery({ queryKey: ["admin", area], queryFn: () => api.adminResource(area) });
   const [selected, setSelected] = React.useState<Set<string>>(new Set());
   const [detail, setDetail] = React.useState<AdminRow | null>(null);
+  const [inlineDetails, setInlineDetails] = React.useState(false);
+  const detailOpener = React.useRef<HTMLButtonElement>(null);
+  const detailHeading = React.useRef<HTMLHeadingElement>(null);
+  React.useEffect(() => {
+    const wide = window.matchMedia("(min-width: 1280px)");
+    const update = () => setInlineDetails(wide.matches);
+    update();
+    wide.addEventListener("change", update);
+    return () => wide.removeEventListener("change", update);
+  }, []);
+  const detailId = detail?.id;
+  React.useEffect(() => {
+    if (inlineDetails && detailId != null) detailHeading.current?.focus();
+  }, [inlineDetails, detailId]);
+  const closeDetails = () => {
+    setDetail(null);
+    detailOpener.current?.focus();
+  };
   const [pending, setPending] = React.useState<{ action: AdminAction; rowIds: Array<string | null> } | null>(null);
   const [bulkAction, setBulkAction] = React.useState("");
 
@@ -232,10 +250,59 @@ export function AdminAreaPage({ area }: { area: AdminArea }) {
     key: k,
     header: humanise(k),
     value: (r) => (typeof r[k] === "boolean" ? (r[k] ? 1 : 0) : (r[k] as string | number | null)),
-    render: (r) => <Cell k={k} v={r[k] ?? null} />,
+    render: (r) => (
+      <>
+        <Cell k={k} v={r[k] ?? null} />
+        {i === 0 && (
+          <button
+            type="button"
+            aria-label={t("admin.viewDetails", { record: String(r.name ?? r.title ?? r.learner ?? r[k] ?? r.id) })}
+            aria-haspopup={inlineDetails ? undefined : "dialog"}
+            className="block min-h-touch text-left font-medium text-brand-primary underline underline-offset-2"
+            onClick={(event) => {
+              detailOpener.current = event.currentTarget;
+              event.currentTarget.focus();
+              setDetail(r);
+            }}
+          >
+            {t("admin.viewDetailsAction")}
+          </button>
+        )}
+      </>
+    ),
     hideBelow: i > 3 ? "lg" : i > 1 ? "md" : undefined,
   }));
   const bulkable = (q.data?.actions ?? []).filter((a) => !a.fields?.length);
+  const details = detail && (
+    <div className="flex flex-col gap-4">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-small">
+        {Object.entries(detail).map(([k, v]) => (
+          <React.Fragment key={k}>
+            <dt className="text-fg-muted">{humanise(k)}</dt>
+            <dd className="break-words">
+              <Cell k={k} v={v} />
+            </dd>
+          </React.Fragment>
+        ))}
+      </dl>
+      {(q.data?.actions.length ?? 0) > 0 && (
+        <section aria-labelledby="actions-h" className="flex flex-col gap-2">
+          <h3 id="actions-h" className="text-h3">
+            {t("admin.actions")}
+          </h3>
+          <div className="flex flex-wrap gap-2">
+            {q.data!.actions.map((a) => (
+              <Button key={a.id} size="sm" variant={a.danger ? "danger" : "secondary"} onClick={() => setPending({ action: a, rowIds: [String(detail.id)] })}>
+                {a.label}
+              </Button>
+            ))}
+          </div>
+        </section>
+      )}
+      {q.data?.related?.map((rel) => <RelatedList key={rel.title} rel={rel} rowId={String(detail.id)} />)}
+      {area !== "audit" && <AuditTrail target={String(detail.id)} />}
+    </div>
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -280,7 +347,10 @@ export function AdminAreaPage({ area }: { area: AdminArea }) {
               loading={q.isLoading}
               columns={columns}
               rowKey={(r) => String(r.id)}
-              onRowClick={(r) => setDetail(r)}
+              onRowClick={(r) => {
+                detailOpener.current = null;
+                setDetail(r);
+              }}
               filterPlaceholder={t("common.search")}
               selectable={bulkable.length > 0}
               selected={selected}
@@ -313,44 +383,21 @@ export function AdminAreaPage({ area }: { area: AdminArea }) {
             />
           </div>
 
-          {detail && (
-            <aside
-              aria-label={t("admin.details")}
-              className="fixed inset-0 z-40 flex flex-col gap-4 overflow-y-auto bg-surface-base p-4 sm:inset-y-0 sm:left-auto sm:w-[380px] sm:border-l sm:border-ink sm:shadow-overlay xl:static xl:z-auto xl:w-[340px] xl:shrink-0 xl:rounded-card xl:border xl:border-ink xl:shadow-none"
-            >
+          {inlineDetails ? (details && (
+            <aside aria-labelledby="record-details" className="flex w-[340px] shrink-0 flex-col gap-4 rounded-card border border-ink bg-surface-base p-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-h2">{t("admin.details")}</h2>
-                <IconButton label={t("common.close")} onClick={() => setDetail(null)}>
+                <h2 id="record-details" ref={detailHeading} tabIndex={-1} className="text-h2">{t("admin.details")}</h2>
+                <IconButton label={t("common.close")} onClick={closeDetails}>
                   <X className="h-4 w-4" aria-hidden />
                 </IconButton>
               </div>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-small">
-                {Object.entries(detail).map(([k, v]) => (
-                  <React.Fragment key={k}>
-                    <dt className="text-fg-muted">{humanise(k)}</dt>
-                    <dd className="break-words">
-                      <Cell k={k} v={v} />
-                    </dd>
-                  </React.Fragment>
-                ))}
-              </dl>
-              {(q.data?.actions.length ?? 0) > 0 && (
-                <section aria-labelledby="actions-h" className="flex flex-col gap-2">
-                  <h3 id="actions-h" className="text-h3">
-                    {t("admin.actions")}
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    {q.data!.actions.map((a) => (
-                      <Button key={a.id} size="sm" variant={a.danger ? "danger" : "secondary"} onClick={() => setPending({ action: a, rowIds: [String(detail.id)] })}>
-                        {a.label}
-                      </Button>
-                    ))}
-                  </div>
-                </section>
-              )}
-              {q.data?.related?.map((rel) => <RelatedList key={rel.title} rel={rel} rowId={String(detail.id)} />)}
-              {area !== "audit" && <AuditTrail target={String(detail.id)} />}
+              {details}
             </aside>
+          )) : (
+            // Keep the dialog mounted until its native close event has restored focus.
+            <Dialog side="right" open={!!detail} onClose={closeDetails} title={t("admin.details")}>
+              {details}
+            </Dialog>
           )}
         </div>
       )}

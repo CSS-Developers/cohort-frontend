@@ -1,5 +1,5 @@
 import asyncio, os, sys
-from playwright.async_api import async_playwright, expect
+from playwright.async_api import async_playwright, expect, expect
 
 BASE = os.environ.get("LEARNER_URL", "http://localhost:3000")
 OUT = "shots"
@@ -104,6 +104,16 @@ async def main():
         await pp.get_by_role("tab", name="Code").click()
         await pp.wait_for_timeout(2500)
         await pp.screenshot(path=f"{OUT}/phone-workspace-code.png")
+
+        await pp.set_viewport_size({"width": 568, "height": 320})
+        editor = pp.locator(".monaco-editor")
+        await expect(editor).to_be_visible()
+        assert (await editor.bounding_box())["height"] >= 190, "landscape editor collapsed"
+        run = pp.get_by_role("button", name="Run", exact=True)
+        await run.scroll_into_view_if_needed()
+        await expect(run).to_be_in_viewport()
+        await expect(pp.get_by_role("button", name="Submit", exact=True)).to_be_in_viewport()
+        await pp.set_viewport_size({"width": 360, "height": 740})
         await pp.goto(BASE + "/units/u-101")
         await pp.get_by_role("heading", name="How data moves: packets and ports").wait_for()
         await pp.screenshot(path=f"{OUT}/phone-lesson.png", full_page=True)
