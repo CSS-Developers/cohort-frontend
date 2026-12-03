@@ -1,0 +1,11 @@
+node_modules
+.next
+out
+.turbo
+*.tsbuildinfo
+.env
+.env.local
+next-env.d.ts
+apps/learner/public/vendor/
+__pycache__/
+shots/
