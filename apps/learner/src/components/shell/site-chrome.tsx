@@ -12,7 +12,7 @@ const t = (k: string) => translate(messages, k);
 export function SiteNav({ links = true }: { links?: boolean }) {
   return (
     <header className="sticky top-0 z-30 border-b border-ink bg-surface-base/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-[1240px] items-center gap-4 px-4 sm:px-8">
+      <div className="mx-auto flex min-h-16 max-w-[1240px] flex-wrap items-center gap-x-2 gap-y-1 px-4 py-1 sm:flex-nowrap sm:gap-x-4 sm:px-8">
         <Link href="/welcome" aria-label={t("shell.appName")} className="flex min-h-touch items-center">
           <Wordmark />
         </Link>
@@ -30,11 +30,13 @@ export function SiteNav({ links = true }: { links?: boolean }) {
           </nav>
         )}
         <div className="ml-auto flex items-center gap-2 sm:gap-4">
-          <Link href="/login" className="inline-flex min-h-touch items-center px-2 text-small text-fg-muted hover:text-fg">
+          <Link href="/login" className="inline-flex min-h-touch items-center whitespace-nowrap px-2 text-small text-fg-muted hover:text-fg">
             {t("site.login")}
           </Link>
           <Link href="/signup" className={buttonClasses("primary", "sm", "whitespace-nowrap")}>
-            {t("site.start")} <ArrowRight className="h-4 w-4" aria-hidden />
+            <span className="sm:hidden">{t("site.startShort")}</span>
+            <span className="hidden sm:inline">{t("site.start")}</span>
+            <ArrowRight className="hidden h-4 w-4 sm:block" aria-hidden />
           </Link>
         </div>
       </div>

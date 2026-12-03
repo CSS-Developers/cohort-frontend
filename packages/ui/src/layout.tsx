@@ -11,7 +11,7 @@ export function Wordmark({ className, suffix }: { className?: string; suffix?: s
   return (
     <span className={cn("inline-flex items-baseline text-[20px] font-extrabold leading-none tracking-[-0.06em] text-fg", className)}>
       COHORT
-      <span className="ml-1 font-mono text-[13px] font-normal tracking-normal text-brand-primary">//</span>
+      <span aria-hidden className="ml-1 font-mono text-[13px] font-normal tracking-normal text-brand-primary">//</span>
       {suffix && <span className="ml-2 font-mono text-caption font-normal uppercase tracking-[0.08em] text-fg-muted">{suffix}</span>}
     </span>
   );
