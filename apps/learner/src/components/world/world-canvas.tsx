@@ -1,7 +1,8 @@
 "use client";
 /*
  * Mounts Kobi's 3D world (engine.ts) into a canvas. three.js is loaded only after the page is up,
- * so it never blocks the first paint; until then (or without WebGL) the fallback shows.
+ * so it never blocks the first paint. Until it is ready (or without WebGL) the fallback shows: a
+ * still of the same view, rendered ahead of time, so the page looks finished from the first paint.
  *   progressRef  a ref the parent writes scroll progress (0..1) into; the canvas reads it on scroll
  *   station      pins the world at one stop instead (the sign-in pages)
  */
@@ -17,6 +18,9 @@ type Props = {
   fallback?: React.ReactNode;
   signs?: { label: string; note?: string; open: boolean }[];
 };
+
+// start downloading the 3D code as soon as this module loads, not after the page has hydrated
+const engine = typeof window === "undefined" ? null : import("./engine");
 
 export function WorldCanvas({ className, station, bind, fallback, signs }: Props) {
   const canvas = React.useRef<HTMLCanvasElement>(null);
@@ -43,8 +47,8 @@ export function WorldCanvas({ className, station, bind, fallback, signs }: Props
       return;
     }
 
-    import("./engine")
-      .then(({ World }) => {
+    (engine ?? import("./engine"))
+      .then(async ({ World }) => {
         if (dead) return;
         const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         const lowPower = window.matchMedia("(max-width: 640px)").matches || (navigator.hardwareConcurrency || 8) <= 4;
@@ -58,6 +62,8 @@ export function WorldCanvas({ className, station, bind, fallback, signs }: Props
         ro = new ResizeObserver(size);
         ro.observe(el);
 
+        await w.prepare();
+        if (dead) return;
         // run the loop only while the canvas is on screen
         io = new IntersectionObserver(([e]) => (e?.isIntersecting ? w.start() : w.stop()));
         io.observe(el);
@@ -92,8 +98,9 @@ export function WorldCanvas({ className, station, bind, fallback, signs }: Props
 
   return (
     <div className={className}>
-      <canvas ref={canvas} aria-hidden className={cn("absolute inset-0 h-full w-full transition-opacity duration-500", state === "ready" ? "opacity-100" : "opacity-0")} />
-      {state !== "ready" && <div className="absolute inset-0">{fallback}</div>}
+      {/* the still stays underneath, so the live world fades in over it without a flash */}
+      {fallback && <div className="absolute inset-0">{fallback}</div>}
+      <canvas ref={canvas} aria-hidden className={cn("absolute inset-0 h-full w-full transition-opacity duration-700", state === "ready" ? "opacity-100" : "opacity-0")} />
     </div>
   );
 }

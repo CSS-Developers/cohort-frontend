@@ -6,7 +6,6 @@
  * JS, readable by screen readers) on a navy reading panel; the canvas is decoration.
  */
 import * as React from "react";
-import Image from "next/image";
 import { cn } from "@cohort/ui";
 import { WorldCanvas } from "./world-canvas";
 import { KineticTitle } from "@/components/landing/motion";
@@ -66,9 +65,11 @@ export function WorldTour({ stops, signs }: { stops: Stop[]; signs?: { label: st
           signs={signs}
           className="relative h-full w-full"
           fallback={
-            <div className="flex h-full items-end justify-center pb-[12vh] md:justify-end md:pr-[14vw]">
-              <Image src="/kobi/hello-512.webp" alt="" width={220} height={220} priority />
-            </div>
+            <picture className="block h-full w-full">
+              <source media="(max-width: 767px)" srcSet="/world/welcome-m.webp" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/world/welcome.webp" alt="" fetchPriority="high" decoding="async" className="h-full w-full object-cover" />
+            </picture>
           }
         />
         {/* a navy reading panel behind the copy: dark enough for white text, light enough to see the world through */}

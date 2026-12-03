@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title: { default: "Cohort Learn", template: "%s · Cohort Learn" },
   description: "Practice-first tech career tracks, from complete beginner to certification-ready.",
   manifest: "/manifest.webmanifest",
-  icons: { icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }, { url: "/icons/favicon-64.png", sizes: "64x64" }], apple: "/icons/icon-192.png" },
+  icons: { icon: [{ url: "/favicon.ico", sizes: "any" }, { url: "/icons/favicon-64.png", sizes: "64x64" }], apple: "/icons/icon-192.png" },
   appleWebApp: { capable: true, title: "Cohort Learn", statusBarStyle: "default" },
 };
 
@@ -26,7 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>
-      <body>
+      <body suppressHydrationWarning>
         <Providers>{children}</Providers>
       </body>
     </html>

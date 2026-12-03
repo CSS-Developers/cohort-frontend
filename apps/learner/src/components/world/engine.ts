@@ -9,8 +9,9 @@
  *   5 cert      highlands   a stone castle; the certificate gets stamped VERIFIED when he arrives
  *   6 camp      meadow, at night: the sky darkens and the stars come out on the way there; Kobi rests
  *               by a campfire next to a tent, and a signpost points to every track
- * Rendering: physically based materials, an image-based environment, soft sun shadows, ACES tone
- * mapping and bloom only on things that emit light (fire, lava, LEDs, the tech grid).
+ * Rendering: physically based materials lit by sun and sky, soft sun shadows, ACES tone mapping.
+ * Kept lean so it appears fast on laptop GPUs: no environment map, no post passes, and at most
+ * two real point lights (see poolLights).
  * Kobi is his sticker art made solid: a lit front with a normal map built from the art, layers of
  * thickness behind it, a real cast shadow, and a slight turn as he walks.
  * The camera and Kobi move only with scrolling (setProgress); fire, lava and snow animate because
@@ -19,11 +20,6 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
-import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
-import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
-import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 
 export type Pose = "hello" | "ready" | "thinking" | "coding" | "streak" | "well-done" | "resting";
 type Terrain = "meadow" | "forest" | "tech" | "volcano" | "snow" | "highland";
@@ -49,6 +45,13 @@ const SUN = new THREE.Color(0xfff1dc);
 const MOON = new THREE.Color(0x9fb4ff);
 
 /* ---------------- noise and small helpers ---------------- */
+
+/** A flat normal map, so Kobi's material keeps one shader program before and after his art loads. */
+const FLAT_NORMAL = (() => {
+  const t = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1);
+  t.needsUpdate = true;
+  return t;
+})();
 
 function rng(seed: number) {
   let s = Math.floor(Math.abs(seed * 9973)) % 2147483647 || 1;
@@ -234,7 +237,6 @@ type Torch = { t: number; group: THREE.Group; uLit: { value: number }; lit: numb
 
 export class World {
   private renderer: THREE.WebGLRenderer;
-  private composer: EffectComposer | null = null;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(32, 1, 0.1, 400);
   private time = { value: 0 };
@@ -300,10 +302,8 @@ export class World {
     this.scene.fog = new THREE.Fog(HORIZON, 34, 105);
     this.time.value = o.reduced ? 3.7 : 0;
 
-    const pm = new THREE.PMREMGenerator(this.renderer);
-    this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.5;
-    pm.dispose();
+    // No image-based environment and no bloom pass: both multiplied shader compile time on
+    // integrated GPUs (the world took 10+ s to appear). The sky light carries the fill instead.
 
     this.lights();
     this.skyDome();
@@ -320,21 +320,75 @@ export class World {
     this.decorate();
     this.clouds();
     this.kobiFigure();
+    this.poolLights();
 
-    if (!o.lowPower) {
-      this.composer = new EffectComposer(this.renderer);
-      this.composer.addPass(new RenderPass(this.scene, this.camera));
-      this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.45, 0.4, 2.2));
-      this.composer.addPass(new OutputPass());
-    }
 
     const start = o.fixedStation !== undefined ? this.stationT[o.fixedStation]! : 0;
     this.t = this.target = start;
     this.placeKobi(0, 0);
     this.snapCamera();
+    this.updatePool();
+  }
+
+  /* ----- local lights ----- */
+
+  /**
+   * Fires, lamps and screens each make a point light, but only the ones near Kobi show. Every lit
+   * shader loops over every point light, and on integrated GPUs that made the first frame take
+   * seconds to compile. So the scene's point lights become markers (hidden, still updated by
+   * their stations) and a fixed pool of real lights copies the nearest lit ones each frame. The
+   * light count never changes, so shaders compile once.
+   */
+  private markers: THREE.PointLight[] = [];
+  private pool: THREE.PointLight[] = [];
+  private poolLights() {
+    this.scene.traverse((o) => {
+      if ((o as THREE.PointLight).isPointLight) this.markers.push(o as THREE.PointLight);
+    });
+    for (const m of this.markers) m.visible = false;
+    for (let i = 0; i < (this.o.lowPower ? 1 : 2); i++) {
+      const l = new THREE.PointLight(0xffffff, 0, 5, 2);
+      this.scene.add(l);
+      this.pool.push(l);
+    }
+  }
+  private updatePool() {
+    const at = this.kobi.position;
+    const lit = this.markers
+      .filter((m) => m.intensity > 0.01)
+      .map((m) => ({ m, p: m.getWorldPosition(new THREE.Vector3()) }))
+      .map((e) => ({ ...e, d: e.p.distanceToSquared(at) }))
+      .sort((a, b) => a.d - b.d);
+    this.pool.forEach((l, i) => {
+      const e = lit[i];
+      if (!e) {
+        l.intensity = 0;
+        return;
+      }
+      l.position.copy(e.p);
+      l.color.copy(e.m.color);
+      l.intensity = e.m.intensity;
+      l.distance = e.m.distance;
+      l.decay = e.m.decay;
+    });
   }
 
   /* ----- public ----- */
+
+  /**
+   * Compiles every shader before the first frame. With KHR_parallel_shader_compile the driver builds
+   * them side by side off the main thread, instead of one by one inside the first render.
+   */
+  private prepared = false;
+  async prepare() {
+    try {
+      await this.renderer.compileAsync(this.scene, this.camera);
+    } catch {
+      /* older three or no parallel compile: the first render compiles instead */
+    }
+    this.prepared = true;
+    if (!this.disposed) this.render();
+  }
 
   setProgress(p: number) {
     if (this.o.fixedStation !== undefined) return;
@@ -353,7 +407,6 @@ export class World {
 
   resize(w: number, h: number) {
     this.renderer.setSize(w, h, false);
-    this.composer?.setSize(w, h);
     this.camera.aspect = w / h;
     this.shift = w > 900 ? Math.min(3.4, (w / h) * 1.7) : 0;
     const portrait = w / h < 0.8;
@@ -364,11 +417,11 @@ export class World {
     else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
     this.snapCamera();
-    if (!this.running) this.render();
+    if (!this.running && this.prepared) this.render();
   }
 
   start() {
-    if (this.running || this.disposed) return;
+    if (this.running || this.disposed || !this.prepared) return;
     this.running = true;
     this.last = performance.now();
     this.renderer.setAnimationLoop(() => this.frame());
@@ -399,15 +452,13 @@ export class World {
       });
     });
     this.scene.environment?.dispose();
-    this.composer?.dispose();
     this.renderer.dispose();
   }
 
   /* ----- frame ----- */
 
   private render() {
-    if (this.composer) this.composer.render();
-    else this.renderer.render(this.scene, this.camera);
+    this.renderer.render(this.scene, this.camera);
   }
 
   /** Drops (and later restores) the render resolution if frames run long, so scrolling stays smooth. */
@@ -429,8 +480,6 @@ export class World {
       this.pixel.value = next;
       const size = this.renderer.getSize(new THREE.Vector2());
       this.renderer.setSize(size.x, size.y, false);
-      this.composer?.setPixelRatio(next);
-      this.composer?.setSize(size.x, size.y);
     }
   }
 
@@ -449,6 +498,7 @@ export class World {
     this.placeKobi((this.t - prev) * this.curve.getLength(), dt);
     this.followCamera(dt);
     this.updateFire(dt);
+    this.updatePool();
     this.updateNight();
     this.animateEvents(dt);
     this.render();
@@ -470,7 +520,7 @@ export class World {
     }
     const plane = new THREE.PlaneGeometry(2.5, 2.5);
     const hello = this.poses.get("hello")!;
-    const front = new THREE.MeshStandardMaterial({ map: hello, alphaTest: 0.5, roughness: 1, metalness: 0, color: 0x4a4a4a, envMapIntensity: 0, emissive: 0xffffff, emissiveMap: hello, emissiveIntensity: 0.82, normalScale: new THREE.Vector2(1.1, 1.1) });
+    const front = new THREE.MeshStandardMaterial({ map: hello, alphaTest: 0.5, roughness: 1, metalness: 0, color: 0x4a4a4a, envMapIntensity: 0, emissive: 0xffffff, emissiveMap: hello, emissiveIntensity: 0.82, normalScale: new THREE.Vector2(1.1, 1.1), normalMap: FLAT_NORMAL });
     this.kobiFront = new THREE.Mesh(plane, front);
     this.kobiFront.castShadow = true;
     this.kobiDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: hello, alphaTest: 0.5 });
@@ -502,7 +552,7 @@ export class World {
     const f = this.kobiFront.material;
     f.map = tex;
     f.emissiveMap = tex;
-    f.normalMap = this.normals.get(p) ?? null;
+    f.normalMap = this.normals.get(p) ?? FLAT_NORMAL;
     f.needsUpdate = true;
     this.kobiDepth.map = tex;
     this.kobiDepth.needsUpdate = true;
@@ -617,7 +667,7 @@ export class World {
   /* ----- light, sky, clouds ----- */
 
   private lights() {
-    this.hemi = new THREE.HemisphereLight(0xdfe9ff, 0x6a5a4a, 0.85);
+    this.hemi = new THREE.HemisphereLight(0xdfe9ff, 0x6a5a4a, 1.25);
     this.scene.add(this.hemi);
     this.sun = new THREE.DirectionalLight(0xfff1dc, 2.4);
     this.sun.castShadow = !this.o.lowPower;
@@ -1342,37 +1392,86 @@ export class World {
 
   /* ----- stations ----- */
 
+  /** The entrance: masonry pillars, a cobalt arch with gold trim, and the Cohort logo on a medallion and two banners. */
   private gate(s: Station) {
     const g = new THREE.Group();
     g.position.set(s.x, TOP, s.z - 0.6);
-    const paint = new THREE.MeshStandardMaterial({ color: 0x3354d1, roughness: 0.45, metalness: 0.05 });
-    const gold = new THREE.MeshStandardMaterial({ color: 0xffc233, roughness: 0.4, metalness: 0.1 });
-    const stone = new THREE.MeshStandardMaterial({ color: 0x9b958c, roughness: 0.9, flatShading: true });
-    for (const x of [-1.8, 1.8]) {
-      const base = this.mesh(new RoundedBoxGeometry(1, 0.5, 1, 2, 0.06), stone, g);
-      base.position.set(x, 0.25, 0);
-      const p = this.mesh(new RoundedBoxGeometry(0.66, 3, 0.66, 3, 0.1), paint, g);
-      p.position.set(x, 1.9, 0);
-    }
-    const beam = this.mesh(new RoundedBoxGeometry(4.7, 0.85, 0.85, 3, 0.14), gold, g);
-    beam.position.set(0, 3.65, 0);
-    const draw = (c: CanvasRenderingContext2D) => {
-      c.clearRect(0, 0, 512, 96);
-      c.fillStyle = "#141A2A";
-      c.font = "900 72px 'Bricolage Grotesque Variable', system-ui, sans-serif";
-      c.textAlign = "center";
-      c.textBaseline = "middle";
-      c.fillText("cohort", 236, 52);
-      c.fillStyle = "#3B5BDB";
-      c.fillRect(352, 22, 22, 58);
+    const cobalt = new THREE.MeshStandardMaterial({ color: 0x2c4bc9, roughness: 0.55, metalness: 0.05 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xe2ad3b, roughness: 0.32, metalness: 0.65 });
+    const stone = new THREE.MeshStandardMaterial({ color: 0xbab3a7, roughness: 0.92, flatShading: true });
+    const r = rng(11);
+    const logo = new THREE.TextureLoader().load("/brand/cohort-mark.png");
+    logo.colorSpace = THREE.SRGBColorSpace;
+    logo.anisotropy = 8;
+    const logoMat = new THREE.MeshStandardMaterial({ map: logo, alphaTest: 0.35, roughness: 0.6, emissive: 0xffffff, emissiveMap: logo, emissiveIntensity: 0.55 });
+    const mark = (size: number, at: THREE.Object3D, x: number, y: number, z: number) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(size * (603 / 640), size), logoMat);
+      m.position.set(x, y, z);
+      at.add(m);
+      return m;
     };
-    const sign = canvasTexture(512, 96, draw);
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.68), new THREE.MeshStandardMaterial({ map: sign.tex, transparent: true, roughness: 0.5 }));
-    plate.position.set(0, 3.65, 0.435);
-    g.add(plate);
+
+    // pillars: a plinth, five slightly uneven stone courses, a gold cap
+    for (const x of [-2, 2]) {
+      const plinth = this.mesh(new RoundedBoxGeometry(1.2, 0.42, 1.2, 2, 0.06), stone, g);
+      plinth.position.set(x, 0.21, 0);
+      for (let i = 0; i < 5; i++) {
+        const w = 0.84 - i * 0.02 + (r() - 0.5) * 0.05;
+        const b = this.mesh(new RoundedBoxGeometry(w, 0.5, w, 2, 0.05), stone, g);
+        b.position.set(x + (r() - 0.5) * 0.03, 0.68 + i * 0.52, (r() - 0.5) * 0.03);
+        b.rotation.y = (r() - 0.5) * 0.09;
+      }
+      const cap = this.mesh(new RoundedBoxGeometry(0.98, 0.16, 0.98, 2, 0.04), gold, g);
+      cap.position.set(x, 3.2, 0);
+
+      // a cobalt banner on the front of each pillar, hung from a gold rod, with the logo
+      const banner = new THREE.Shape();
+      banner.moveTo(-0.33, 0);
+      banner.lineTo(0.33, 0);
+      banner.lineTo(0.33, -1.45);
+      banner.lineTo(0, -1.22);
+      banner.lineTo(-0.33, -1.45);
+      banner.closePath();
+      const cloth = this.mesh(new THREE.ExtrudeGeometry(banner, { depth: 0.03, bevelEnabled: false }), cobalt, g);
+      cloth.position.set(x, 2.95, 0.44);
+      const rod = this.mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.84, 10), gold, g);
+      rod.rotation.z = Math.PI / 2;
+      rod.position.set(x, 2.97, 0.47);
+      mark(0.46, g, x, 2.42, 0.476);
+    }
+
+    // the arch: a flattened half ring of cobalt with a gold rim, springing from the pillar caps
+    const ring = (R: number, ri: number) => {
+      const sh = new THREE.Shape();
+      sh.moveTo(R, 0);
+      sh.absarc(0, 0, R, 0, Math.PI, false);
+      sh.lineTo(-ri, 0);
+      sh.absarc(0, 0, ri, Math.PI, 0, true);
+      sh.closePath();
+      return sh;
+    };
+    const archGeo = new THREE.ExtrudeGeometry(ring(2.36, 1.72), { depth: 0.66, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.05, bevelSegments: 2, curveSegments: 40 });
+    archGeo.translate(0, 0, -0.33);
+    const arch = this.mesh(archGeo, cobalt, g);
+    arch.position.y = 3.28;
+    arch.scale.y = 0.62;
+    const rimGeo = new THREE.ExtrudeGeometry(ring(2.47, 2.36), { depth: 0.78, bevelEnabled: false, curveSegments: 40 });
+    rimGeo.translate(0, 0, -0.39);
+    const rim = this.mesh(rimGeo, gold, g);
+    rim.position.y = 3.28;
+    rim.scale.y = 0.62;
+
+    // keystone medallion with the logo
+    const top = 3.28 + 2.36 * 0.62;
+    const disc = this.mesh(new THREE.CylinderGeometry(0.74, 0.74, 0.24, 48), cobalt, g);
+    disc.rotation.x = Math.PI / 2;
+    disc.position.set(0, top - 0.12, 0.36);
+    const halo = this.mesh(new THREE.TorusGeometry(0.75, 0.07, 12, 48), gold, g);
+    halo.position.set(0, top - 0.12, 0.48);
+    mark(1.0, g, 0, top - 0.12, 0.49);
+
     g.rotation.y = 0.12;
     this.scene.add(g);
-    document.fonts?.ready.then(() => sign.redraw(draw));
   }
 
   private screen(tex: THREE.Texture, w: number, h: number) {
@@ -1649,9 +1748,8 @@ export class World {
     this.stars.uniforms.uNight!.value = n;
     this.sun.intensity = THREE.MathUtils.lerp(2.4, 0.45, n);
     this.sun.color.copy(SUN).lerp(MOON, n);
-    this.hemi.intensity = THREE.MathUtils.lerp(0.85, 0.28, n);
+    this.hemi.intensity = THREE.MathUtils.lerp(1.25, 0.4, n);
     this.hemi.color.set(0xdfe9ff).lerp(MOON, n);
-    this.scene.environmentIntensity = THREE.MathUtils.lerp(0.5, 0.1, n);
     (this.scene.fog as THREE.Fog).color.copy(HORIZON).lerp(NIGHT, n);
   }
 

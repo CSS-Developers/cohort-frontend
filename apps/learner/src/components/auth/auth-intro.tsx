@@ -6,7 +6,6 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import Image from "next/image";
 import { MonoLabel, useT, Wordmark } from "@cohort/ui";
 import { WorldCanvas } from "@/components/world/world-canvas";
 
@@ -35,9 +34,8 @@ export function AuthIntro() {
           station={station}
           className="absolute inset-0"
           fallback={
-            <div className="flex h-full items-end justify-center pb-[10vh]">
-              <Image src="/kobi/hello-512.webp" alt="" width={280} height={280} priority />
-            </div>
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={`/world/${key}.webp`} alt="" fetchPriority="high" decoding="async" className="h-full w-full object-cover" />
           }
         />
         {/* the landing tour's navy reading underlay: dark behind the copy, fading out so the world still shows */}
