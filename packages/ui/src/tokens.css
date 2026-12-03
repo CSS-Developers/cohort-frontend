@@ -79,8 +79,8 @@
   --text-primary: 12 18 32;         /* #0C1220 */
   --text-secondary: 91 100 116;        /* #5B6474 */
 
-  --status-success: 15 123 85;      /* #0F7B55, 5.3:1 */
-  --status-warning: 180 83 9;       /* #B45309, 5.0:1 */
+  --status-success: 11 106 73;      /* #0B6A49, 6.6:1, and 4.5:1+ on its own tinted chips */
+  --status-warning: 159 73 8;       /* #9F4908, 6.1:1, and 4.5:1+ on caution tints */
   --status-danger: 201 58 63;       /* #C93A3F, 5.05:1 */
   --status-info: 59 91 219;         /* #3B5BDB */
 

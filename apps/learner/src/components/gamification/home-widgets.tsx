@@ -201,9 +201,9 @@ export function BountiesCard({ limit, wide, className }: { limit?: number; wide?
       >
         {t("home.quests.title")}
       </CardTitle>
-      <ul className={cn("mt-1 grid", wide && "md:grid-cols-2 md:gap-x-8")}>
+      <ul className={cn("mt-1 grid grid-cols-[minmax(0,1fr)]", wide && "md:grid-cols-[repeat(2,minmax(0,1fr))] md:gap-x-8")}>
         {(badges.data ? list : [null, null, null]).map((b, i) => (
-          <li key={b?.id ?? i} className={cn("py-3", wide ? "" : "last:pb-0")}>
+          <li key={b?.id ?? i} className={cn("min-w-0 py-3", wide ? "" : "last:pb-0")}>
             {b ? (
               <>
                 <div className="flex items-baseline justify-between gap-3">

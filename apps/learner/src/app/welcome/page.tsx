@@ -86,7 +86,7 @@ export default function Welcome() {
               title: v5.s5Title,
               body: v5.s5Body,
               extra: (
-                <Link href="/verify/CHT-SEC-2027-04821" className="mt-6 inline-flex min-h-touch items-center gap-1.5 font-semibold text-brand-primary hover:underline">
+                <Link href="/verify/CHT-SEC-2027-04821" className="mt-6 inline-flex min-h-touch items-center gap-1.5 font-semibold text-[#8FA8FF] hover:underline">
                   {t("landing.v2.certTry")} <ArrowRight className="h-4 w-4" aria-hidden />
                 </Link>
               ),
@@ -111,7 +111,7 @@ export default function Welcome() {
                           aria-disabled={!open || undefined}
                           className={cn(
                             "flex min-h-touch items-center gap-2 rounded-pill py-1.5 pl-1.5 pr-3.5 text-small font-semibold transition-colors",
-                            open ? "bg-white text-fg hover:bg-white/90" : "bg-white/[0.08] text-white/70 hover:bg-white/[0.14]",
+                            open ? "bg-white text-[#0B1028] hover:bg-white/90" : "bg-white/[0.08] text-white/70 hover:bg-white/[0.14]",
                           )}
                         >
                           <span aria-hidden className={cn("flex h-7 w-7 items-center justify-center rounded-pill text-white", tile, !open && "opacity-70")}>
@@ -172,20 +172,21 @@ export default function Welcome() {
             <div className="relative z-10 mx-auto mt-8 flex justify-center">
               <PixelKobi pose="hello" className="h-[320px] w-[320px] sm:h-[400px] sm:w-[400px]" />
             </div>
-            <svg aria-hidden viewBox="0 0 1440 120" preserveAspectRatio="none" className="mt-4 block h-[120px] w-full text-brand-primary">
+            <svg aria-hidden viewBox="0 0 1440 120" preserveAspectRatio="none" className="mt-4 block h-[120px] w-full text-[#3B5BDB]">
               <path d="M0 40 C 240 40 300 110 520 110 L 920 110 C 1140 110 1200 40 1440 40 L1440 120 L0 120 Z" fill="currentColor" />
             </svg>
           </Reveal>
         </div>
       </main>
 
-      <footer className="bg-brand-primary text-white">
+      {/* fixed cobalt, not the theme token: the token lightens in dark mode and white text on it fails contrast */}
+      <footer className="bg-[#3B5BDB] text-white">
         <div className={`${col} grid gap-10 pb-14 pt-6 sm:grid-cols-2 md:grid-cols-4`}>
           <div>
             <Link href="/welcome" aria-label={t("shell.appName")} className="inline-flex min-h-touch items-center">
               <Wordmark className="text-white" />
             </Link>
-            <p className="mt-2 text-small text-white/70">{t("site.tagline")}</p>
+            <p className="mt-2 text-small text-white/90">{t("site.tagline")}</p>
           </div>
           {(
             [
@@ -207,7 +208,7 @@ export default function Welcome() {
               <ul className="mt-2 flex flex-col">
                 {links.map(([href, label]) => (
                   <li key={href}>
-                    <Link href={href} className="inline-flex min-h-touch items-center text-small font-semibold text-white/75 hover:text-white">
+                    <Link href={href} className="inline-flex min-h-touch items-center text-small font-semibold text-white/90 hover:text-white">
                       {label}
                     </Link>
                   </li>

@@ -35,9 +35,17 @@ export function WorldCanvas({ className, station, bind, fallback, signs }: Props
     let io: IntersectionObserver | null = null;
     const offs: (() => void)[] = [];
 
+    // Only run the live world on a real GPU. With software WebGL (no GPU acceleration, blocklisted
+    // drivers, headless browsers) each frame takes about half a second and freezes the page, so
+    // those visitors keep the still instead.
     const ok = (() => {
       try {
-        return !!document.createElement("canvas").getContext("webgl2");
+        const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+        if (!gl) return false;
+        const info = gl.getExtension("WEBGL_debug_renderer_info");
+        const name = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+        gl.getExtension("WEBGL_lose_context")?.loseContext();
+        return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
       } catch {
         return false;
       }

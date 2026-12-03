@@ -3,6 +3,7 @@
  * 404 as a scene, not a message: a big "404" whose 0 is a blinking cursor, and a console where the
  * missing path fails to `cd`, with Kobi leaning over the console's top edge.
  */
+import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -13,7 +14,10 @@ import { stagger } from "@/components/motion";
 export default function NotFound() {
   const t = useT();
   const router = useRouter();
-  const path = usePathname() || "/";
+  // this page is prerendered, so the real path is only known in the browser: fill it in after mount
+  const pathname = usePathname();
+  const [path, setPath] = React.useState("");
+  React.useEffect(() => setPath(pathname || "/"), [pathname]);
   const shown = path.length > 36 ? path.slice(0, 35) + "…" : path;
   return (
     <div className="flex min-h-dvh flex-col">

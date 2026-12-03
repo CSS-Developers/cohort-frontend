@@ -128,7 +128,7 @@ export function LessonView({ unit }: { unit: UnitDetail }) {
                       <label
                         key={o.id}
                         className={cn(
-                          "flex min-h-[54px] cursor-pointer items-center gap-3 rounded-tile px-3 py-2 text-body transition-[background-color,color,transform] duration-150 active:scale-[0.99]",
+                          "relative flex min-h-[54px] cursor-pointer items-center gap-3 rounded-tile px-3 py-2 text-body transition-[background-color,color,transform] duration-150 active:scale-[0.99]",
                           "has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-primary",
                           picked && wrong
                             ? "bg-status-danger/10 font-medium text-fg"
@@ -147,7 +147,8 @@ export function LessonView({ unit }: { unit: UnitDetail }) {
                             setAnswers((prev) => ({ ...prev, [q.id]: o.id }));
                             if (result?.kind === "wrong") setResult(null);
                           }}
-                          className="sr-only"
+                          // invisible but covering the whole row, so a tap anywhere lands on the radio itself
+                          className="absolute inset-0 z-10 m-0 h-full w-full cursor-pointer appearance-none rounded-tile opacity-0"
                           disabled={done}
                         />
                         <span

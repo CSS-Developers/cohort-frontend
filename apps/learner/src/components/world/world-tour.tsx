@@ -56,8 +56,9 @@ export function WorldTour({ stops, signs }: { stops: Stop[]; signs?: { label: st
     window.dispatchEvent(new Event("scroll"));
   }, []);
 
+  // navy base under the world: the pinned canvas covers it, and it is what the copy reads against further down
   return (
-    <section ref={section} aria-label={stops[0]?.title} className="relative">
+    <section ref={section} aria-label={stops[0]?.title} className="relative bg-[#0B1028]">
       {/* the world, pinned behind the copy */}
       <div className="sticky top-0 h-dvh overflow-hidden bg-[linear-gradient(180deg,#C9D6FF_0%,#E6ECFF_55%,#F3F6FF_100%)]">
         <WorldCanvas

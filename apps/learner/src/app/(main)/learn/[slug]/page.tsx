@@ -85,7 +85,7 @@ function LevelSection({ level, outline, flagship, trackSlug }: { level: LevelSum
         <span aria-hidden className="absolute left-[9px] top-[14px] z-10 flex h-[22px] w-[22px] items-center justify-center rounded-pill bg-surface-sunken">
           <Lock className="h-3 w-3 text-fg-muted" />
         </span>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card px-4 py-3 opacity-75">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card px-4 py-3">
           {tag}
           <h2 id={`lvl-${level.id}`} className="text-body font-semibold text-fg-muted">
             {level.name}

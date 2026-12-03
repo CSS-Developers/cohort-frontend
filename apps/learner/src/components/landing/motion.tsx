@@ -78,7 +78,8 @@ export function ScrollRig({ className, children, end = 0.45, style }: { classNam
 export function Odometer({ value, className }: { value: number; className?: string }) {
   const digits = String(value).split("");
   return (
-    <span className={cn("inline-flex overflow-hidden leading-none tabular-nums", className)} aria-label={String(value)}>
+    <span className={cn("inline-flex overflow-hidden leading-none tabular-nums", className)}>
+      <span className="sr-only">{value}</span>
       {digits.map((d, i) => (
         <span key={digits.length - i} aria-hidden className="relative inline-block h-[1em] w-[0.62em] overflow-hidden">
           <span className="odo-col absolute left-0 top-0 flex flex-col" style={{ transform: `translateY(-${Number(d)}em)` }}>

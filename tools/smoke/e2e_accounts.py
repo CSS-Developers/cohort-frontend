@@ -45,7 +45,7 @@ async def main():
 
         async def landing():
             await page.goto(BASE + "/welcome")
-            for t in ["Cybersecurity", "Free while you're active", "Certification you can prove", "How it works"]:
+            for t in ["Cybersecurity", "free while you keep showing up", "proof you can show", "How it works"]:
                 await page.get_by_text(t).first.wait_for()
         await step("landing: tracks, free-while-active, certification", page, landing)
 
@@ -73,21 +73,22 @@ async def main():
         await step("sign-up: contact, profile, terms, code", page, signup)
 
         async def onboarding():
-            await page.get_by_role("button", name=re.compile("Let's build")).click()
-            for _ in range(6):
-                radios = page.get_by_role("radio")
-                if await radios.count():
-                    await radios.first.check(force=True)
-                cb = page.get_by_role("checkbox")
-                if await cb.count():
-                    await cb.first.check(force=True)
-                nxt = page.get_by_role("button", name=re.compile("^(Next|See my plan|Start learning|Enroll)"))
-                if await nxt.count():
-                    await nxt.first.click()
-                await page.wait_for_timeout(500)
-                if re.search(r"/$", page.url.split("?")[0]) and "onboarding" not in page.url:
+            # Kobi's intro, the leaderboard name, goal, experience and hours, then the plan and the
+            # free-access rules. Each screen moves on with its primary button.
+            for _ in range(14):
+                if "onboarding" not in page.url:
                     break
-            await page.get_by_role("link", name=re.compile("Continue")).first.wait_for()
+                for group in await page.get_by_role("radiogroup").all():
+                    if not await group.locator("input:checked").count():
+                        await group.locator("input:not([disabled])").first.check(force=True)
+                understand = page.get_by_role("checkbox", name=re.compile("I understand"))
+                if await understand.count():
+                    await understand.check()
+                nxt = page.get_by_role("button", name=re.compile("^(Continue|See my plan|Start learning)$"))
+                await nxt.click()
+                await page.wait_for_timeout(600)
+            await page.wait_for_url(re.compile(r"/$"))
+            await page.get_by_role("link", name="Start", exact=True).first.wait_for()
         await step("onboarding quiz recommends a track and lands on home", page, onboarding)
 
         async def login():
@@ -101,12 +102,14 @@ async def main():
             await page.get_by_role("alert").wait_for()
             await page.get_by_label("Password", exact=True).fill("weaving-strands-42")
             await page.get_by_role("button", name="Log in").click()
-            await page.get_by_role("link", name=re.compile("Continue")).first.wait_for()
+            await page.get_by_role("link", name="Start", exact=True).first.wait_for()
         await step("login: wrong password refused, right password accepted", page, login)
 
         async def bell():
             await page.goto(BASE + "/")
-            trigger = page.get_by_role("button", name=re.compile("notification", re.I)).first
+            # wait for the notifications to load: until then there is nothing to mark as read
+            trigger = page.get_by_role("button", name=re.compile("notifications, \d+ unread", re.I)).first
+            await trigger.wait_for()
             await trigger.press("Enter")
             await page.keyboard.press("Tab")
             mark_read = page.get_by_role("button", name="Mark all as read")
