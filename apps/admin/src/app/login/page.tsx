@@ -77,14 +77,14 @@ export default function StaffLogin() {
   return (
     <div className="mx-auto flex max-w-md flex-col gap-4 px-4 py-12">
       <div className="flex items-center gap-2">
-        <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-input border border-ink bg-brand-secondary text-small font-semibold text-brand-on-secondary">
+        <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-input bg-brand-primary font-display text-small font-bold text-brand-on">
           C
         </span>
         <span className="text-small font-semibold">
           {t("shell.appName")} <span className="font-normal text-fg-muted">Staff</span>
         </span>
       </div>
-      <h1 className="text-[clamp(1.875rem,3.2vw,2.5rem)] font-bold leading-[1.02] tracking-[-0.045em]">{step === "setup" ? t("login.setupTitle") : step === "backup" ? t("login.backupTitle") : t("login.title")}</h1>
+      <h1 className="text-[clamp(1.75rem,2.6vw,2.25rem)] font-bold leading-[1.15]">{step === "setup" ? t("login.setupTitle") : step === "backup" ? t("login.backupTitle") : t("login.title")}</h1>
       <Card className="flex flex-col gap-4 p-5">
         {step === "password" && (
           <form
@@ -122,7 +122,7 @@ export default function StaffLogin() {
               <>
                 <p className="text-small">{t("login.setupBody")}</p>
                 {/* eslint-disable-next-line @next/next/no-img-element -- a data: URL QR code from the API */}
-                <img src={qr.qr} alt={t("login.qrAlt")} width={180} height={180} className="rounded-input border border-ink bg-white p-2" />
+                <img src={qr.qr} alt={t("login.qrAlt")} width={180} height={180} className="rounded-input bg-white p-2" />
                 <details className="text-caption">
                   <summary className="cursor-pointer font-semibold">{t("login.cantScan")}</summary>
                   <code className="break-all">{qr.uri}</code>
@@ -153,7 +153,7 @@ export default function StaffLogin() {
         {step === "backup" && (
           <div className="flex flex-col gap-3">
             <p className="text-small">{t("login.backupBody")}</p>
-            <ul className="grid grid-cols-2 gap-1 rounded-input border border-ink bg-surface-sunken p-3 font-mono text-small">
+            <ul className="grid grid-cols-2 gap-1 rounded-input bg-fg/[0.05] p-3 font-mono text-small">
               {backup.map((c) => (
                 <li key={c}>{c}</li>
               ))}

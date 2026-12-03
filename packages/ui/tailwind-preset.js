@@ -15,7 +15,19 @@ module.exports = {
           tint: token("brand-tint"),
           on: token("brand-on-primary"),
           "on-secondary": token("brand-on-secondary"),
+          lip: token("brand-primary-lip"),
+          "secondary-lip": token("brand-secondary-lip"),
         },
+        /** Game-feel accents (design/REDESIGN.md): streak flame, XP gem, sky tiles, answer sheets. */
+        flame: { DEFAULT: token("accent-flame"), ink: token("accent-flame-ink") },
+        gem: { DEFAULT: token("accent-gem"), lip: token("accent-gem-lip") },
+        sky: token("accent-sky"),
+        /** Accent hues (Build Mode) for data marks: level branches, bounties. */
+        hue: { gold: token("hue-gold"), green: token("hue-green"), coral: token("hue-coral") },
+        /** Console panels (lesson checks, test output, terminal): always dark, both themes. */
+        console: { DEFAULT: token("console-bg"), line: token("console-line"), fg: token("console-fg"), muted: token("console-muted"), pass: token("console-pass"), fail: token("console-fail"), accent: token("console-accent") },
+        sheet: { success: token("success-wash"), danger: token("danger-wash") },
+        lip: { success: token("success-lip"), danger: token("danger-lip") },
         /** Hairline for cards, panels and dividers (border-strong token). */
         ink: token("border-strong"),
         /** Outline that identifies form controls, >= 3:1 (WCAG 1.4.11). */
@@ -31,6 +43,8 @@ module.exports = {
         },
         /** Amber status words ("AT RISK"), AA on light and dark surfaces. */
         amber: token("accent-amber"),
+        /** Caution fills (below-threshold bars); pair with status-warning text. */
+        caution: token("accent-caution"),
         /** Pale teal panels and selected states. */
         wash: token("brand-wash"),
         surface: {
@@ -48,26 +62,44 @@ module.exports = {
         },
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "Inter", "system-ui", "sans-serif"],
+        // Build Mode: Inter for reading, Bricolage Grotesque for headings (learner app), mono for data and output.
+        sans: ["var(--font-sans)", "Inter Variable", "Inter", "system-ui", "sans-serif"],
+        display: ["var(--font-display)", "var(--font-sans)", "Inter Variable", "system-ui", "sans-serif"],
         mono: ["var(--font-mono)", "JetBrains Mono", "ui-monospace", "monospace"],
+        // Loud brand headlines on public pages only (landing, sign-in panel). Falls back to the display face.
+        brand: ["var(--font-brand)", "var(--font-display)", "system-ui", "sans-serif"],
       },
       fontSize: {
-        display: ["32px", { lineHeight: "40px", fontWeight: "600" }],
-        h1: ["24px", { lineHeight: "32px", fontWeight: "600" }],
-        h2: ["20px", { lineHeight: "28px", fontWeight: "600" }],
-        h3: ["16px", { lineHeight: "24px", fontWeight: "600" }],
+        display: ["34px", { lineHeight: "40px", fontWeight: "700" }],
+        h1: ["26px", { lineHeight: "32px", fontWeight: "700" }],
+        h2: ["20px", { lineHeight: "28px", fontWeight: "700" }],
+        h3: ["17px", { lineHeight: "24px", fontWeight: "600" }],
         body: ["16px", { lineHeight: "26px" }],
         small: ["14px", { lineHeight: "20px" }],
         caption: ["12px", { lineHeight: "16px" }],
         code: ["14px", { lineHeight: "22px" }],
       },
-      borderRadius: { input: "6px", card: "10px", pill: "999px" },
-      maxWidth: { content: "1200px", reading: "720px" },
+      borderRadius: { input: "10px", card: "16px", tile: "12px", pill: "999px" },
+      maxWidth: { content: "1280px", reading: "720px", wide: "1440px" },
       minHeight: { touch: "44px" },
       minWidth: { touch: "44px" },
       transitionDuration: { DEFAULT: "150ms" },
       // One subtle level, for menus and dialogs only (§18.3).
-      boxShadow: { overlay: "0 16px 35px rgb(24 54 66 / 0.11)" },
+      boxShadow: {
+        overlay: "0 16px 35px rgb(24 54 66 / 0.11)",
+        // Build Mode is flat: the old Duolingo-style lips are gone. The names stay so nothing breaks;
+        // "lip" and "lip-sm" are a soft lift for cards, the rest draw nothing.
+        lip: "0 1px 2px rgb(12 23 32 / 0.06)",
+        "lip-sm": "0 1px 2px rgb(12 23 32 / 0.06)",
+        card: "0 1px 2px rgb(12 23 32 / 0.04), 0 12px 32px -18px rgb(12 23 32 / 0.18)",
+        "lip-brand": "none",
+        "lip-sun": "none",
+        "lip-gem": "none",
+        "lip-success": "none",
+        "lip-danger": "none",
+        "lip-node": "none",
+        "lip-node-muted": "none",
+      },
     },
   },
 };

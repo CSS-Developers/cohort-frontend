@@ -76,10 +76,10 @@ function Nav({ onNavigate, compact = false }: { onNavigate?: () => void; compact
   const isActive = (href: string, exact?: boolean) =>
     exact ? path === href || (href === "/admin/content" && /^\/admin\/content\/(?!coverage|import)[^/]+$/.test(path)) || (href === "/mentor" && path.startsWith("/mentor/review")) : path.startsWith(href);
   return (
-    <nav aria-label={t("shell.navLabel")} className="flex flex-col gap-6">
+    <nav aria-label={t("shell.navLabel")} className="flex flex-col gap-7">
       {SECTIONS.map((s) => (
         <div key={s.key}>
-          <p className={cn("mb-2 px-3 font-mono text-caption uppercase tracking-[0.08em] text-fg-muted", compact && "sr-only")}>{t(`shell.${s.key}`)}</p>
+          <p className={cn("mb-2 px-3 font-mono text-caption font-semibold uppercase tracking-[0.1em] text-fg-muted", compact && "sr-only")}>{t(`shell.${s.key}`)}</p>
           <ul className="flex flex-col gap-0.5">
             {s.items.map((i) => {
               const active = isActive(i.href, "exact" in i ? i.exact : false);
@@ -91,12 +91,14 @@ function Nav({ onNavigate, compact = false }: { onNavigate?: () => void; compact
                     aria-current={active ? "page" : undefined}
                     title={compact ? t(`shell.nav.${i.key}`) : undefined}
                     className={cn(
-                      "flex min-h-touch items-center gap-3 rounded-input px-3 text-small lg:min-h-[40px]",
+                      "relative flex min-h-touch items-center gap-3 rounded-input px-3 text-[15px] transition-colors lg:min-h-[40px]",
                       compact && "justify-center px-0",
-                      active ? "bg-wash font-semibold text-fg" : "text-fg-muted hover:bg-wash hover:text-fg",
+                      active
+                        ? "bg-wash font-semibold text-brand-primary before:absolute before:-left-3 before:top-2 before:h-6 before:w-[3px] before:rounded-r before:bg-brand-primary"
+                        : "font-medium text-fg-muted hover:bg-surface-sunken hover:text-fg",
                     )}
                   >
-                    <i.icon className="h-[18px] w-[18px] shrink-0 text-brand-primary" aria-hidden />
+                    <i.icon className={cn("h-[18px] w-[18px] shrink-0", active ? "text-brand-primary" : "text-fg-muted")} strokeWidth={active ? 2.25 : 2} aria-hidden />
                     <span className={compact ? "sr-only" : undefined}>{t(`shell.nav.${i.key}`)}</span>
                   </Link>
                 </li>
@@ -182,12 +184,13 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    /* From laptop up the shell is a fixed frame: header and nav stay put and only the page scrolls. */
+    <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-hidden">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-input focus:bg-brand-primary focus:px-3 focus:py-2 focus:text-brand-on">
         {t("common.skipToContent")}
       </a>
-      <header className="sticky top-0 z-30 border-b border-ink bg-surface-base">
-        <div className="flex h-16 items-center gap-2 px-3 md:px-5">
+      <header className="sticky top-0 z-30 shrink-0 bg-surface-raised/95 backdrop-blur">
+        <div className="flex h-14 items-center gap-2 px-3 md:px-5">
           <IconButton label={t("shell.menu")} className="lg:hidden" aria-haspopup="dialog" aria-expanded={open} onClick={(event) => { event.currentTarget.focus(); setOpen(true); }}>
             <Menu className="h-5 w-5" aria-hidden />
           </IconButton>
@@ -221,40 +224,42 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
         </div>
         {!online && <OfflineBanner message={t("common.offline")} />}
         {USE_MOCK && (
-          <div className="border-t border-amber/30 bg-amber/10 px-4 py-1 text-center font-mono text-caption uppercase tracking-[0.06em] text-fg" role="note">
+          <div className="bg-amber/10 px-4 py-1 text-center text-caption font-bold text-fg" role="note">
             {t("common.mockBanner")}
           </div>
         )}
       </header>
-      <div className="flex flex-1">
+      <div className="flex flex-1 lg:min-h-0">
         <aside
           className={cn(
-            "sticky top-16 hidden h-[calc(100dvh-4rem)] shrink-0 flex-col gap-6 overflow-y-auto border-r border-ink bg-surface-raised py-6 transition-[width] duration-200 lg:flex",
-            navHidden ? "w-[60px] px-2" : "w-[232px] px-3",
+            "hidden shrink-0 flex-col overflow-y-auto bg-surface-raised py-5 transition-[width] duration-200 lg:flex",
+            navHidden ? "w-[68px] px-2" : "w-[232px] px-3",
           )}
         >
-          <button
-            type="button"
-            onClick={toggleNav}
-            aria-expanded={!navHidden}
-            title={navHidden ? t("shell.showNav") : t("shell.hideNav")}
-            className="flex min-h-[36px] w-full items-center justify-center gap-2 rounded-input border border-ink px-2 font-mono text-caption uppercase tracking-[0.06em] text-fg-muted hover:border-brand-primary hover:text-brand-primary"
-          >
-            {navHidden ? <ArrowRight className="h-4 w-4 shrink-0" aria-hidden /> : <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />}
-            <span className={navHidden ? "sr-only" : "truncate"}>{navHidden ? t("shell.showNav") : t("shell.hideNav")}</span>
-          </button>
           <Nav compact={navHidden} />
+          <div className="mt-auto pt-6">
+            <button
+              type="button"
+              onClick={toggleNav}
+              aria-expanded={!navHidden}
+              title={navHidden ? t("shell.showNav") : t("shell.hideNav")}
+              className={cn("flex min-h-touch w-full items-center gap-2 rounded-input px-3 text-small text-fg-muted hover:bg-surface-sunken hover:text-fg", navHidden && "justify-center px-0")}
+            >
+              {navHidden ? <ArrowRight className="h-4 w-4 shrink-0" aria-hidden /> : <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden />}
+              <span className={navHidden ? "sr-only" : "truncate"}>{navHidden ? t("shell.showNav") : t("shell.hideNav")}</span>
+            </button>
+          </div>
         </aside>
         <Dialog side="left" open={open} onClose={() => setOpen(false)} title={t("shell.menu")}>
           <Nav onNavigate={() => setOpen(false)} />
         </Dialog>
-        <main id="main" className="min-w-0 flex-1 p-4 lg:p-6">
+        <main id="main" className="min-w-0 flex-1 lg:overflow-y-auto px-4 pb-12 pt-5 md:px-8 md:pt-7 xl:px-10">
           {noStaffRole ? (
             <div className="flex max-w-reading flex-col items-start gap-3">
               <p role="alert" className="text-small text-status-danger">
                 {t("login.noStaffRole")}
               </p>
-              <button type="button" className="min-h-touch text-small font-semibold underline" onClick={() => void signOut()}>
+              <button type="button" className="min-h-touch text-small font-semibold text-brand-primary hover:underline" onClick={() => void signOut()}>
                 {t("login.switchAccount")}
               </button>
             </div>

@@ -86,10 +86,10 @@ export function DataTable<T>({
         </div>
         {toolbar}
       </div>
-      <div className="overflow-x-auto rounded-card border border-ink bg-surface-raised">
+      <div className="overflow-x-auto rounded-card bg-surface-raised shadow-card">
         <table className="w-full text-left text-small">
           <caption className="sr-only">{caption}</caption>
-          <thead className="border-b border-ink bg-surface-sunken font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">
+          <thead className="bg-surface-sunken font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">
             <tr>
               {selectable && (
                 <th className="w-10 px-3 py-2">
@@ -141,7 +141,7 @@ export function DataTable<T>({
           <tbody>
             {loading &&
               Array.from({ length: 5 }).map((_, i) => (
-                <tr key={i} className="border-t border-border">
+                <tr key={i} className="">
                   {selectable && <td className="px-3 py-2" />}
                   {columns.map((c) => (
                     <td key={c.key} className={cn("px-3 py-2", c.hideBelow && hide[c.hideBelow])}>
@@ -160,7 +160,8 @@ export function DataTable<T>({
                       if (event.target instanceof Element && event.target.closest("a, button, input")) return;
                       onRowClick(r);
                     } : undefined}
-                    className={cn("border-t border-border bg-surface-raised", onRowClick && "cursor-pointer hover:bg-brand-secondary/20")}
+                    aria-selected={selectable ? selected?.has(id) ?? false : undefined}
+                    className={cn("bg-surface-raised transition-colors even:bg-surface-sunken/60", onRowClick && "cursor-pointer hover:bg-brand-primary/[0.07]", selected?.has(id) && "!bg-brand-primary/[0.12]")}
                   >
                     {selectable && (
                       <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>

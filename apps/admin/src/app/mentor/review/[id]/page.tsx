@@ -53,7 +53,7 @@ export default function ReviewPage() {
       </Link>
       <div className="flex flex-wrap items-center gap-2">
         <p className="basis-full font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">{t("shell.eyebrow.mentor")}</p>
-        <h1 className="text-[clamp(1.875rem,3.2vw,2.5rem)] font-bold leading-[1.02] tracking-[-0.045em]">{s.unit_title}</h1>
+        <h1 className="text-[clamp(1.75rem,2.6vw,2.25rem)] font-bold leading-[1.15]">{s.unit_title}</h1>
         <Chip>{t("mentor.attempt", { n: s.attempt })}</Chip>
       </div>
       <p className="text-small text-fg-muted">{s.learner_name}</p>
@@ -129,8 +129,8 @@ export default function ReviewPage() {
                     <label
                       key={n}
                       className={cn(
-                        "flex min-h-touch min-w-touch cursor-pointer items-center justify-center rounded-input border text-small font-semibold",
-                        scores[c.id] === n ? "border-ink bg-brand-primary text-brand-on" : "border-ink hover:bg-brand-secondary/30",
+                        "flex min-h-touch min-w-touch cursor-pointer items-center justify-center rounded-input text-small font-semibold transition-colors",
+                        scores[c.id] === n ? "bg-brand-primary text-brand-on" : "bg-fg/[0.06] hover:bg-fg/[0.1]",
                       )}
                     >
                       <input type="radio" className="sr-only" name={c.id} value={n} checked={scores[c.id] === n} onChange={() => setScores((p) => ({ ...p, [c.id]: n }))} />
@@ -147,7 +147,7 @@ export default function ReviewPage() {
                 />
               </fieldset>
             ))}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ink pt-3 text-small">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 text-small">
               <span className="font-medium">{t("mentor.total", { total, max: brief.rubric.length * scale.max })}</span>
               {complete && (
                 <Chip tone={meets ? "success" : "warning"} icon={meets ? <CheckCircle2 className="h-3 w-3" aria-hidden /> : <XCircle className="h-3 w-3" aria-hidden />}>

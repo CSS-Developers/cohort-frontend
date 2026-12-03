@@ -29,7 +29,7 @@ export default function ContentListPage() {
       key: "title",
       header: t("cms.titleField"),
       value: (r) => r.title,
-      render: (r) => <Link href={`/admin/content/${r.id}`} className="font-medium text-brand-primary underline underline-offset-2">{r.title}</Link>,
+      render: (r) => <Link href={`/admin/content/${r.id}`} className="font-semibold text-brand-primary underline-offset-2 hover:underline">{r.title}</Link>,
     },
     { key: "kind", header: t("cms.kind"), value: (r) => r.kind, render: (r) => t(`cms.kinds.${r.kind}`) },
     { key: "status", header: "Status", value: (r) => r.status, render: (r) => <ContentStatusChip status={r.status} /> },
@@ -45,7 +45,7 @@ export default function ContentListPage() {
       <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-end">
         <div className="min-w-0 flex-1">
           <p className="font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">{t("shell.eyebrow.content")}</p>
-          <h1 className="text-[clamp(1.875rem,3.2vw,2.5rem)] font-bold leading-[1.02] tracking-[-0.045em]">{t("cms.title")}</h1>
+          <h1 className="text-[clamp(1.75rem,2.6vw,2.25rem)] font-bold leading-[1.15]">{t("cms.title")}</h1>
           <p className="text-small text-fg-muted">{t("cms.intro")}</p>
         </div>
         <Button icon={<Plus className="h-4 w-4" aria-hidden />} onClick={() => setOpen(true)}>

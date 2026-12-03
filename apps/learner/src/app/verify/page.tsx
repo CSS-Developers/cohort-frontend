@@ -10,9 +10,10 @@ export default function VerifyLookupPage() {
   const router = useRouter();
   const [id, setId] = React.useState("");
   return (
-    <PublicShell>
+    <PublicShell wide>
+      <div className="mx-auto grid w-full max-w-[1040px] gap-8 lg:grid-cols-[minmax(0,1fr)_460px] lg:items-center lg:gap-12 lg:py-16">
       <PageHero eyebrow={t("pages.verify.label")} lead={t("pages.verify.lead")} accent={t("pages.verify.accent")} lede={t("pages.verify.lede")} />
-      <Card className="flex flex-col gap-4 p-5 sm:p-7">
+      <Card className="flex flex-col gap-4 p-5 sm:p-8">
         <p className="text-small">{t("verify.lookupBody")}</p>
         <form
           className="flex flex-col gap-3"
@@ -29,6 +30,7 @@ export default function VerifyLookupPage() {
           </Button>
         </form>
       </Card>
+      </div>
     </PublicShell>
   );
 }

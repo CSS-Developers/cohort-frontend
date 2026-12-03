@@ -188,11 +188,11 @@ export function Workspace({ unit }: { unit: UnitDetail }) {
           <h3 className="mb-2 text-h3">{t("workspace.tests")}</h3>
           <ul className="flex flex-col gap-2">
             {task.sample_tests.map((s) => (
-              <li key={s.id} className="rounded-input border border-ink p-2">
-                <p className="text-small font-medium">{s.name}</p>
-                {s.stdin && <pre className="mt-1 overflow-x-auto rounded-input bg-surface-sunken p-2 font-mono text-caption">{s.stdin.trimEnd()}</pre>}
-                <p className="mt-1 text-caption text-fg-muted">{t("workspace.expected")}</p>
-                <pre className="overflow-x-auto rounded-input bg-surface-sunken p-2 font-mono text-caption">{s.expected || " "}</pre>
+              <li key={s.id} className="rounded-tile bg-surface-sunken p-3">
+                <p className="text-small font-semibold">{s.name}</p>
+                {s.stdin && <pre className="mt-2 overflow-x-auto rounded-input bg-surface-raised p-2 font-mono text-caption">{s.stdin.trimEnd()}</pre>}
+                <p className="mt-2 font-mono text-caption text-fg-muted">{t("workspace.expected")}</p>
+                <pre className="mt-1 overflow-x-auto rounded-input bg-surface-raised p-2 font-mono text-caption">{s.expected || " "}</pre>
               </li>
             ))}
           </ul>
@@ -245,7 +245,7 @@ export function Workspace({ unit }: { unit: UnitDetail }) {
   );
 
   const editorToolbar = (
-    <div className="flex items-center gap-2 border-b border-ink bg-surface-raised px-2 py-1">
+    <div className="flex items-center gap-2 bg-surface-raised px-2 py-1">
       {task.languages.length > 1 ? (
         <Select
           aria-label={t("workspace.language")}
@@ -264,7 +264,7 @@ export function Workspace({ unit }: { unit: UnitDetail }) {
           ))}
         </Select>
       ) : (
-        <span className="px-1 text-small font-medium text-fg">{LANG_LABEL[language]}</span>
+        <span className="rounded-input bg-surface-sunken px-2.5 py-1 font-mono text-caption font-semibold text-fg">{LANG_LABEL[language]}</span>
       )}
       <span className="hidden text-caption text-fg-muted sm:inline">· {browserRun ? t("workspace.browserRun") : t("workspace.serverRun")}</span>
       <span className="ml-auto flex items-center gap-1 text-caption text-fg-muted" aria-live="polite">
@@ -311,13 +311,13 @@ export function Workspace({ unit }: { unit: UnitDetail }) {
         </div>
       </div>
       {!desktop && (
-        <div role="toolbar" aria-label={t("workspace.toolbar")} className="flex gap-1 overflow-x-auto border-t border-ink bg-surface-raised p-1">
+        <div role="toolbar" aria-label={t("workspace.toolbar")} className="flex gap-1 overflow-x-auto bg-surface-raised p-1">
           {SYMBOLS.map((s) => (
             <button
               key={s}
               type="button"
               onClick={() => editorRef.current?.insert(s === "Tab" ? "    " : s)}
-              className="min-h-touch min-w-touch shrink-0 rounded-input border border-ink bg-surface-sunken px-2 font-mono text-small text-fg active:translate-y-px"
+              className="min-h-touch min-w-touch shrink-0 rounded-input bg-surface-sunken px-2 font-mono text-small text-fg active:translate-y-px"
             >
               {s}
             </button>
@@ -332,7 +332,7 @@ export function Workspace({ unit }: { unit: UnitDetail }) {
       {language === "html" ? (
         <div className="grid min-h-0 flex-1 grid-rows-[1fr_auto]">
           <HtmlPreview code={code} />
-          <div className="max-h-48 overflow-auto border-t border-ink">
+          <div className="max-h-48 overflow-auto">
             <Results state={runState} />
           </div>
         </div>
@@ -345,7 +345,7 @@ export function Workspace({ unit }: { unit: UnitDetail }) {
   );
 
   const actionBar = (
-    <div className="flex items-center gap-2 border-t border-ink bg-surface-raised px-3 py-2">
+    <div className="flex items-center gap-2 bg-surface-raised px-3 py-2">
       {runnerDown && (
         <p role="status" className="mr-auto flex items-center gap-1 text-caption text-status-warning">
           <CloudOff className="h-3.5 w-3.5 shrink-0" aria-hidden /> {t("workspace.runnerDown")}
@@ -377,13 +377,13 @@ export function Workspace({ unit }: { unit: UnitDetail }) {
     <div className={cn("flex min-h-0 flex-1 flex-col bg-surface-base text-fg", workspaceDark && "dark")}>
       {desktop ? (
         <div className="grid min-h-0 flex-1 grid-cols-[2fr_3fr]">
-          <section aria-label={t("workspace.task")} className="min-h-0 overflow-y-auto border-r border-ink">
+          <section aria-label={t("workspace.task")} className="min-h-0 overflow-y-auto bg-surface-raised">
             {instructions}
           </section>
-          <section aria-label={t("workspace.code")} className="flex min-h-0 flex-col">
+          <section aria-label={t("workspace.code")} className="flex min-h-0 flex-col shadow-[-1px_0_0_rgb(0_0_0/0.04)]">
             <div className="flex min-h-0 flex-[3] flex-col">{editor}</div>
-            <div className="flex min-h-0 flex-[2] flex-col border-t border-ink">
-              <h2 className="flex items-center gap-2 border-b border-ink px-3 py-1.5 font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">
+            <div className="flex min-h-0 flex-[2] flex-col bg-console">
+              <h2 className="flex items-center gap-2 bg-white/[0.04] px-3 py-1.5 font-mono text-caption text-console-muted">
                 <TerminalSquare className="h-3.5 w-3.5" aria-hidden /> {language === "html" ? t("workspace.preview") : t("workspace.output")}
               </h2>
               {output}
@@ -448,7 +448,7 @@ export function Workspace({ unit }: { unit: UnitDetail }) {
                 <button
                   type="button"
                   onClick={() => loadSubmission(s)}
-                  className="flex min-h-touch w-full items-center gap-2 rounded-input border border-ink px-3 py-2 text-left text-small hover:bg-surface-sunken"
+                  className="flex min-h-touch w-full items-center gap-2 rounded-input px-3 py-2 text-left text-small hover:bg-surface-sunken"
                 >
                   <Chip tone={s.passed ? "success" : s.status === "done" ? "danger" : "neutral"}>
                     {s.passed ? "Passed" : s.status === "done" ? "Failed" : s.status}

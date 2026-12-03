@@ -1,13 +1,13 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-import { ProgressBar, useT, Wordmark } from "@cohort/ui";
+import { X } from "lucide-react";
+import { ProgressBar, useT } from "@cohort/ui";
 import { SkipLink, StatusBanners, ThemeToggle, XpStreak } from "./app-shell";
 
 /**
- * Learning screens: navigation collapses so the work is the hero (§17.3 #1),
- * with a thin progress bar and XP/streak in the top bar (§17.3 #3).
+ * Learning screens: navigation collapses so the work is the hero (§17.3 #1).
+ * Build Mode bar: a close button, the unit title over a slim progress bar, then XP/streak (§17.3 #3).
  */
 export function FocusHeader({
   backHref,
@@ -24,24 +24,26 @@ export function FocusHeader({
 }) {
   const t = useT();
   return (
-    <header className="sticky top-0 z-30 border-b border-ink bg-surface-base">
+    <header className="sticky top-0 z-30 bg-surface-raised">
       <SkipLink />
-      <div className="flex h-14 items-center gap-2 px-2 sm:px-4">
+      <div className="mx-auto flex min-h-14 max-w-wide items-center gap-2 px-2 py-1 sm:gap-3 sm:px-4">
         <Link
           href={backHref}
           aria-label={t("shell.exitFocus")}
-          className="inline-flex min-h-touch min-w-touch items-center justify-center rounded-input border border-transparent text-fg hover:bg-surface-sunken"
+          className="inline-flex min-h-touch min-w-touch items-center justify-center rounded-input text-fg-muted hover:bg-surface-sunken hover:text-fg"
         >
-          <ArrowLeft className="h-5 w-5" aria-hidden />
+          <X className="h-6 w-6" strokeWidth={2.25} aria-hidden />
         </Link>
-        <Wordmark className="hidden sm:inline-flex" />
-        <span aria-hidden className="mx-1 hidden h-5 w-px bg-border sm:block" />
-        <p className="min-w-0 flex-1 truncate text-small font-semibold text-fg sm:text-h3">{title}</p>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <p className="truncate text-small font-semibold text-fg-muted">{title}</p>
+          {progress !== undefined && <ProgressBar value={progress} label={progressLabel ?? ""} className="h-2" />}
+        </div>
         {right}
         <XpStreak compact />
-        <ThemeToggle />
+        <div className="hidden sm:block">
+          <ThemeToggle />
+        </div>
       </div>
-      {progress !== undefined && <ProgressBar value={progress} label={progressLabel ?? ""} framed={false} className="h-1 rounded-none" />}
       <StatusBanners />
     </header>
   );

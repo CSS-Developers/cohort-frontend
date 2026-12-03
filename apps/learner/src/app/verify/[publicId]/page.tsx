@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, ExternalLink, XCircle } from "lucide-react";
-import { Card, Chip, ErrorState, Skeleton, buttonClasses, useT } from "@cohort/ui";
+import { Card, Chip, ErrorState, buttonClasses, useT, SkeletonCard } from "@cohort/ui";
 import { api, errorCode, errorMessage } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { PublicShell } from "@/components/shell/public-shell";
@@ -32,12 +32,12 @@ export default function VerifyPage() {
             </Link>
           </Card>
         ) : (
-          <ErrorState message={errorMessage(q.error)} onRetry={() => q.refetch()} />
+          <ErrorState mascot="concerned" message={errorMessage(q.error)} onRetry={() => q.refetch()} />
         )
       ) : !q.data ? (
-        <Skeleton className="h-72 w-full" />
+        <SkeletonCard lines={5} media />
       ) : (
-        <Card className={`flex flex-col gap-4 border-l-4 p-5 ${q.data.status === "valid" ? "border-l-status-success" : "border-l-status-danger"}`}>
+        <Card className={`flex flex-col gap-4 border-l-4 p-5 ${q.data.status === "valid" ? "" : ""}`}>
           <div className="flex flex-wrap items-center gap-2">
             {q.data.status === "valid" ? (
               <Chip tone="success" icon={<CheckCircle2 className="h-3 w-3" aria-hidden />}>
@@ -51,7 +51,7 @@ export default function VerifyPage() {
             <span className="font-mono text-small">{q.data.public_id}</span>
           </div>
           <div>
-            <p className="font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">{t("verify.awardedTo")}</p>
+            <p className="text-caption font-semibold uppercase tracking-[0.08em] text-fg-muted">{t("verify.awardedTo")}</p>
             <h1 className="text-[clamp(1.875rem,3.2vw,2.5rem)] font-bold leading-[1.02] tracking-[-0.045em]">{q.data.learner_name}</h1>
           </div>
           <dl className="grid gap-x-4 gap-y-2 text-small sm:grid-cols-[auto_1fr]">

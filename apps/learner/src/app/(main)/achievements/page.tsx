@@ -6,7 +6,7 @@
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Snowflake, Zap } from "lucide-react";
-import { Card, ErrorState, Skeleton, StatTile, cn, useT } from "@cohort/ui";
+import { Card, ErrorState, StatTile, cn, useT, SkeletonCard } from "@cohort/ui";
 import { api, errorMessage, qk } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 
@@ -14,8 +14,8 @@ import { formatDate } from "@/lib/format";
 function StreakCalendar() {
   const t = useT();
   const q = useQuery({ queryKey: qk.streak, queryFn: api.myStreak });
-  if (q.isError) return <ErrorState message={errorMessage(q.error)} onRetry={() => q.refetch()} />;
-  if (!q.data) return <Skeleton className="h-40 w-full" />;
+  if (q.isError) return <ErrorState mascot="concerned" message={errorMessage(q.error)} onRetry={() => q.refetch()} />;
+  if (!q.data) return <SkeletonCard lines={2} media />;
   const s = q.data;
   const active = new Set(s.active_days);
   // 12 weeks, Monday-first columns, oldest on the left.
@@ -45,7 +45,7 @@ function StreakCalendar() {
           [t("achievements.weekly"), t("achievements.weeks", { n: s.weekly_current }), t("achievements.weeklyHint")],
           [t("achievements.activeDays"), String(s.active_days.length), t("achievements.last12")],
         ].map(([label, value, hint]) => (
-          <div key={label} className="rounded-input border border-ink bg-surface-base px-3 py-2" title={hint || undefined}>
+          <div key={label} className="rounded-input bg-surface-base px-3 py-2" title={hint || undefined}>
             <dt className="text-caption text-fg-muted">{label}</dt>
             <dd className="text-h3">{value}</dd>
           </div>
@@ -58,8 +58,8 @@ function StreakCalendar() {
               key={d.key}
               title={`${formatDate(d.key)}${active.has(d.key) ? ` · ${t("achievements.activeDay")}` : ""}`}
               className={cn(
-                "h-4 w-4 rounded-[3px] border",
-                d.future ? "border-transparent" : active.has(d.key) ? "border-ink bg-brand-primary" : "border-ink/30 bg-surface-sunken",
+                "h-4 w-4 rounded-[3px]",
+                d.future ? "" : active.has(d.key) ? "bg-brand-primary" : "bg-surface-sunken",
                 d.key === todayKey && "outline outline-2 outline-offset-1 outline-ink",
               )}
             />
@@ -68,10 +68,10 @@ function StreakCalendar() {
       </div>
       <p className="flex items-center gap-3 text-caption text-fg-muted">
         <span className="inline-flex items-center gap-1">
-          <span aria-hidden className="h-3 w-3 rounded-[3px] border border-ink bg-brand-primary" /> {t("achievements.activeDay")}
+          <span aria-hidden className="h-3 w-3 rounded-[3px] bg-brand-primary" /> {t("achievements.activeDay")}
         </span>
         <span className="inline-flex items-center gap-1">
-          <span aria-hidden className="h-3 w-3 rounded-[3px] border border-ink/30 bg-surface-sunken" /> {t("achievements.quietDay")}
+          <span aria-hidden className="h-3 w-3 rounded-[3px] bg-surface-sunken" /> {t("achievements.quietDay")}
         </span>
       </p>
       <p className="text-small">{s.repair_available ? t("achievements.repairAvailable") : t("achievements.repairRule")}</p>
@@ -94,11 +94,11 @@ export default function AchievementsPage() {
         <Card className="flex flex-col gap-2 p-4">
           <h2 className="text-h3">{t("achievements.xpHistory")}</h2>
           {!xp.data ? (
-            <Skeleton className="h-32 w-full" />
+            <SkeletonCard lines={2} />
           ) : xp.data.ledger.length === 0 ? (
             <p className="text-small text-fg-muted">{t("achievements.noXp")}</p>
           ) : (
-            <ul className="flex flex-col divide-y divide-border">
+            <ul className="flex flex-col">
               {xp.data.ledger.slice(0, 4).map((e) => (
                 <li key={e.id} className="flex items-center gap-3 py-2 text-small">
                   <span className="w-14 shrink-0 text-fg-muted">{formatDate(e.at, { day: "numeric", month: "short" })}</span>

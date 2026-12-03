@@ -43,7 +43,7 @@ function Cell({ k, v }: { k: string; v: AdminRow[string] }) {
   // Evidence files, proctoring snapshots and repositories: open in a new tab.
   if (typeof v === "string" && /^https?:\/\//.test(v))
     return (
-      <a href={v} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 break-all font-medium underline">
+      <a href={v} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 break-all font-medium text-brand-primary underline-offset-2 hover:underline">
         {humanise(k)} <ExternalLink className="h-3 w-3 shrink-0" aria-hidden />
       </a>
     );
@@ -163,7 +163,7 @@ function RelatedList({ rel, rowId }: { rel: NonNullable<AdminResource["related"]
       ) : (
         <ul className="flex flex-col gap-2">
           {q.data.map((r) => (
-            <li key={String(r.id)} className="rounded-input border border-ink p-2 text-caption">
+            <li key={String(r.id)} className="rounded-input bg-fg/[0.04] p-2 text-caption">
               <dl className="grid grid-cols-[auto_1fr] gap-x-2">
                 {Object.entries(r)
                   .filter(([k]) => k !== "id")
@@ -198,7 +198,7 @@ function AuditTrail({ target }: { target: string }) {
       ) : (
         <ol className="flex flex-col gap-2">
           {rows.map((r) => (
-            <li key={String(r.id)} className="rounded-input border border-ink p-2 text-small">
+            <li key={String(r.id)} className="rounded-input bg-fg/[0.04] p-2 text-small">
               <p className="font-medium">{String(r.action)}</p>
               <p className="text-caption text-fg-muted">
                 {String(r.actor)} · {String(r.at)}
@@ -258,7 +258,7 @@ export function AdminAreaPage({ area }: { area: AdminArea }) {
             type="button"
             aria-label={t("admin.viewDetails", { record: String(r.name ?? r.title ?? r.learner ?? r[k] ?? r.id) })}
             aria-haspopup={inlineDetails ? undefined : "dialog"}
-            className="block min-h-touch text-left font-medium text-brand-primary underline underline-offset-2"
+            className="block min-h-touch text-left font-semibold text-brand-primary underline-offset-2 hover:underline"
             onClick={(event) => {
               detailOpener.current = event.currentTarget;
               event.currentTarget.focus();
@@ -309,7 +309,7 @@ export function AdminAreaPage({ area }: { area: AdminArea }) {
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1">
           <p className="font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">{t("shell.eyebrow.admin")}</p>
-          <h1 className="text-[clamp(1.875rem,3.2vw,2.5rem)] font-bold leading-[1.02] tracking-[-0.045em]">{t(`shell.nav.${area}`)}</h1>
+          <h1 className="text-[clamp(1.75rem,2.6vw,2.25rem)] font-bold leading-[1.15]">{t(`shell.nav.${area}`)}</h1>
           <p className="text-small text-fg-muted">{t(`admin.areaIntro.${area}`)}</p>
         </div>
         {q.data?.create && (
@@ -384,7 +384,7 @@ export function AdminAreaPage({ area }: { area: AdminArea }) {
           </div>
 
           {inlineDetails ? (details && (
-            <aside aria-labelledby="record-details" className="flex w-[340px] shrink-0 flex-col gap-4 rounded-card border border-ink bg-surface-base p-4">
+            <aside aria-labelledby="record-details" className="flex w-[340px] shrink-0 flex-col gap-4 rounded-card bg-surface-raised p-4 shadow-card">
               <div className="flex items-center justify-between">
                 <h2 id="record-details" ref={detailHeading} tabIndex={-1} className="text-h2">{t("admin.details")}</h2>
                 <IconButton label={t("common.close")} onClick={closeDetails}>

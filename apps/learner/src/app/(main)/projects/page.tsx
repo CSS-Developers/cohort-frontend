@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { buttonClasses, Card, EmptyState, ErrorState, Kobi, MonoLabel, PageHero, RailCard, Skeleton, useT } from "@cohort/ui";
+import { buttonClasses, Card, EmptyState, ErrorState, Kobi, MonoLabel, PageHero, RailCard, useT, SkeletonRows } from "@cohort/ui";
 import { api, errorMessage, qk } from "@/lib/api";
 import { PageRail } from "@/components/shell/app-shell";
 import { ProjectStatusChip } from "@/components/projects/project-view";
@@ -25,12 +25,12 @@ export default function ProjectsPage() {
       />
       <MonoLabel as="h2">{t("project.myProjects")}</MonoLabel>
       {q.isError ? (
-        <ErrorState message={errorMessage(q.error)} onRetry={() => q.refetch()} />
+        <ErrorState mascot="concerned" message={errorMessage(q.error)} onRetry={() => q.refetch()} />
       ) : !q.data ? (
-        <Skeleton className="h-20 w-full" />
+        <SkeletonRows rows={3} />
       ) : q.data.length === 0 ? (
         <EmptyState
-          illustration={<Kobi pose="hello" size={64} decorative />}
+          mascot="thinking"
           title={t("project.noProjects")}
           action={
             <Link href="/learn/cybersecurity" className={buttonClasses("primary")}>
@@ -43,7 +43,7 @@ export default function ProjectsPage() {
           {q.data.map((p) => (
             <li key={p.id}>
               <Link href={`/units/${p.unit_id}`} aria-label={`${t("project.openProject")}: ${p.unit_title}`}>
-                <Card className="flex items-center gap-3 hover:border-brand-primary">
+                <Card className="flex items-center gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-body font-medium">{p.unit_title}</p>
                     <p className="truncate text-caption text-fg-muted">

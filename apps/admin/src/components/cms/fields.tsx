@@ -45,7 +45,7 @@ export function move<T>(arr: T[], from: number, to: number): T[] {
 export function Section({ title, children, className, action }: { title: string; children: React.ReactNode; className?: string; action?: React.ReactNode }) {
   const id = React.useId();
   return (
-    <section aria-labelledby={id} className={cn("flex flex-col gap-3 rounded-card border border-ink bg-surface-raised p-4", className)}>
+    <section aria-labelledby={id} className={cn("flex flex-col gap-3 rounded-card bg-surface-raised p-4 shadow-card", className)}>
       <div className="flex items-center justify-between gap-2">
         <h2 id={id} className="text-h3">
           {title}

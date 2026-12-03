@@ -3,7 +3,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { ApiRequestError, setAccessToken, type AuthResult } from "@cohort/api-client";
-import { Skeleton } from "@cohort/ui";
+import { Skeleton, SkeletonPage } from "@cohort/ui";
 import { api, qk } from "./api";
 
 export function useMe() {
@@ -29,9 +29,14 @@ export function RequireSession({ children, allowNotOnboarded = false }: { childr
   // Errors other than 401 (offline, server) still render the app, so cached lessons stay readable.
   if (me.isError && !unauthenticated) return <>{children}</>;
   return (
-    <div className="flex min-h-dvh flex-col gap-3 p-6" aria-busy>
-      <Skeleton className="h-10 w-48" />
-      <Skeleton className="h-32 w-full max-w-content" />
+    <div className="flex min-h-dvh flex-col" aria-busy>
+      <div className="flex h-14 items-center gap-3 bg-surface-raised px-5"><Skeleton className="h-6 w-24" /><Skeleton className="ml-auto h-8 w-28" /><Skeleton className="h-9 w-9 rounded-pill" /></div>
+      <div className="flex flex-1">
+        <div className="hidden w-[216px] shrink-0 flex-col gap-2 bg-surface-raised px-3 py-5 md:flex">
+          {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-10 rounded-input" />)}
+        </div>
+        <div className="flex-1 px-4 pt-7 md:px-8"><SkeletonPage cards={3} /></div>
+      </div>
     </div>
   );
 }

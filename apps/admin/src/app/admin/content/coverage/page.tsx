@@ -51,7 +51,7 @@ export default function CoveragePage() {
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1">
           <p className="font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">{t("shell.eyebrow.content")}</p>
-          <h1 className="text-[clamp(1.875rem,3.2vw,2.5rem)] font-bold leading-[1.02] tracking-[-0.045em]">{t("cms.coverageTitle")}</h1>
+          <h1 className="text-[clamp(1.75rem,2.6vw,2.25rem)] font-bold leading-[1.15]">{t("cms.coverageTitle")}</h1>
           <p className="text-small text-fg-muted">{t("cms.coverageIntro")}</p>
         </div>
         <Select aria-label={t("cms.examCode")} value={exam} onChange={(e) => setExam(e.target.value)} className="!w-40">

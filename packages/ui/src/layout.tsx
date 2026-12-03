@@ -6,13 +6,30 @@
 import * as React from "react";
 import { cn } from "./styles";
 
-/** "COHORT //" wordmark. */
+/**
+ * The official Cohort logo (a "C" with a swoosh, wearing a graduation cap), from the brand file
+ * at /brand/cohort-mark.png. The file's own shape is used as a mask, so the mark takes the text
+ * colour: white on dark, cobalt on light. Size it with a height class; the width follows.
+ */
+export function LogoMark({ className, title }: { className?: string; title?: string }) {
+  return (
+    <span
+      role={title ? "img" : undefined}
+      aria-label={title}
+      aria-hidden={title ? undefined : true}
+      className={cn("inline-block aspect-[603/640] shrink-0 bg-current", className)}
+      style={{ WebkitMask: "url(/brand/cohort-mark.png) center / contain no-repeat", mask: "url(/brand/cohort-mark.png) center / contain no-repeat" }}
+    />
+  );
+}
+
+/** "cohort" wordmark: the mark in brand blue, then the name in the display face. */
 export function Wordmark({ className, suffix }: { className?: string; suffix?: string }) {
   return (
-    <span className={cn("inline-flex items-baseline text-[20px] font-extrabold leading-none tracking-[-0.06em] text-fg", className)}>
-      COHORT
-      <span aria-hidden className="ml-1 font-mono text-[13px] font-normal tracking-normal text-brand-primary">//</span>
-      {suffix && <span className="ml-2 font-mono text-caption font-normal uppercase tracking-[0.08em] text-fg-muted">{suffix}</span>}
+    <span className={cn("inline-flex items-center font-display text-[23px] font-bold leading-none tracking-[-0.035em] text-fg", className)}>
+      <LogoMark className="mr-[0.28em] h-[1.35em] -translate-y-[0.08em] text-brand-primary" />
+      cohort
+      {suffix && <span className="ml-1 rounded-pill bg-surface-sunken px-2 py-0.5 text-caption font-bold uppercase tracking-[0.06em] text-fg-muted">{suffix}</span>}
     </span>
   );
 }
@@ -32,7 +49,7 @@ export function MonoLabel({
   /** Colour goes through this prop, not className, so it never fights the default. */
   tone?: keyof typeof monoTone;
 }) {
-  return <Tag className={cn("font-mono text-caption uppercase tracking-[0.08em]", monoTone[tone], className)}>{children}</Tag>;
+  return <Tag className={cn("font-mono text-caption font-semibold uppercase tracking-[0.06em]", monoTone[tone], className)}>{children}</Tag>;
 }
 
 /**
@@ -65,10 +82,10 @@ export function PageHero({
         {eyebrow && <MonoLabel>{eyebrow}</MonoLabel>}
         <h1
           className={cn(
-            "mt-3 font-bold text-fg [text-wrap:balance]",
+            "mt-2 font-display font-bold text-fg [text-wrap:balance]",
             size === "lg"
-              ? "text-[clamp(2.25rem,4.4vw,3.5rem)] leading-[0.98] tracking-[-0.055em]"
-              : "text-[clamp(1.875rem,3.2vw,2.5rem)] leading-[1.02] tracking-[-0.045em]",
+              ? "text-[clamp(1.875rem,4vw,3rem)] leading-[1.05] tracking-[-0.025em]"
+              : "text-[clamp(1.625rem,3vw,2.25rem)] leading-[1.1] tracking-[-0.02em]",
           )}
         >
           {lead}
@@ -79,7 +96,7 @@ export function PageHero({
             </>
           )}
         </h1>
-        {lede && <p className="mt-4 max-w-[36rem] text-body text-fg-muted">{lede}</p>}
+        {lede && <p className="mt-3 max-w-[36rem] text-body text-fg-muted">{lede}</p>}
         {actions && <div className="mt-5 flex flex-wrap items-center gap-3">{actions}</div>}
       </div>
       {aside && <div className="flex shrink-0 items-end gap-4">{aside}</div>}
@@ -106,14 +123,14 @@ export function HeroStat({
   return (
     <div
       className={cn(
-        "flex min-w-[190px] flex-col gap-1 rounded-card border p-5",
-        tone === "wash" && "border-brand-primary/25 bg-wash",
-        tone === "amber" && "border-amber/30 bg-amber/10",
-        tone === "plain" && "border-ink bg-surface-raised",
+        "flex min-w-[190px] flex-col gap-1 rounded-card p-5",
+        tone === "wash" && "bg-wash",
+        tone === "amber" && "bg-brand-secondary/15",
+        tone === "plain" && "bg-surface-sunken",
       )}
     >
       <MonoLabel as="span">{label}</MonoLabel>
-      <span className="mt-2 text-[44px] font-bold leading-none tracking-[-0.06em] text-fg">
+      <span className="mt-2 font-display text-[44px] font-bold leading-none tracking-[-0.03em] text-fg">
         {value}
         {unit && <span className="ml-0.5 text-h3 font-semibold tracking-normal text-fg-muted">{unit}</span>}
       </span>
@@ -125,7 +142,7 @@ export function HeroStat({
 
 /** White panel with a hairline (A's dashboard-panel). Flat, per §18.3. */
 export function Panel({ className, ...rest }: React.HTMLAttributes<HTMLElement>) {
-  return <section className={cn("rounded-card border border-ink bg-surface-raised p-5 sm:p-6", className)} {...rest} />;
+  return <section className={cn("rounded-card bg-surface-raised p-5 sm:p-6 shadow-card", className)} {...rest} />;
 }
 
 /** Panel top row: mono label on the left, an action (usually a link) on the right. */
@@ -158,11 +175,11 @@ export function RailCard({
   action?: React.ReactNode;
 }) {
   return (
-    <section className="flex flex-col rounded-card border border-ink bg-surface-raised p-4">
+    <section className="flex flex-col rounded-card bg-surface-raised p-4 shadow-card">
       <MonoLabel as="h2">{label}</MonoLabel>
-      {status && <p className="mt-3 font-mono text-small uppercase text-amber">{status}</p>}
+      {status && <p className="mt-3 text-small font-semibold uppercase text-amber">{status}</p>}
       {number !== undefined && (
-        <p className="mt-3 text-[40px] font-bold leading-none tracking-[-0.07em] text-fg">
+        <p className="mt-3 font-display text-[40px] font-bold leading-none tracking-[-0.03em] text-fg">
           {number}
           {numberSuffix && <span className="ml-0.5 text-h3 font-semibold tracking-normal text-fg-muted">{numberSuffix}</span>}
         </p>
@@ -176,7 +193,7 @@ export function RailCard({
 /** "PREVIEW MODE" notice for screens whose actions are simulated (plan: no mock shown as real). */
 export function PreviewNotice({ label, children, className }: { label: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <div role="note" className={cn("flex flex-col gap-2 rounded-card border border-amber/40 bg-amber/10 p-4 sm:flex-row sm:items-start sm:gap-4", className)}>
+    <div role="note" className={cn("flex flex-col gap-2 rounded-tile bg-amber/10 p-4 sm:flex-row sm:items-start sm:gap-4", className)}>
       <MonoLabel as="span" tone="amber" className="shrink-0 pt-0.5">
         {label}
       </MonoLabel>
@@ -185,7 +202,10 @@ export function PreviewNotice({ label, children, className }: { label: React.Rea
   );
 }
 
-/** Dark band (A's "continue learning" card). Pair with buttonClasses("inverse"). */
+/**
+ * Hero band ("continue learning"): deep teal with a faint graph-paper grid on the right.
+ * Pair with buttonClasses("inverse").
+ */
 export function InverseBand({ className, ...rest }: React.HTMLAttributes<HTMLElement>) {
-  return <section className={cn("rounded-card bg-inverse p-5 text-inverse-fg sm:p-7", className)} {...rest} />;
+  return <section className={cn("band-grid relative overflow-hidden rounded-card bg-inverse p-5 text-inverse-fg sm:p-7", className)} {...rest} />;
 }

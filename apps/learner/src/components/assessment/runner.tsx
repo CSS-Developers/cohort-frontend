@@ -177,14 +177,17 @@ export function AttemptRunner({
   }
   const unanswered = total - answered.size;
 
-  if (state.isError) return <ErrorState message={errorMessage(state.error)} onRetry={() => state.refetch()} />;
+  if (state.isError) return <ErrorState mascot="concerned" message={errorMessage(state.error)} onRetry={() => state.refetch()} />;
 
   const question = (i: number) => {
     const q = items[indices.indexOf(i)];
     return (
-      <Card key={i} className="flex flex-col gap-4 p-4 sm:p-5">
+      <Card key={i} className="rise-in flex flex-col gap-5 p-4 sm:p-6">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="font-mono text-small uppercase tracking-[0.08em] text-fg-muted">{t("exam.questionN", { n: i, total })}</h2>
+          <h2 className="font-mono text-small font-semibold text-fg-muted">
+            <span className="text-brand-primary">Q{String(i).padStart(2, "0")}</span> / {String(total).padStart(2, "0")}
+            <span className="sr-only"> {t("exam.questionN", { n: i, total })}</span>
+          </h2>
           <span className="ml-auto flex items-center gap-3">
             <SaveBadge state={save[i]} onRetry={() => doSave(i)} />
             {exam.allow_flag && (
@@ -195,7 +198,7 @@ export function AttemptRunner({
           </span>
         </div>
         {q?.isError ? (
-          <ErrorState message={errorMessage(q.error)} onRetry={() => q.refetch()} />
+          <ErrorState mascot="concerned" message={errorMessage(q.error)} onRetry={() => q.refetch()} />
         ) : !q?.data ? (
           <div className="flex flex-col gap-2" aria-busy>
             <Skeleton className="h-5 w-3/4" />
@@ -218,7 +221,12 @@ export function AttemptRunner({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-small text-fg-muted">{t("exam.progress", { a: answered.size, total })}</p>
+        <div className="flex min-w-[200px] flex-1 items-center gap-3">
+          <div className="h-1.5 max-w-[240px] flex-1 overflow-hidden rounded-[3px] bg-surface-sunken" aria-hidden>
+            <div className="h-full rounded-[3px] bg-brand-primary transition-[width] duration-500" style={{ width: `${Math.round((answered.size / Math.max(1, total)) * 100)}%` }} />
+          </div>
+          <p className="font-mono text-small text-fg-muted">{t("exam.progress", { a: answered.size, total })}</p>
+        </div>
         <div className="flex items-center gap-3">
           {headerExtra}
           {state.data?.deadline_at && <ExamTimer deadline={state.data.deadline_at} serverNow={state.data.server_now} onExpire={() => setTimeout(() => void finishFromServer(), 2500)} />}
@@ -247,7 +255,7 @@ export function AttemptRunner({
               )}
             </div>
           </section>
-          <aside className="flex flex-col gap-3 rounded-card border border-ink bg-surface-raised p-3 lg:self-start">
+          <aside className="flex flex-col gap-4 rounded-card bg-surface-raised p-4 shadow-card lg:sticky lg:top-20 lg:self-start">
             <QuestionNavigator total={total} current={n} answered={[...answered]} flagged={[...flagged]} onGo={setN} />
             {n < total && <div className="hidden lg:block">{submitButton}</div>}
           </aside>
@@ -255,7 +263,7 @@ export function AttemptRunner({
       )}
 
       {error && (
-        <p role="alert" className="rounded-card border border-ink bg-status-danger/10 p-3 text-small">
+        <p role="alert" className="rounded-tile bg-status-danger/10 p-3 text-small text-status-danger">
           {error}
         </p>
       )}

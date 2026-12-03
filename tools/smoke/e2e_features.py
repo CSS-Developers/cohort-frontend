@@ -226,7 +226,7 @@ async def main():
         async def narrow_layout():
             await pp.set_viewport_size({"width": 320, "height": 568})
             for path, target in [
-                ("/welcome", pp.get_by_role("link", name="Sign up", exact=True)),
+                ("/welcome", pp.get_by_role("link", name="Sign up", exact=True).first),
                 ("/achievements/badges", pp.get_by_role("link", name="Certificates", exact=True)),
             ]:
                 await pp.goto(BASE + path)
@@ -234,14 +234,14 @@ async def main():
                 assert await pp.evaluate("document.documentElement.scrollWidth <= 320"), path
 
             await pp.goto(BASE + "/")
-            resume = pp.get_by_role("link", name="Continue", exact=True)
+            resume = pp.get_by_role("link", name="Start", exact=True)
             await expect(resume).to_be_in_viewport(ratio=1)
             nav = pp.get_by_role("navigation").filter(has=pp.get_by_role("link", name="Home", exact=True))
             resume_box = await resume.bounding_box()
             nav_box = await nav.bounding_box()
-            assert resume_box["y"] + resume_box["height"] <= nav_box["y"], "bottom navigation covers Continue"
+            assert resume_box["y"] + resume_box["height"] <= nav_box["y"], "bottom navigation covers Start"
 
-        await step("phone 320px: public header, Achievements and Continue fit", pp, narrow_layout)
+        await step("phone 320px: public header, Achievements and Start fit", pp, narrow_layout)
 
         async def payment_focus():
             await pp.goto(BASE + "/billing")

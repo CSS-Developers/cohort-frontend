@@ -4,6 +4,7 @@ import * as React from "react";
 import { AlertTriangle, Check, Clock, Flag } from "lucide-react";
 import type { DomainScore } from "@cohort/api-client";
 import { cn, useT } from "@cohort/ui";
+import { stagger } from "@/components/motion";
 
 /** Answered, flagged and unanswered: shown with icons as well as colour (§18.1). */
 export function QuestionNavigator({ total, current, answered, flagged, onGo }: { total: number; current: number; answered: number[]; flagged: number[]; onGo: (n: number) => void }) {
@@ -23,8 +24,8 @@ export function QuestionNavigator({ total, current, answered, flagged, onGo }: {
                 aria-current={n === current ? "step" : undefined}
                 aria-label={t("exam.goTo", { n, state })}
                 className={cn(
-                  "relative flex h-11 w-full items-center justify-center rounded-input border text-small font-semibold",
-                  n === current ? "border-ink bg-brand-primary text-brand-on" : a ? "border-ink bg-surface-sunken" : "border-dashed border-ink/60 bg-surface-raised",
+                  "relative flex h-11 w-full items-center justify-center rounded-input font-mono text-small font-semibold transition-colors",
+                  n === current ? "bg-brand-primary text-brand-on" : a ? "bg-brand-primary/15 text-brand-primary hover:bg-brand-primary/25" : "bg-surface-sunken text-fg-muted hover:bg-fg/[0.08]",
                 )}
               >
                 {n}
@@ -89,7 +90,7 @@ export function ExamTimer({ deadline, serverNow, onExpire }: { deadline: string;
   return (
     <div className="flex flex-col items-end gap-1">
       <span
-        className={cn("inline-flex items-center gap-1 rounded-input border border-ink px-2 py-0.5 font-mono text-body font-semibold", low ? "bg-status-warning/20" : "bg-surface-raised")}
+        className={cn("inline-flex items-center gap-1.5 rounded-input px-3 py-1.5 font-mono text-body font-semibold tabular-nums", low ? "bg-caution/20 text-status-warning" : "bg-surface-sunken text-fg")}
         role="timer"
         aria-label={t("exam.timeLeft", { time: label })}
       >
@@ -109,24 +110,27 @@ export function DomainScoreBars({ scores, threshold }: { scores: Array<DomainSco
   const t = useT();
   return (
     <ul className="flex flex-col gap-3">
-      {scores.map((d) => {
+      {scores.map((d, i) => {
         const below = threshold !== undefined && d.score < threshold;
         return (
           <li key={d.code} className="flex flex-col gap-1">
             <div className="flex items-baseline justify-between gap-2 text-small">
-              <span className="font-semibold">
-                {d.code}.0 {d.name}
+              <span className="font-medium">
+                <span className="mr-1.5 font-mono text-fg-muted">{d.code}.0</span>
+                {d.name}
               </span>
-              <span className="inline-flex items-center gap-1 whitespace-nowrap font-semibold">
+              <span className="inline-flex items-center gap-1 whitespace-nowrap font-mono font-semibold">
                 {/* Status colour always comes with an icon and words (§18.1). */}
                 {below && <AlertTriangle className="h-3.5 w-3.5 text-status-warning" aria-hidden />}
                 {d.score}%{below && <span className="sr-only"> {t("readiness.belowThreshold", { n: threshold! })}</span>}
                 {d.seen !== undefined && <span className="ml-1 font-normal text-fg-muted">{t("readiness.seen", { n: d.seen })}</span>}
               </span>
             </div>
-            <div className="relative h-4 overflow-hidden rounded-pill border border-ink bg-surface-sunken">
-              <div className={cn("h-full", below ? "bg-status-warning" : "bg-brand-primary")} style={{ width: `${Math.max(0, Math.min(100, d.score))}%` }} />
-              {threshold !== undefined && <span aria-hidden className="absolute inset-y-0 w-0.5 bg-ink" style={{ left: `${threshold}%` }} />}
+            <div className="relative h-2.5 rounded-[3px] bg-surface-sunken">
+              <div className="h-full" style={{ width: `${Math.max(0, Math.min(100, d.score))}%` }}>
+                <div className={cn("grow-x h-full rounded-[3px]", below ? "bg-caution" : "bg-brand-primary")} style={stagger(i)} />
+              </div>
+              {threshold !== undefined && <span aria-hidden className="absolute -inset-y-1 w-[2px] rounded-full bg-fg/40" style={{ left: `${threshold}%` }} />}
             </div>
           </li>
         );

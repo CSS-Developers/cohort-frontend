@@ -10,7 +10,7 @@ import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, CheckCircle2, Circle, Clock, Expand, FileCheck2, ListChecks, Play, ShieldAlert, Target } from "lucide-react";
 import type { AttemptResult, ExamInfo } from "@cohort/api-client";
-import { Button, Card, Chip, ErrorState, Field, Input, Kobi, Skeleton, cn, useT } from "@cohort/ui";
+import { Button, Card, Chip, ErrorState, Field, Input, Kobi, MonoLabel, cn, useT, SkeletonPage } from "@cohort/ui";
 import { api, errorMessage, qk } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { AttemptRunner } from "./runner";
@@ -41,10 +41,11 @@ function Facts({ exam }: { exam: ExamInfo }) {
     },
   ];
   return (
-    <ul className="grid gap-2 sm:grid-cols-2">
-      {facts.map((f) => (
-        <li key={f.text} className="flex items-center gap-2 rounded-input border border-ink bg-surface-base px-3 py-2 text-small font-semibold">
-          <f.icon className="h-4 w-4 shrink-0 text-brand-primary" aria-hidden /> {f.text}
+    <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {facts.map((f, i) => (
+        <li key={f.text} className="rise-in flex flex-col gap-2 rounded-tile bg-surface-sunken p-3 text-small font-medium" style={{ "--i": i } as React.CSSProperties}>
+          <f.icon className="h-5 w-5 text-brand-primary" aria-hidden />
+          {f.text}
         </li>
       ))}
     </ul>
@@ -70,32 +71,35 @@ export function QuizFlow({ blueprintId, next }: { blueprintId: string; next?: { 
     [qc],
   );
 
-  if (exam.isError) return <ErrorState message={errorMessage(exam.error)} onRetry={() => exam.refetch()} />;
-  if (!exam.data) return <Skeleton className="h-64 w-full" />;
+  if (exam.isError) return <ErrorState mascot="concerned" message={errorMessage(exam.error)} onRetry={() => exam.refetch()} />;
+  if (!exam.data) return <SkeletonPage cards={2} className="mx-auto max-w-[1600px] p-4 xl:px-12" />;
   const e = exam.data;
 
   return (
-    <div className="mx-auto flex w-full max-w-reading flex-col gap-4 px-4 py-6">
+    <div className={cn("mx-auto flex w-full flex-col gap-4 px-4 py-6 sm:px-8", result ? "max-w-[1100px]" : "max-w-[1600px] xl:px-12")}>
       {result ? (
         <ResultView result={result} onRetake={() => setResult(null)} next={result.passed ? next : undefined} />
       ) : attemptId ? (
         <AttemptRunner exam={e} attemptId={attemptId} layout={desktop ? "all" : "one"} onDone={onDone} />
       ) : (
-        <Card className="flex flex-col gap-4 p-5">
-          <div className="flex items-center gap-3">
-            <Kobi pose="hint" size={64} decorative />
+        // Wide screens: what the quiz is on the left, a sticky start card with Kobi on the right.
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start">
+          <Card className="flex flex-col gap-5 p-5 sm:p-7">
             <div>
-              <p className="font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">{t("unitType.quiz")}</p>
-              <h1 className="text-[clamp(1.875rem,3.2vw,2.5rem)] font-bold leading-[1.02] tracking-[-0.045em]">{e.title}</h1>
+              <MonoLabel tone="brand">{t("unitType.quiz")}</MonoLabel>
+              <h1 className="mt-1 text-[clamp(1.75rem,3.2vw,2.75rem)] font-bold leading-[1.1]">{e.title}</h1>
             </div>
-          </div>
-          <Facts exam={e} />
-          <p className="text-small">{t("exam.quizIntro")}</p>
-          {start.isError && <p role="alert" className="text-small text-status-danger">{errorMessage(start.error)}</p>}
-          <Button size="lg" className="self-start" icon={<Play className="h-5 w-5" aria-hidden />} loading={start.isPending} onClick={() => start.mutate()}>
-            {e.in_progress_attempt_id ? t("exam.resume") : t("exam.startQuiz")}
-          </Button>
-        </Card>
+            <Facts exam={e} />
+            <p className="text-body text-fg-muted">{t("exam.quizIntro")}</p>
+          </Card>
+          <Card className="flex flex-col items-center gap-4 p-5 text-center sm:p-7 lg:sticky lg:top-24">
+            <Kobi pose="hint" size={120} decorative />
+            {start.isError && <p role="alert" className="text-small text-status-danger">{errorMessage(start.error)}</p>}
+            <Button size="lg" className="w-full" icon={<Play className="h-5 w-5" aria-hidden />} loading={start.isPending} onClick={() => start.mutate()}>
+              {e.in_progress_attempt_id ? t("exam.resume") : t("exam.startQuiz")}
+            </Button>
+          </Card>
+        </div>
       )}
     </div>
   );
@@ -108,7 +112,7 @@ type Check = "id" | "camera" | "fullscreen" | "rules";
 function CheckRow({ done, title, children }: { done: boolean; title: string; children?: React.ReactNode }) {
   const t = useT();
   return (
-    <li className={cn("flex flex-col gap-2 rounded-card border border-ink p-3", done ? "bg-status-success/10" : "bg-surface-base")}>
+    <li className={cn("flex flex-col gap-2 rounded-tile p-3", done ? "bg-status-success/10" : "bg-surface-sunken")}>
       <p className="flex items-center gap-2 text-small font-semibold">
         {done ? <CheckCircle2 className="h-4 w-4 text-status-success" aria-hidden /> : <Circle className="h-4 w-4 text-fg-muted" aria-hidden />}
         {title}
@@ -199,7 +203,7 @@ function ProctorChecks({ exam, done, setDone }: { exam: ExamInfo; done: Record<C
         </Button>
       </CheckRow>
       {done.camera && (
-        <li className="self-start overflow-hidden rounded-card border border-ink">
+        <li className="self-start overflow-hidden rounded-card bg-surface-sunken">
           <video ref={videoRef} muted playsInline className="h-[120px] w-[160px] bg-surface-sunken object-cover" aria-label={t("exam.lobby.preview")} />
         </li>
       )}
@@ -219,9 +223,9 @@ function ExamRoom({ exam, attemptId, onDone }: { exam: ExamInfo; attemptId: stri
   const { flags, fullscreen, enterFullscreen } = useProctoring(attemptId, exam.proctored);
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-surface-base" role="region" aria-label={exam.title}>
-      <div className="sticky top-0 z-10 border-b border-ink bg-surface-raised">
-        <div className="mx-auto flex max-w-content items-center gap-3 px-4 py-2">
-          <p className="min-w-0 flex-1 truncate text-small font-semibold">{exam.title}</p>
+      <div className="sticky top-0 z-10 bg-surface-raised/95 shadow-card backdrop-blur">
+        <div className="mx-auto flex max-w-content items-center gap-3 px-4 py-3">
+          <p className="min-w-0 flex-1 truncate font-display text-body font-semibold">{exam.title}</p>
           {exam.proctored && (
             <Chip tone={flags > 3 ? "warning" : "neutral"} icon={<ShieldAlert className="h-3 w-3" aria-hidden />}>
               {t("exam.proctored")}
@@ -279,15 +283,15 @@ export function ExamFlow({ blueprintId, next }: { blueprintId: string; next?: { 
   );
   React.useEffect(() => () => stopProctorStream(), []);
 
-  if (exam.isError) return <ErrorState message={errorMessage(exam.error)} onRetry={() => exam.refetch()} />;
-  if (!exam.data) return <Skeleton className="m-4 h-64" />;
+  if (exam.isError) return <ErrorState mascot="concerned" message={errorMessage(exam.error)} onRetry={() => exam.refetch()} />;
+  if (!exam.data) return <SkeletonPage cards={2} className="p-4" />;
   const e = exam.data;
   const cert = e.proctored;
 
   if (attemptId) return <ExamRoom exam={e} attemptId={attemptId} onDone={onDone} />;
   if (result)
     return (
-      <div className="mx-auto w-full max-w-reading px-4 py-6">
+      <div className="mx-auto w-full max-w-[1100px] px-4 py-6 sm:px-8">
         <ResultView result={result} onRetake={!cert ? () => setResult(null) : undefined} next={next} />
       </div>
     );
@@ -296,16 +300,17 @@ export function ExamFlow({ blueprintId, next }: { blueprintId: string; next?: { 
   const ready = agree && !blocked && (!cert || (checks.id && checks.camera && checks.fullscreen && hasProctorStream()));
 
   return (
-    <div className="mx-auto flex w-full max-w-reading flex-col gap-4 px-4 py-6">
-      <Card className="flex flex-col gap-4 p-5">
-        <div className="flex items-center gap-3">
-          {/* Kobi helps with mock exams, never with certification exams (§20.2, §20.3). */}
-          {!cert && <Kobi pose="focused" size={64} decorative />}
+    // Checkout layout: the details on the left, a sticky card with the agreement and Start on the right.
+    <div className="mx-auto grid w-full max-w-[1600px] gap-6 px-4 py-6 sm:px-8 lg:grid-cols-[minmax(0,1fr)_420px] xl:px-12 lg:items-start">
+      <div className="flex min-w-0 flex-col gap-4">
+      <Card className="flex flex-col gap-4 p-5 sm:p-7">
+        <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">{cert ? t("exam.certLabel") : e.kind === "quiz" ? t("unitType.quiz") : t("unitType.mock_exam")}</p>
-            <h1 className="text-[clamp(1.875rem,3.2vw,2.5rem)] font-bold leading-[1.02] tracking-[-0.045em]">{e.title}</h1>
-            <p className="text-small text-fg-muted">{t("exam.alignedTo", { code: e.exam_code })}</p>
+            <MonoLabel tone="brand">{cert ? t("exam.certLabel") : e.kind === "quiz" ? t("unitType.quiz") : t("unitType.mock_exam")}</MonoLabel>
+            <h1 className="mt-1 text-[clamp(1.75rem,3.2vw,2.5rem)] font-bold leading-[1.1]">{e.title}</h1>
+            <p className="mt-1 font-mono text-small text-fg-muted">{t("exam.alignedTo", { code: e.exam_code })}</p>
           </div>
+          {/* Kobi helps with mock exams (on the start card), never with certification exams (§20.2, §20.3). */}
         </div>
         <Facts exam={e} />
         {cert && e.windows.length > 0 && (
@@ -319,14 +324,17 @@ export function ExamFlow({ blueprintId, next }: { blueprintId: string; next?: { 
 
       <Card className="flex flex-col gap-3 p-5">
         <h2 className="text-h2">{t("exam.rulesTitle")}</h2>
-        <ul className="flex list-disc flex-col gap-1 pl-5 text-small">
+        <ol className="flex flex-col gap-2 text-small">
           {/* Untimed quizzes skip the timer rule, so the lobby never says "You have 0 minutes". */}
           {(cert ? ["save", "timer", "resume", "proctorId", "proctorCam", "proctorScreen", "proctorFlags", "noHelp"] : ["save", "timer", "resume", "review"])
             .filter((k) => k !== "timer" || !!e.time_limit_minutes)
-            .map((k) => (
-            <li key={k}>{t(`exam.rules.${k}`, { n: e.time_limit_minutes ?? 0 })}</li>
+            .map((k, i) => (
+            <li key={k} className="flex gap-3">
+              <span aria-hidden className="w-6 shrink-0 font-mono text-caption leading-5 text-brand-primary">{String(i + 1).padStart(2, "0")}</span>
+              <span>{t(`exam.rules.${k}`, { n: e.time_limit_minutes ?? 0 })}</span>
+            </li>
           ))}
-        </ul>
+        </ol>
       </Card>
 
       {cert && (
@@ -336,13 +344,16 @@ export function ExamFlow({ blueprintId, next }: { blueprintId: string; next?: { 
         </Card>
       )}
 
-      <Card className="flex flex-col gap-3 p-5">
+      </div>
+
+      <Card className="flex flex-col gap-4 p-5 sm:p-6 lg:sticky lg:top-24">
+        {!cert && <Kobi pose="focused" size={96} decorative className="self-center" />}
         <label className="flex min-h-touch items-start gap-3 text-small font-semibold">
-          <input type="checkbox" className="mt-1 h-4 w-4" checked={agree} onChange={(ev) => setAgree(ev.target.checked)} />
+          <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[rgb(var(--brand-primary))]" checked={agree} onChange={(ev) => setAgree(ev.target.checked)} />
           {cert ? t("exam.agreeCert") : t("exam.agree")}
         </label>
         {start.isError && <p role="alert" className="text-small text-status-danger">{errorMessage(start.error)}</p>}
-        <Button size="lg" className="self-start" icon={<Play className="h-5 w-5" aria-hidden />} disabled={!ready} loading={start.isPending} onClick={() => start.mutate()}>
+        <Button size="lg" className="w-full" icon={<Play className="h-5 w-5" aria-hidden />} disabled={!ready} loading={start.isPending} onClick={() => start.mutate()}>
           {e.in_progress_attempt_id ? t("exam.resume") : t("exam.start")}
         </Button>
         {cert && !ready && !blocked && <p className="text-caption text-fg-muted">{t("exam.lobby.notReady")}</p>}

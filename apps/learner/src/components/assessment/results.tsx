@@ -8,7 +8,8 @@
 import Link from "next/link";
 import { CheckCircle2, Eye, RotateCcw, XCircle, Zap } from "lucide-react";
 import type { AttemptResult } from "@cohort/api-client";
-import { Button, Card, Chip, Kobi, buttonClasses, useT } from "@cohort/ui";
+import { Button, Card, Chip, Kobi, MonoLabel, buttonClasses, useT } from "@cohort/ui";
+import { CountUp, stagger } from "@/components/motion";
 import { DomainScoreBars } from "./parts";
 import { describeResponse } from "./renderers";
 
@@ -27,10 +28,9 @@ export function ResultView({
 
   return (
     <div className="flex flex-col gap-4">
-      <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-        {!cert && <Kobi pose={result.passed ? "well-done" : "concerned"} size={96} decorative className="self-center" />}
+      <Card className="rise-in flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:p-7">
         <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <p className="font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">{result.title}</p>
+          <MonoLabel>{result.title}</MonoLabel>
           {review ? (
             <>
               <h1 className="flex items-center gap-2 text-h1">
@@ -40,7 +40,9 @@ export function ResultView({
             </>
           ) : (
             <>
-              <h1 className="text-display">{result.score}%</h1>
+              <h1 className="pop-scale font-display text-[64px] font-bold leading-none tracking-[-0.03em]">
+                <CountUp value={result.score} suffix="%" className={result.passed ? "text-status-success" : "text-fg"} />
+              </h1>
               <div className="flex flex-wrap items-center gap-2">
                 <Chip tone={result.passed ? "success" : "danger"} icon={result.passed ? <CheckCircle2 className="h-3 w-3" aria-hidden /> : <XCircle className="h-3 w-3" aria-hidden />}>
                   {result.passed ? t("exam.passed") : t("exam.notPassed")}
@@ -52,10 +54,11 @@ export function ResultView({
                   </Chip>
                 )}
               </div>
-              <p className="text-small">{result.passed ? t(`exam.passLine.${result.kind}`) : t(`exam.failLine.${result.kind}`)}</p>
+              <p className="text-body text-fg-muted">{result.passed ? t(`exam.passLine.${result.kind}`) : t(`exam.failLine.${result.kind}`)}</p>
             </>
           )}
         </div>
+        {!cert && <Kobi pose={result.passed ? "well-done" : "concerned"} size={96} decorative className="self-center" />}
       </Card>
 
       {!review && result.domain_scores.length > 0 && (
@@ -73,11 +76,12 @@ export function ResultView({
           </h2>
           {result.unscored_count > 0 && <p className="text-small text-fg-muted">{t("exam.trialNote")}</p>}
           <ol className="flex flex-col gap-3">
-            {result.review.map((r) => (
-              <li key={r.n}>
-                <Card className="flex flex-col gap-2 p-4">
+            {result.review.map((r, i) => (
+              <li key={r.n} className="rise-in" style={stagger(i)}>
+                <Card className="flex flex-col gap-3 p-4 sm:p-5">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-small font-semibold text-fg-muted">{t("exam.questionShort", { n: r.n })}</span>
+                    <span className="font-mono text-small font-semibold text-fg-muted">Q{String(r.n).padStart(2, "0")}</span>
+                    <span className="sr-only">{t("exam.questionShort", { n: r.n })}</span>
                     <Chip tone={r.correct ? "success" : "danger"} icon={r.correct ? <CheckCircle2 className="h-3 w-3" aria-hidden /> : <XCircle className="h-3 w-3" aria-hidden />}>
                       {r.correct ? t("exam.correct") : t("exam.incorrect")}
                     </Chip>
@@ -91,7 +95,10 @@ export function ResultView({
                       <span className="font-semibold">{t("exam.correctAnswer")}</span> {r.correct_answer}
                     </p>
                   )}
-                  <p className="rounded-input border-l-4 border-l-status-info bg-status-info/10 p-2 text-small">{r.explanation}</p>
+                  <div className="rounded-tile bg-brand-primary/5 p-3 text-small">
+                    <MonoLabel tone="brand" className="mb-1">{t("exam.why")}</MonoLabel>
+                    <p>{r.explanation}</p>
+                  </div>
                 </Card>
               </li>
             ))}

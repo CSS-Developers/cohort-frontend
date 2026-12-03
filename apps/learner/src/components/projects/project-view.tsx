@@ -102,7 +102,7 @@ export function ProjectView({ unit }: { unit: UnitDetail }) {
     <div className="mx-auto grid w-full max-w-content gap-6 px-4 py-6 lg:grid-cols-[3fr_2fr]">
       <div className="flex flex-col gap-6">
         <div>
-          <p className="font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">{unit.module_title}</p>
+          <p className="text-caption font-semibold uppercase tracking-[0.08em] text-fg-muted">{unit.module_title}</p>
           <h1 className="text-[clamp(1.875rem,3.2vw,2.5rem)] font-bold leading-[1.02] tracking-[-0.045em]">{unit.title}</h1>
         </div>
         <section aria-labelledby="brief-h">
@@ -119,7 +119,7 @@ export function ProjectView({ unit }: { unit: UnitDetail }) {
           </h2>
           <ul className="flex flex-col gap-2">
             {brief.rubric.map((c) => (
-              <li key={c.id} className="rounded-input border border-ink p-3">
+              <li key={c.id} className="rounded-input p-3 bg-surface-sunken">
                 <p className="text-small font-medium">{c.name}</p>
                 <p className="text-small text-fg-muted">{c.description}</p>
               </li>

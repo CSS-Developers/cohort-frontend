@@ -138,7 +138,7 @@ export function LessonEditor({ body, onChange }: { body: LessonDraft; onChange: 
       >
         <ol className="flex flex-col gap-3">
           {body.blocks.map((b, i) => (
-            <li key={i} className="rounded-input border border-ink bg-surface-base p-3">
+            <li key={i} className="rounded-input bg-fg/[0.04] p-3">
               <div className="mb-2 flex items-center justify-between">
                 <span className="font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">
                   {i + 1}. {t(`cms.blockTypes.${b.type}`)}
@@ -178,7 +178,7 @@ export function LessonEditor({ body, onChange }: { body: LessonDraft; onChange: 
         }
       >
         {body.check_questions.map((q, qi) => (
-          <div key={q.id} className="flex flex-col gap-2 rounded-input border border-ink bg-surface-base p-3">
+          <div key={q.id} className="flex flex-col gap-2 rounded-input bg-fg/[0.04] p-3">
             <div className="flex items-start gap-2">
               <div className="flex-1">
                 <Field id={`${q.id}-p`} label={`${t("cms.prompt")} ${qi + 1}`}>

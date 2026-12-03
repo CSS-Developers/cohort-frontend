@@ -44,9 +44,9 @@ function defineTokenTheme(monaco: MonacoApi, el: HTMLElement | null): string {
       "editor.lineHighlightBorder": hex("surface-raised"),
       "editorCursor.foreground": hex("brand-primary"),
       "editor.selectionBackground": hex("brand-primary") + "4D",
-      "editorIndentGuide.background1": hex("border-default"),
+      "editorIndentGuide.background1": hex(""),
       "editorWidget.background": hex("surface-raised"),
-      "editorWidget.border": hex("border-strong"),
+      "editorWidget.border": hex(""),
     },
   });
   return name;
@@ -189,7 +189,7 @@ export const CodeEditor = React.forwardRef<
     <div ref={hostRef} className="relative h-full w-full" role="group" aria-label={`${label}. ${t("workspace.editorEscape")}`}>
       {/* §21.1: the keyboard exit must be shown on screen, not only announced. */}
       {focused && (
-        <span aria-hidden className="pointer-events-none absolute bottom-2 right-3 z-10 rounded-input border border-ink bg-surface-raised px-2 py-0.5 text-caption font-semibold text-fg">
+        <span aria-hidden className="pointer-events-none absolute bottom-2 right-3 z-10 rounded-input bg-surface-raised px-2 py-0.5 text-caption font-semibold text-fg shadow-card">
           {t("workspace.editorEscape")}
         </span>
       )}

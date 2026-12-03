@@ -114,7 +114,7 @@ export default function SignupPage() {
     <div className="flex flex-col gap-5">
       <Card className="p-5 sm:p-7">
         {/* Step strip (branch A's layout): the current step in teal, the rest muted. */}
-        <ol aria-label={t("auth.step", { n, total: STEPS.length })} className="mb-5 flex flex-wrap gap-x-4 gap-y-1 border-b border-border pb-3 font-mono text-caption uppercase tracking-[0.06em]">
+        <ol aria-label={t("auth.step", { n, total: STEPS.length })} className="mb-5 flex flex-wrap gap-x-4 gap-y-1 pb-3 text-caption font-semibold uppercase tracking-[0.06em]">
           {STEPS.map((s, i) => (
             <li key={s} aria-current={s === step ? "step" : undefined} className={s === step ? "text-brand-primary" : i < n - 1 ? "text-fg" : "text-fg-muted"}>
               0{i + 1} {t(`auth.stepNames.${s}`)}
@@ -190,7 +190,7 @@ export default function SignupPage() {
             <PasswordField id="password" label={t("auth.password")} hint={t("auth.passwordHint")} autoComplete="new-password" placeholder={t("placeholders.newPassword")} value={password} onChange={setPassword} error={fe("password")} />
 
             {minor && (
-              <fieldset className="flex flex-col gap-3 rounded-card border border-ink bg-brand-secondary/15 p-4" aria-describedby="guardian-why">
+              <fieldset className="flex flex-col gap-3 rounded-card bg-brand-secondary/15 p-4" aria-describedby="guardian-why">
                 <legend className="px-1 text-h3">{t("auth.guardianTitle")}</legend>
                 <p id="guardian-why" className="text-small">
                   {t("auth.guardianWhy")}

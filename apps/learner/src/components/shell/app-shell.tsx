@@ -33,6 +33,7 @@ import { useOnline } from "@/lib/online";
 import { useSignOut } from "@/lib/session";
 import { usePrefs } from "@/lib/prefs";
 import { useCurrentTrack } from "@/lib/use-track";
+import { StreakButton, XpButton } from "./header-pop";
 import { NotificationBell } from "./notification-bell";
 
 const NAV_HIDDEN_KEY = "cohort-nav-hidden";
@@ -55,24 +56,11 @@ type NavItem = (typeof DESK)[number] | (typeof ACCOUNT)[number];
 /* ---------- Pieces shared with the focus shell ---------- */
 
 export function XpStreak({ compact }: { compact?: boolean }) {
-  const t = useT();
-  const me = useQuery({ queryKey: qk.me, queryFn: api.me });
-  if (!me.data) return <span className="h-5 w-24" aria-hidden />;
+  // Streak first: it's the habit that matters most (design/REDESIGN.md). Each opens a small card.
   return (
-    <div className="flex items-center gap-2 text-small font-semibold">
-      {/* XP is a highlight, so it uses brand-secondary (§18.1). */}
-      <span
-        className="inline-flex items-center gap-1 whitespace-nowrap rounded-pill bg-brand-secondary px-2.5 py-0.5 text-brand-on-secondary"
-        title={t("shell.xp", { n: me.data.xp_total })}
-      >
-        <Zap className="h-4 w-4" aria-hidden />
-        <span className={compact ? "sr-only xs:not-sr-only" : undefined}>{t("shell.xp", { n: me.data.xp_total })}</span>
-      </span>
-      <span className="inline-flex items-center gap-1 text-fg" title={t("shell.streak", { n: me.data.streak_days })}>
-        <Flame className="h-4 w-4 text-status-warning" aria-hidden />
-        <span className="sr-only">{t("shell.streak", { n: me.data.streak_days })}</span>
-        <span aria-hidden>{me.data.streak_days}</span>
-      </span>
+    <div className="flex items-center gap-0.5 font-mono text-small font-semibold">
+      <StreakButton />
+      <XpButton compact={compact} />
     </div>
   );
 }
@@ -99,7 +87,7 @@ export function StatusBanners() {
     <>
       {!online && <OfflineBanner message={t("common.offline")} />}
       {USE_MOCK && (
-        <div className="border-t border-amber/30 bg-amber/10 px-4 py-1 text-center font-mono text-caption uppercase tracking-[0.06em] text-fg" role="note">
+        <div className="bg-amber/10 px-4 py-1 text-center text-caption font-bold text-fg" role="note">
           {t("common.mockBanner")}
         </div>
       )}
@@ -112,7 +100,7 @@ export function SkipLink() {
   return (
     <a
       href="#main"
-      className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-input focus:bg-fg focus:px-3 focus:py-2 focus:text-surface-raised"
+      className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:inline-flex focus:min-h-touch focus:items-center focus:rounded-input focus:bg-fg focus:px-4 focus:py-2 focus:font-bold focus:text-surface-raised"
     >
       {t("common.skipToContent")}
     </a>
@@ -159,15 +147,15 @@ function ProfileMenu() {
         aria-haspopup="true"
         aria-label={t("shell.profileMenu", { name, initials: initials(name) })}
         onClick={() => setOpen((o) => !o)}
-        className="flex min-h-touch items-center gap-2 rounded-pill border border-ink bg-surface-raised p-1 text-small font-semibold text-fg hover:border-control sm:pr-2"
+        className="flex min-h-touch min-w-touch items-center justify-center gap-2 rounded-input p-1 text-small font-bold text-fg hover:bg-surface-sunken sm:pr-2"
       >
-        <span aria-hidden className="flex h-8 w-8 items-center justify-center rounded-pill bg-brand-primary font-mono text-caption text-brand-on">{initials(name)}</span>{" "}
+        <span aria-hidden className="flex h-9 w-9 items-center justify-center rounded-input bg-brand-primary font-mono text-small font-semibold text-brand-on">{initials(name)}</span>{" "}
         <span className="hidden max-w-[10rem] truncate lg:inline">{name}</span>
         <ChevronDown className="hidden h-4 w-4 text-fg-muted sm:block" aria-hidden />
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-40 mt-2 w-64 rounded-card border border-ink bg-surface-raised p-2 shadow-overlay">
-          <div className="border-b border-border px-3 pb-2 pt-1">
+        <div className="absolute right-0 top-full z-40 mt-2 w-64 rounded-card bg-surface-raised p-2 shadow-overlay shadow-card">
+          <div className="px-3 pb-2 pt-1">
             <p className="truncate text-small font-semibold text-fg">{name}</p>
             <p className="truncate text-caption text-fg-muted">{me.data.email ?? me.data.phone}</p>
           </div>
@@ -225,7 +213,7 @@ function ColumnToggle({ hidden, onClick, showLabel, hideLabel, side }: { hidden:
       onClick={onClick}
       aria-expanded={!hidden}
       title={hidden ? showLabel : hideLabel}
-      className="flex min-h-[36px] w-full items-center justify-center gap-2 rounded-input border border-ink px-2 font-mono text-caption uppercase tracking-[0.06em] text-fg-muted hover:border-brand-primary hover:text-brand-primary"
+      className={cn("flex min-h-touch w-full items-center gap-2 rounded-input px-3 text-small text-fg-muted hover:bg-surface-sunken hover:text-fg", hidden && "justify-center px-0")}
     >
       <Icon className="h-4 w-4 shrink-0" aria-hidden />
       <span className={hidden ? "sr-only" : "truncate"}>{hidden ? showLabel : hideLabel}</span>
@@ -253,6 +241,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => setRailCount((c) => c - 1);
   }, []);
   const rail = React.useMemo(() => ({ el: railEl, register }), [railEl, register]);
+  // The page scrolls inside <main> from tablet up, so start each new page at the top.
+  const mainRef = React.useRef<HTMLElement>(null);
+  React.useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0 });
+  }, [pathname]);
 
   const navLink = (n: NavItem) => {
     const on = active(hrefOf(n), "exact" in n ? n.exact : false);
@@ -263,12 +256,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         aria-current={on ? "page" : undefined}
         title={navHidden ? t(`shell.nav.${n.key}`) : undefined}
         className={cn(
-          "flex min-h-touch items-center gap-3 rounded-input px-3 text-small",
+          "relative flex min-h-[44px] items-center gap-3 rounded-input px-3 text-[15px] transition-colors",
           navHidden && "justify-center px-0",
-          on ? "bg-wash font-semibold text-fg" : "text-fg-muted hover:bg-wash hover:text-fg",
+          on
+            ? "bg-wash font-semibold text-brand-primary before:absolute before:-left-3 before:top-2.5 before:h-6 before:w-[3px] before:rounded-r before:bg-brand-primary"
+            : "font-medium text-fg-muted hover:bg-surface-sunken hover:text-fg",
         )}
       >
-        <n.icon className="h-[18px] w-[18px] shrink-0 text-brand-primary" aria-hidden />
+        <n.icon className={cn("h-5 w-5 shrink-0", on ? "text-brand-primary" : "text-fg-muted")} strokeWidth={on ? 2.25 : 2} aria-hidden />
         <span className={navHidden ? "sr-only" : undefined}>{t(`shell.nav.${n.key}`)}</span>
       </Link>
     );
@@ -276,10 +271,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <RailContext.Provider value={rail}>
-      <div className="flex min-h-dvh flex-col">
+      {/* From tablet up the shell is a fixed frame: header, nav and rail stay put and only the page scrolls. */}
+      <div className="flex min-h-dvh flex-col md:h-dvh md:overflow-hidden">
         <SkipLink />
-        <header className="sticky top-0 z-30 border-b border-ink bg-surface-base">
-          <div className="flex h-16 items-center gap-3 px-4 md:px-5">
+        <header className="sticky top-0 z-30 shrink-0 bg-surface-raised/95 backdrop-blur">
+          <div className="flex h-14 items-center gap-3 px-4 md:px-5">
             <Link href="/" aria-label={t("shell.appName")} className="flex min-h-touch items-center">
               <Wordmark />
             </Link>
@@ -295,34 +291,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <StatusBanners />
         </header>
 
-        <div className="flex flex-1">
+        <div className="flex flex-1 md:min-h-0">
           <aside
             className={cn(
-              "sticky top-16 hidden h-[calc(100dvh-4rem)] shrink-0 flex-col overflow-y-auto border-r border-ink bg-surface-raised py-6 transition-[width] duration-200 md:flex",
-              navHidden ? "w-[60px] px-2" : "w-[208px] px-3",
+              "hidden shrink-0 flex-col overflow-y-auto bg-surface-raised py-5 transition-[width] duration-200 md:flex",
+              navHidden ? "w-[68px] px-2" : "w-[216px] px-3",
             )}
           >
-            <ColumnToggle hidden={navHidden} onClick={toggleNav} showLabel={t("shell.showNav")} hideLabel={t("shell.hideNav")} side="left" />
-            <nav aria-label={t("shell.mainNav")} className="mt-6 flex flex-col gap-1">
+            <nav aria-label={t("shell.mainNav")} className="flex flex-col gap-0.5">
               {!navHidden && <MonoLabel as="span" className="mb-2 px-3">{t("shell.sections.desk")}</MonoLabel>}
               {DESK.map(navLink)}
             </nav>
-            <nav aria-label={t("shell.accountNav")} className="mt-8 flex flex-col gap-1">
+            <nav aria-label={t("shell.accountNav")} className="mt-7 flex flex-col gap-0.5">
               {!navHidden && <MonoLabel as="span" className="mb-2 px-3">{t("shell.sections.account")}</MonoLabel>}
               {ACCOUNT.map(navLink)}
               <button
                 type="button"
                 onClick={() => void signOut()}
                 title={navHidden ? t("settings.signOut") : undefined}
-                className={cn("flex min-h-touch items-center gap-3 rounded-input px-3 text-left text-small text-fg-muted hover:bg-wash hover:text-fg", navHidden && "justify-center px-0")}
+                className={cn("flex min-h-[44px] items-center gap-3 rounded-input px-3 text-left text-[15px] font-medium text-fg-muted hover:bg-surface-sunken hover:text-fg", navHidden && "justify-center px-0")}
               >
-                <LogOut className="h-[18px] w-[18px] shrink-0 text-brand-primary" aria-hidden />
+                <LogOut className="h-5 w-5 shrink-0 text-fg-muted" strokeWidth={2} aria-hidden />
                 <span className={navHidden ? "sr-only" : undefined}>{t("settings.signOut")}</span>
               </button>
             </nav>
+            {/* Collapse control at the bottom, out of the way of the links. */}
+            <div className="mt-auto pt-6">
+              <ColumnToggle hidden={navHidden} onClick={toggleNav} showLabel={t("shell.showNav")} hideLabel={t("shell.hideNav")} side="left" />
+            </div>
           </aside>
 
-          <main id="main" className="min-w-0 flex-1 px-4 pb-24 pt-6 md:px-8 md:pb-10 md:pt-8">
+          <main ref={mainRef} id="main" className="min-w-0 flex-1 px-4 pb-28 pt-5 md:overflow-y-auto md:px-8 md:pb-12 md:pt-7 xl:px-10">
             {children}
           </main>
 
@@ -330,18 +329,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <aside
               aria-label={t("shell.railLabel")}
               className={cn(
-                "sticky top-16 hidden h-[calc(100dvh-4rem)] shrink-0 flex-col overflow-y-auto border-l border-ink py-6 transition-[width] duration-200 min-[1200px]:flex",
-                railHidden ? "w-[60px] px-2" : "w-[248px] px-4",
+                "hidden shrink-0 flex-col overflow-y-auto py-6 transition-[width] duration-200 min-[1200px]:flex",
+                railHidden ? "w-[68px] px-2" : "w-[320px] px-4",
               )}
             >
-              <ColumnToggle hidden={railHidden} onClick={toggleRail} showLabel={t("shell.showRail")} hideLabel={t("shell.hideRail")} side="right" />
-              <div ref={setRailEl} className={cn("mt-6 flex flex-col gap-3", railHidden && "hidden")} />
+              <div ref={setRailEl} className={cn("flex flex-col gap-3", railHidden && "hidden")} />
+              <div className="mt-auto pt-6">
+                <ColumnToggle hidden={railHidden} onClick={toggleRail} showLabel={t("shell.showRail")} hideLabel={t("shell.hideRail")} side="right" />
+              </div>
             </aside>
           )}
         </div>
 
         {/* Phone bottom navigation (kept from this codebase: thumbs reach it, §17.2 phone-first). */}
-        <nav aria-label={t("shell.mainNav")} className="fixed inset-x-0 bottom-0 z-30 flex border-t border-ink bg-surface-raised md:hidden">
+        <nav aria-label={t("shell.mainNav")} className="fixed inset-x-0 bottom-0 z-30 flex bg-surface-raised/95 px-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
           {DESK.map((n) => {
             const on = active(hrefOf(n), "exact" in n ? n.exact : false);
             return (
@@ -349,11 +350,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 key={n.href}
                 href={hrefOf(n)}
                 aria-current={on ? "page" : undefined}
-                className={cn("flex min-h-[56px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-caption", on ? "font-semibold text-fg" : "text-fg-muted")}
+                className={cn(
+                  "relative flex min-h-[58px] min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[12px] transition-colors active:scale-95",
+                  on ? "font-semibold text-brand-primary" : "font-medium text-fg-muted",
+                )}
               >
-                <span className={cn("flex h-7 w-11 items-center justify-center rounded-input", on && "bg-wash")}>
-                  <n.icon className="h-5 w-5 text-brand-primary" aria-hidden />
-                </span>
+                {/* Active marker: a short bar on the top edge, not a filled pill. */}
+                {on && <span aria-hidden className="absolute inset-x-[30%] top-0 h-[3px] rounded-b bg-brand-primary" />}
+                <n.icon className={cn("h-[22px] w-[22px]", on ? "text-brand-primary" : "text-fg-muted")} strokeWidth={on ? 2.25 : 1.9} aria-hidden />
                 {/* Short label where the full one doesn't fit five across a 360px phone. */}
                 <span className="max-w-full truncate px-0.5">{t(n.key === "achievements" ? "shell.navShort.achievements" : `shell.nav.${n.key}`)}</span>
               </Link>

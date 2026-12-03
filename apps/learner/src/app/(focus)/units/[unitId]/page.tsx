@@ -1,21 +1,32 @@
 "use client";
+import * as React from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
-import { Lock } from "lucide-react";
-import { cn, EmptyState, ErrorState, Skeleton, useT } from "@cohort/ui";
-import { ExamFlow, QuizFlow } from "@/components/assessment/flow";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { buttonClasses, cn, EmptyState, ErrorState, Skeleton, useT } from "@cohort/ui";
 import { api, errorCode, errorMessage, qk } from "@/lib/api";
 import { FocusHeader } from "@/components/shell/focus-shell";
 import { LessonView } from "@/components/learning/lesson-view";
-import { Workspace } from "@/components/workspace/workspace";
-import { LabView } from "@/components/labs/lab-view";
-import { ProjectView } from "@/components/projects/project-view";
+
+// Heavy unit types load on demand, so a lesson doesn't ship the terminal, editor or exam engine.
+const loading = () => <div className="flex-1 animate-pulse bg-surface-sunken/40" aria-busy />;
+const Workspace = dynamic(() => import("@/components/workspace/workspace").then((m) => m.Workspace), { ssr: false, loading });
+const LabView = dynamic(() => import("@/components/labs/lab-view").then((m) => m.LabView), { ssr: false, loading });
+const ProjectView = dynamic(() => import("@/components/projects/project-view").then((m) => m.ProjectView), { loading });
+const QuizFlow = dynamic(() => import("@/components/assessment/flow").then((m) => m.QuizFlow), { loading });
+const ExamFlow = dynamic(() => import("@/components/assessment/flow").then((m) => m.ExamFlow), { loading });
 
 export default function UnitPage() {
   const t = useT();
   const { unitId } = useParams<{ unitId: string }>();
+  const qc = useQueryClient();
   const unit = useQuery({ queryKey: qk.unit(unitId), queryFn: () => api.getUnit(unitId) });
+  // Warm the next unit while this one is open, so "Next" opens instantly (HCI: < 100 ms response).
+  const nextId = unit.data?.next_unit_id;
+  React.useEffect(() => {
+    if (nextId) void qc.prefetchQuery({ queryKey: qk.unit(nextId), queryFn: () => api.getUnit(nextId) });
+  }, [nextId, qc]);
 
   if (unit.isError) {
     const locked = errorCode(unit.error) === "UNIT_LOCKED";
@@ -25,16 +36,17 @@ export default function UnitPage() {
         <main id="main" className="flex flex-1 items-center justify-center">
           {locked ? (
             <EmptyState
-              illustration={<Lock className="h-8 w-8 text-fg-muted" aria-hidden />}
+              mascot="focused"
               title={t("module.lockedUnit")}
+              body={t("module.lockedUnitBody")}
               action={
-                <Link href="/" className="text-small font-medium text-brand-primary">
-                  {t("notFound.home")}
+                <Link href="/" className={buttonClasses("primary", "lg")}>
+                  {t("module.lockedUnitAction")}
                 </Link>
               }
             />
           ) : (
-            <ErrorState message={errorMessage(unit.error)} onRetry={() => unit.refetch()} />
+            <ErrorState mascot="concerned" message={errorMessage(unit.error)} onRetry={() => unit.refetch()} />
           )}
         </main>
       </div>
@@ -44,7 +56,7 @@ export default function UnitPage() {
   if (!unit.data)
     return (
       <div className="flex min-h-dvh flex-col">
-        <div className="h-12 border-b border-ink" />
+        <div className="h-12" />
         <div className="mx-auto flex w-full max-w-reading flex-col gap-3 p-6" aria-busy>
           <Skeleton className="h-4 w-32" />
           <Skeleton className="h-9 w-3/4" />

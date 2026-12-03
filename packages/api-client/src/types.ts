@@ -22,6 +22,8 @@ export interface Page<T> {
 export interface Me {
   id: UUID;
   name: string;
+  /** What Kobi calls the learner and the name on the cohort leaderboard. Empty until they pick one in onboarding. */
+  nickname: string;
   email: string;
   phone?: string;
   occupation?: string;
@@ -38,7 +40,7 @@ export interface Me {
   two_factor_enabled: boolean;
 }
 
-export type MePatch = Partial<Pick<Me, "name" | "occupation" | "timezone" | "kobi_quiet" | "leaderboard_opt_in" | "portfolio_opt_in">>;
+export type MePatch = Partial<Pick<Me, "name" | "nickname" | "occupation" | "timezone" | "kobi_quiet" | "leaderboard_opt_in" | "portfolio_opt_in">>;
 
 /* ---------- Auth (§13.2, §15.3, §15.4) ---------- */
 export type ContactChannel = "email" | "sms";

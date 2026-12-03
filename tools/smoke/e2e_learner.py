@@ -14,7 +14,7 @@ async def main():
             page.on("console", lambda m: m.type == "error" and errors.append(f"{name}: {m.text}"))
             page.on("pageerror", lambda e: errors.append(f"{name} pageerror: {e}"))
             await page.goto(BASE + "/")
-            await page.get_by_role("link", name="Continue").wait_for(timeout=15000)
+            await page.get_by_role("link", name="Start", exact=True).wait_for(timeout=15000)
             await page.screenshot(path=f"{OUT}/{name}-home.png", full_page=True)
             await page.goto(BASE + "/learn/cybersecurity")
             # The path has a phone copy and a desktop copy; wait for whichever is visible.

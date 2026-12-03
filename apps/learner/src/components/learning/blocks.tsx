@@ -4,6 +4,9 @@ import { PlayCircle } from "lucide-react";
 import { Button, Callout, CodeBlock, useT } from "@cohort/ui";
 import type { Block } from "@cohort/api-client";
 
+/** Stable anchor id for a lesson heading, shared with the "On this page" list. */
+export const headingId = (text: string) => "h-" + text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
 /** Inline formatting: **bold** and `code`. Content is rendered as React nodes, never raw HTML (§9.1). */
 export function Inline({ text }: { text: string }) {
   const parts = text.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
@@ -59,7 +62,7 @@ function VideoBlock({ block }: { block: Extract<Block, { type: "video" }> }) {
   const t = useT();
   const [load, setLoad] = React.useState(false);
   return (
-    <figure className="my-4 flex flex-col gap-2 rounded-card border border-ink bg-surface-raised p-3">
+    <figure className="my-4 flex flex-col gap-2 rounded-card bg-surface-raised p-3 shadow-card">
       <figcaption className="text-small font-medium">{t("lesson.videoTitle", { n: block.minutes, mb: block.size_mb })}</figcaption>
       {block.src ? (
         load ? (
@@ -91,7 +94,7 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
       {blocks.map((b, i) => {
         switch (b.type) {
           case "heading":
-            return b.level === 2 ? <h2 key={i}>{b.text}</h2> : <h3 key={i}>{b.text}</h3>;
+            return b.level === 2 ? <h2 key={i} id={headingId(b.text)} className="scroll-mt-24">{b.text}</h2> : <h3 key={i} id={headingId(b.text)} className="scroll-mt-24">{b.text}</h3>;
           case "text":
             return <TextBlock key={i} text={b.text} />;
           case "code":
@@ -116,7 +119,7 @@ export function Blocks({ blocks }: { blocks: Block[] }) {
                 data-essential
                 src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(b.svg)}`}
                 alt={b.alt}
-                className="my-4 w-full rounded-card border border-ink bg-white p-3"
+                className="my-4 w-full rounded-card bg-white p-3"
               />
             );
           case "video":

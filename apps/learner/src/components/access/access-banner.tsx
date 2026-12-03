@@ -26,7 +26,7 @@ export function AccessBanner() {
 
   const error = resume.error ?? comeback.error;
   return (
-    <Card role="region" aria-label={t("access.bannerLabel")} className="flex flex-col gap-3 border-l-4 border-l-amber sm:flex-row sm:items-center">
+    <Card role="region" aria-label={t("access.bannerLabel")} className="flex flex-col gap-3 sm:flex-row sm:items-center">
       {a.state === "at_risk" && <Kobi pose="concerned" size={64} decorative idle={false} className="hidden sm:inline-block" />}
       {a.state === "paused" && <Kobi pose="resting" size={64} decorative idle={false} className="hidden sm:inline-block" />}
       {(a.state === "lapsed" || a.state === "comeback") && <Kobi pose="hello" size={64} decorative idle={false} className="hidden sm:inline-block" />}

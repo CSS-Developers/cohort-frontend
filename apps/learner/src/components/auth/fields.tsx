@@ -92,7 +92,7 @@ export function DemoCode({ code }: { code?: string }) {
   const t = useT();
   if (!USE_MOCK || !code) return null;
   return (
-    <p role="note" className="rounded-input border border-dashed border-ink bg-brand-secondary/20 px-3 py-2 text-small">
+    <p role="note" className="rounded-input bg-brand-secondary/20 px-3 py-2 text-small">
       {t("auth.demoCode", { code })}
     </p>
   );
@@ -107,8 +107,8 @@ export function ContactSwitch({ value, onChange }: { value: "email" | "sms"; onC
         <label
           key={c}
           className={cn(
-            "flex min-h-touch cursor-pointer items-center justify-center rounded-input border border-ink text-small font-semibold",
-            value === c ? "bg-brand-primary/10 text-fg ring-2 ring-inset ring-brand-primary" : "bg-surface-raised hover:bg-surface-sunken",
+            "flex min-h-touch cursor-pointer items-center justify-center rounded-input text-small font-semibold",
+            value === c ? "bg-brand-primary text-brand-on" : "bg-surface-sunken hover:bg-surface-sunken",
           )}
         >
           <input type="radio" className="sr-only" name="contact-channel" checked={value === c} onChange={() => onChange(c)} />

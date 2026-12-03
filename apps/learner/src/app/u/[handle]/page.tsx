@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Award, ExternalLink, FolderGit2 } from "lucide-react";
-import { Card, EmptyState, ErrorState, Kobi, Skeleton, useT } from "@cohort/ui";
+import { Card, EmptyState, ErrorState, useT, SkeletonPage } from "@cohort/ui";
 import { api, errorCode, errorMessage } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { PublicShell } from "@/components/shell/public-shell";
@@ -18,16 +18,16 @@ export default function PortfolioPage() {
     <PublicShell>
       {q.isError ? (
         errorCode(q.error) === "PORTFOLIO_NOT_FOUND" ? (
-          <EmptyState illustration={<Kobi pose="resting" size={96} decorative />} title={t("portfolio.private")} body={errorMessage(q.error)} />
+          <EmptyState mascot="resting" title={t("portfolio.private")} body={errorMessage(q.error)} />
         ) : (
-          <ErrorState message={errorMessage(q.error)} onRetry={() => q.refetch()} />
+          <ErrorState mascot="concerned" message={errorMessage(q.error)} onRetry={() => q.refetch()} />
         )
       ) : !q.data ? (
-        <Skeleton className="h-72 w-full" />
+        <SkeletonPage cards={3} />
       ) : (
         <div className="flex flex-col gap-4">
           <div>
-            <p className="font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">{t("portfolio.eyebrow")}</p>
+            <p className="text-caption font-semibold uppercase tracking-[0.08em] text-fg-muted">{t("portfolio.eyebrow")}</p>
             <h1 className="text-display">{q.data.name}</h1>
           </div>
           <Card className="flex flex-col gap-3 p-5">
@@ -39,7 +39,7 @@ export default function PortfolioPage() {
             ) : (
               <ul className="flex flex-col gap-2">
                 {q.data.projects.map((p) => (
-                  <li key={p.repo_url} className="rounded-input border border-ink bg-surface-base p-3">
+                  <li key={p.repo_url} className="rounded-input bg-surface-base p-3">
                     <p className="text-small font-semibold">{p.title}</p>
                     {p.approved_at && <p className="text-caption text-fg-muted">{t("portfolio.approved", { date: formatDate(p.approved_at) })}</p>}
                     <div className="flex flex-wrap gap-x-4">

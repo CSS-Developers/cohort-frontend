@@ -1,17 +1,24 @@
 "use client";
+/*
+ * Track map (§19.1 "levels and modules as a winding path"), Build Mode: each open level is a winding
+ * road of weekly stops (components/learning/track-path.tsx) ending in the level certificate; locked
+ * levels are one compact row. Lists stay in week order for screen readers.
+ */
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { ArrowRight, Award, CheckCircle2, Lock, Gauge } from "lucide-react";
-import { Chip, ErrorState, HeroStat, Kobi, linkAction, PageHero, RailCard, Skeleton, cn, useT } from "@cohort/ui";
-import type { LevelOutline, LevelSummary, ModuleSummary } from "@cohort/api-client";
+import { ArrowRight, GitBranch, Lock } from "lucide-react";
+import { ErrorState, linkAction, MonoLabel, ProgressBar, RailCard, Skeleton, cn, useT, SkeletonRows } from "@cohort/ui";
+import type { LevelOutline, LevelSummary } from "@cohort/api-client";
 import { api, errorMessage, qk } from "@/lib/api";
 import { useCurrentTrack } from "@/lib/use-track";
+import { CountUp } from "@/components/motion";
+import { TrackPath } from "@/components/learning/track-path";
 import { PageRail } from "@/components/shell/app-shell";
 
-/** Side rail: the next unit to open. */
-function TrackRail() {
+/** Side rail: the next unit to open, then how far through each open level you are. */
+function TrackRail({ levels }: { levels: LevelSummary[] }) {
   const t = useT();
   const { enrollment } = useCurrentTrack();
   const next = useQuery({ queryKey: qk.next(enrollment?.id ?? ""), queryFn: () => api.getNext(enrollment!.id), enabled: !!enrollment });
@@ -29,185 +36,84 @@ function TrackRail() {
         <p className="font-semibold text-fg">{next.data.unit_title}</p>
         <p className="mt-1">{t("home.inModule", { module: next.data.module_title, level: next.data.level_name })}</p>
       </RailCard>
+      <RailCard label={t("track.levelProgress")}>
+        <ul className="flex flex-col gap-3">
+          {levels.map((l) => (
+            <li key={l.id}>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className={cn("truncate text-small font-semibold", l.status === "locked" ? "text-fg-muted" : "text-fg")}>{l.name}</span>
+                <span className="shrink-0 font-mono text-caption text-fg-muted">{l.percent}%</span>
+              </div>
+              <ProgressBar framed={false} className="mt-1.5" value={l.percent} label={t("common.percentComplete", { n: l.percent })} />
+            </li>
+          ))}
+        </ul>
+      </RailCard>
     </PageRail>
   );
 }
 
-/** A woven nest that fills as modules are completed (§20.2). */
-function Nest({ percent, size = 56 }: { percent: number; size?: number }) {
-  const strands = 8;
-  const filled = Math.round((percent / 100) * strands);
-  return (
-    <svg width={size} height={size * 0.6} viewBox="0 0 100 60" aria-hidden className="shrink-0">
-      {Array.from({ length: strands }).map((_, i) => {
-        const d = `M${8 + i * 2} ${20 + i * 4} Q50 ${46 + i * 1.5} ${92 - i * 2} ${20 + i * 4}`;
-        return i < filled ? (
-          // Woven strand: yellow with an ink edge so it reads on paper and on dark.
-          <g key={i}>
-            <path d={d} fill="none" strokeWidth="7" strokeLinecap="round" className="stroke-ink" />
-            <path d={d} fill="none" strokeWidth="4" strokeLinecap="round" className="stroke-brand-secondary" />
-          </g>
-        ) : (
-          <path key={i} d={d} fill="none" strokeWidth="4" strokeLinecap="round" className="stroke-ink/20" />
-        );
-      })}
-    </svg>
-  );
-}
+/* Branch colour per level: tag background and the line of finished commits. */
+const BRANCH = [
+  { tag: "bg-brand-primary text-brand-on", line: "bg-brand-primary", node: "bg-brand-primary text-brand-on" },
+  { tag: "bg-hue-coral text-surface-raised dark:text-surface-base", line: "bg-hue-coral", node: "bg-hue-coral text-surface-raised dark:text-surface-base" },
+  { tag: "bg-hue-green text-surface-raised dark:text-surface-base", line: "bg-hue-green", node: "bg-hue-green text-surface-raised dark:text-surface-base" },
+  { tag: "bg-hue-gold text-brand-on-secondary", line: "bg-hue-gold", node: "bg-hue-gold text-brand-on-secondary" },
+];
+const branchOf = (order: number) => BRANCH[(order - 1) % BRANCH.length]!;
 
-function ModuleNode({ m, trackSlug, levelId, style }: { m: ModuleSummary; trackSlug: string; levelId: string; style?: React.CSSProperties }) {
-  const t = useT();
-  const locked = m.status === "locked";
-  const body = (
-    <div
-      className={cn(
-        "flex h-full items-center gap-3 rounded-card border p-3 transition-colors duration-150",
-        // Opaque backgrounds so the path line behind the cards never shows through.
-        m.status === "current" && "border-ink border-l-4 border-l-brand-primary bg-surface-raised",
-        m.status === "completed" && "border-ink bg-surface-raised",
-        !locked && "hover:bg-surface-sunken",
-        locked && "border-dashed border-ink/50 bg-surface-base text-fg-muted",
-      )}
-    >
-      <span
-        className={cn(
-          "flex h-9 w-9 shrink-0 items-center justify-center rounded-pill border text-small font-semibold",
-          m.status === "completed" && "border-ink bg-status-success/15 text-status-success",
-          m.status === "current" && "border-ink bg-brand-primary text-brand-on",
-          locked && "border-ink/40 bg-surface-sunken text-fg-muted",
-        )}
-        aria-hidden
-      >
-        {m.status === "completed" ? <CheckCircle2 className="h-5 w-5" /> : locked ? <Lock className="h-4 w-4" /> : m.week_number}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-caption text-fg-muted">{t("track.week", { n: m.week_number })}</span>
-        <span className={cn("block line-clamp-2 text-small font-semibold", locked ? "text-fg-muted" : "text-fg")} title={m.title}>
-          {m.title}
-        </span>
-        <span className="text-caption text-fg-muted">
-          {m.status === "completed" ? t("common.completed") : locked ? t("common.locked") : t("common.percentComplete", { n: m.percent })}
-        </span>
-      </span>
-    </div>
-  );
-  return (
-    <li className="relative z-10" style={style}>
-      {locked ? (
-        <div aria-disabled title={t("module.lockedUnit")} className="h-full">
-          {body}
-        </div>
-      ) : (
-        <Link href={`/learn/${trackSlug}/${levelId}/${m.id}`} className="block h-full rounded-card">
-          {body}
-        </Link>
-      )}
-    </li>
-  );
-}
-
-const PER_ROW = 4;
-
-/*
- * The winding path (§19.1: "levels and modules as a winding path"). On laptops the weeks run in rows
- * of four that turn back on themselves, joined by a line, so a whole level fits on one screen. On
- * phones and tablets it's one vertical path. Lists stay in week order for screen readers; only the
- * visual placement winds.
- */
-function ModulePath({ modules, trackSlug, levelId }: { modules: ModuleSummary[]; trackSlug: string; levelId: string }) {
-  const rows: ModuleSummary[][] = [];
-  for (let i = 0; i < modules.length; i += PER_ROW) rows.push(modules.slice(i, i + PER_ROW));
-  const centre = (col: number) => `${((col - 0.5) / PER_ROW) * 100}%`;
-  return (
-    <>
-      <ol className="relative flex flex-col gap-2 before:absolute before:bottom-6 before:left-[29px] before:top-6 before:w-0.5 before:bg-ink lg:hidden">
-        {modules.map((m) => (
-          <ModuleNode key={m.id} m={m} trackSlug={trackSlug} levelId={levelId} />
-        ))}
-      </ol>
-      <div className="hidden flex-col lg:flex">
-        {rows.map((row, r) => {
-          const reversed = r % 2 === 1;
-          // Columns this row occupies, in walking order.
-          const cols = row.map((_, i) => (reversed ? PER_ROW - i : i + 1));
-          const first = cols[0]!;
-          const last = cols[cols.length - 1]!;
-          return (
-            <React.Fragment key={r}>
-              {r > 0 && (
-                // The turn: a short vertical link down from where the previous row ended.
-                <div aria-hidden className="relative h-4">
-                  <span className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-ink" style={{ left: centre(first) }} />
-                </div>
-              )}
-              <ol start={r * PER_ROW + 1} className="relative grid gap-x-4" style={{ gridTemplateColumns: `repeat(${PER_ROW}, minmax(0, 1fr))` }}>
-                {row.length > 1 && (
-                  <span
-                    aria-hidden
-                    className="absolute top-1/2 h-0.5 -translate-y-1/2 bg-ink"
-                    style={{ left: centre(Math.min(first, last)), width: `${((Math.abs(last - first)) / PER_ROW) * 100}%` }}
-                  />
-                )}
-                {row.map((m, i) => (
-                  <ModuleNode key={m.id} m={m} trackSlug={trackSlug} levelId={levelId} style={{ gridColumnStart: cols[i], gridRowStart: 1 }} />
-                ))}
-              </ol>
-            </React.Fragment>
-          );
-        })}
-      </div>
-    </>
-  );
-}
+/* Locked levels keep the compact graph row. */
+const RAIL = "relative pl-12 sm:pl-14";
+const LINE = "absolute left-[19px] w-[2px]";
 
 function LevelSection({ level, outline, flagship, trackSlug }: { level: LevelSummary; outline?: LevelOutline; flagship: string; trackSlug: string }) {
   const t = useT();
   const locked = level.status === "locked";
-  // Locked levels are one line each, so the open level and its weeks get the screen.
+  const b = branchOf(level.order);
+  const tag = (
+    <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-input px-2 py-1 font-mono text-caption font-semibold", locked ? "bg-surface-sunken text-fg-muted" : b.tag)}>
+      <GitBranch className="h-3.5 w-3.5" aria-hidden />
+      {t("track.branch", { n: level.order })}
+    </span>
+  );
+
+  // Locked levels are one compact row each, so the open level and its weeks get the screen.
   if (locked)
     return (
-      <section aria-labelledby={`lvl-${level.id}`} className="flex items-center gap-3 rounded-card border border-dashed border-ink/50 px-3 py-2 text-fg-muted">
-        <Lock className="h-4 w-4 shrink-0" aria-hidden />
-        <h2 id={`lvl-${level.id}`} className="text-small font-semibold">
-          {t("track.level", { n: level.order, name: level.name })}
-        </h2>
-        <span className="text-caption">
-          {t("track.weeks", { n: level.duration_weeks })} · {t("common.locked")}
+      <section aria-labelledby={`lvl-${level.id}`} className={cn(RAIL, "pb-4")}>
+        <span aria-hidden className={cn(LINE, "-top-4 bottom-0 bg-fg/10")} />
+        <span aria-hidden className="absolute left-[9px] top-[14px] z-10 flex h-[22px] w-[22px] items-center justify-center rounded-pill bg-surface-sunken">
+          <Lock className="h-3 w-3 text-fg-muted" />
         </span>
-        <span className="ml-auto hidden text-caption md:inline">{t("track.lockedHint")}</span>
-      </section>
-    );
-  return (
-    <section aria-labelledby={`lvl-${level.id}`} className="flex flex-col gap-3">
-      <div className="flex items-center gap-3">
-        <Nest percent={level.percent} size={44} />
-        <div className="min-w-0 flex-1">
-          <h2 id={`lvl-${level.id}`} className="text-[22px] font-bold leading-tight tracking-[-0.04em]">
-            {t("track.level", { n: level.order, name: level.name })}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-card px-4 py-3">
+          {tag}
+          <h2 id={`lvl-${level.id}`} className="text-body font-semibold text-fg-muted">
+            {level.name}
           </h2>
-          <p className="text-small text-fg-muted">
-            {t("track.weeks", { n: level.duration_weeks })} · {locked ? t("common.locked") : t("common.percentComplete", { n: level.percent })}
+          <p className="w-full font-mono text-caption text-fg-muted sm:ml-auto sm:w-auto">
+            {t("track.weeks", { n: level.duration_weeks })} · {t("track.lockedHint")}
           </p>
         </div>
+      </section>
+    );
+
+  return (
+    <section aria-labelledby={`lvl-${level.id}`} className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        {tag}
+        <h2 id={`lvl-${level.id}`} className="text-h2">
+          {level.name}
+        </h2>
+        <p className="font-mono text-caption text-fg-muted sm:ml-auto">
+          {t("track.weeks", { n: level.duration_weeks })} · {t("common.percentComplete", { n: level.percent })}
+        </p>
       </div>
       {outline ? (
-        <>
-          <ModulePath modules={outline.modules} trackSlug={trackSlug} levelId={level.id} />
-          <div className="flex flex-wrap gap-2">
-            <Chip tone="brand" icon={<Award className="h-3 w-3" aria-hidden />}>
-              {t("track.certificateMilestone")}
-            </Chip>
-            {level.order === 2 && (
-              <Chip tone="info" icon={<Gauge className="h-3 w-3" aria-hidden />}>
-                {t("track.examMilestone", { code: flagship })}
-              </Chip>
-            )}
-          </div>
-        </>
+        <TrackPath level={level} modules={outline.modules} trackSlug={trackSlug} flagship={flagship} />
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-16 w-full" />
+        <div className="flex flex-col items-center gap-10 py-8">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-16 w-16 rounded-full" />
           ))}
         </div>
       )}
@@ -229,33 +135,36 @@ export default function TrackMapPage() {
     })),
   });
 
-  if (track.isError) return <ErrorState message={errorMessage(track.error)} onRetry={() => track.refetch()} />;
+  if (track.isError) return <ErrorState mascot="concerned" message={errorMessage(track.error)} onRetry={() => track.refetch()} />;
   if (!track.data)
     return (
       <div className="flex flex-col gap-4">
         <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-40 w-full" />
+        <SkeletonRows rows={4} />
       </div>
     );
 
   return (
-    <div className="flex flex-col gap-5">
-      <TrackRail />
-      <PageHero
-        eyebrow={t("pages.learn.label", { code: track.data.flagship_exam_code })}
-        lead={track.data.name}
-        accent={t("pages.learn.accent")}
-        lede={track.data.summary}
-        aside={
-          <>
-            <Kobi pose="focused" size={88} decorative className="hidden sm:block" />
-            {enrollment?.track_slug === slug && <HeroStat label={t("pages.learn.statLabel")} value={enrollment.percent} unit="%" note={t("pages.learn.statNote")} />}
-          </>
-        }
-      />
-      {levels.map((l, i) => (
-        <LevelSection key={l.id} level={l} outline={outlines[i]?.data} flagship={track.data!.flagship_exam_code} trackSlug={slug} />
-      ))}
+    <div className="flex w-full flex-col gap-8">
+      <TrackRail levels={levels} />
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <MonoLabel>{t("pages.learn.label", { code: track.data.flagship_exam_code })}</MonoLabel>
+          <h1 className="mt-1 text-[clamp(1.75rem,3.2vw,2.5rem)] font-bold leading-[1.1]">{track.data.name}</h1>
+          <p className="mt-1 max-w-[60ch] text-body text-fg-muted">{track.data.summary}</p>
+        </div>
+        {enrollment?.track_slug === slug && (
+          <div className="flex w-full shrink-0 items-center gap-3 sm:w-56 sm:flex-col sm:items-end sm:gap-2">
+            <CountUp value={enrollment.percent} suffix="%" className="order-2 font-mono text-[28px] font-semibold leading-none text-brand-primary sm:order-1" />
+            <ProgressBar className="order-1 sm:order-2" value={enrollment.percent} label={t("common.percentComplete", { n: enrollment.percent })} />
+          </div>
+        )}
+      </header>
+      <div className="flex flex-col gap-10">
+        {levels.map((l, i) => (
+          <LevelSection key={l.id} level={l} outline={outlines[i]?.data} flagship={track.data!.flagship_exam_code} trackSlug={slug} />
+        ))}
+      </div>
     </div>
   );
 }

@@ -13,80 +13,245 @@
  *     form controls (WCAG 1.4.11).
  * Lowest light text pair 4.55:1 (teal on its tint); every pair was checked.
  *
+ * Build Mode palette (Dec 2026): cobalt brand, sun for XP, coral for streaks, amber for caution, navy band.
  * TODO (§18.1, committee): brand-primary and brand-secondary are placeholders until Cohort's
  * official colours arrive. Re-run the contrast check after.
  */
+/*
+ * 2026-12 "Build Mode" (design/REDESIGN.md) replaces the first pass, which leaned too close to
+ * Duolingo: flat surfaces, a faint grid on hero bands, a dark console for checks and output, and
+ * coral in place of violet. Notes on the first pass follow.
+ *
+ * First pass for learners aged 12–25 (design/REDESIGN.md): chunky, tactile,
+ * game-like surfaces in the spirit of Duolingo, still WCAG AA. New roles:
+ *   - *-lip: the darker bottom edge that makes buttons and tiles look pressable.
+ *   - flame (streaks), gem (XP and leagues), sun (Kobi yellow) and the success/danger washes
+ *     used by the lesson feedback sheet.
+ * Every text pair was re-checked with design/contrast.py (lowest: teal on wash, 4.57:1).
+ */
 :root {
-  --brand-primary: 14 122 132;         /* #0E7A84 teal, 5.08:1 with white text */
-  --brand-primary-hover: 12 110 119;   /* #0C6E77, ~10% darker */
-  --brand-secondary: 230 166 44;       /* #E6A62C amber (A): XP, highlights, badges */
-  --brand-tint: 14 122 132;            /* used at 8% opacity */
+  --brand-primary: 59 91 219;       /* #3B5BDB cobalt, 5.67:1 with white */
+  --brand-primary-hover: 47 75 192; /* #2F4BC0 */
+  --brand-primary-lip: 47 75 192;   /* #2F4BC0 */
+  --brand-secondary: 255 194 51;    /* #FFC233 sun: XP and rewards only */
+  --brand-secondary-lip: 217 154 0; /* #D99A00 */
+  --brand-tint: 59 91 219;
   --brand-on-primary: 255 255 255;
-  --brand-on-secondary: 12 23 32;      /* ink on amber, 8.5:1 */
+  --brand-on-secondary: 12 18 32;   /* ink on sun, 11.6:1 */
 
-  --surface-base: 247 250 251;         /* #F7FAFB page */
+  --accent-flame: 255 107 61;       /* #FF6B3D streak flame (icon only) */
+  --accent-flame-ink: 194 65 12;    /* #C2410C, 5.2:1 on white */
+  --accent-gem: 224 83 61;          /* #E0533D coral fill */
+  --accent-gem-lip: 178 58 40;      /* #B23A28 */
+  --hue-gold: 255 194 51;           /* #FFC233 */
+  --hue-green: 15 123 85;           /* #0F7B55 */
+  --hue-coral: 224 83 61;           /* #E0533D (fills only) */
+  /* Console: the same dark panel in both themes. Lowest pair: muted on bg, 6.9:1. */
+  --console-bg: 12 20 28;              /* #0C141C */
+  --console-line: 38 52 64;            /* #263440 */
+  --console-fg: 226 232 238;           /* #E2E8EE */
+  --console-muted: 143 160 176;        /* #8FA0B0 */
+  --console-pass: 74 222 128;          /* #4ADE80 */
+  --console-fail: 252 129 129;         /* #FC8181 */
+  --console-accent: 255 194 51;     /* #FFC233 prompts */
+  --accent-sky: 59 130 246;         /* #3B82F6 */
+  --success-lip: 14 94 44;             /* #0E5E2C */
+  --success-wash: 221 247 200;         /* #DDF7C8 correct-answer sheet, green ink 6.2:1 */
+  --danger-wash: 255 225 225;          /* #FFE1E1 try-again sheet, red ink 5.3:1 */
+  --danger-lip: 140 20 20;             /* #8C1414 */
+
+  --surface-base: 241 244 247;         /* #F1F4F7 page: a step below the cards, which carry no outline */
   --surface-raised: 255 255 255;       /* #FFFFFF cards and panels */
-  --surface-sunken: 238 241 245;       /* #EEF1F5 inputs, code blocks, editor gutter */
-  --border-default: 220 229 233;       /* #DCE5E9 dividers */
-  --border-strong: 195 210 216;        /* #C3D2D8 card and panel hairlines */
+  --surface-sunken: 234 238 243;       /* #EAEEF3 inputs, code blocks, tonal fills */
+  --border-default: 227 232 239;       /* #E3E8EF dividers */
+  --border-strong: 213 220 229;        /* #D5DCE5 2px card outlines and button lips */
   --border-control: 122 138 150;       /* #7A8A96 input outlines, >= 3.1:1 on every surface */
   --kobi-outline: 12 23 32;            /* sticker outline around Kobi */
-  --surface-inverse: 18 40 50;         /* #122832 dark "continue" band */
-  --text-on-inverse: 255 255 255;      /* 15.3:1 on the band */
-  --text-on-inverse-muted: 157 177 184; /* #9DB1B8, 6.85:1 */
-  --label-on-inverse: 112 162 170;     /* #70A2AA, 5.41:1 */
-  --inverse-action: 226 255 255;       /* #E2FFFF button on the band */
-  --on-inverse-action: 12 77 88;       /* #0C4D58, 9.0:1 */
-  --accent-amber: 154 100 8;           /* #9A6408 amber status words, 5.0:1 on white */
-  --brand-wash: 232 247 248;           /* #E8F7F8 pale teal panels; teal text 4.62:1 */
+  --surface-inverse: 22 32 74;      /* #16204A deep navy hero band, white 15.7:1 */
+  --text-on-inverse: 255 255 255;
+  --text-on-inverse-muted: 185 198 255; /* #B9C6FF, 9.4:1 */
+  --label-on-inverse: 142 162 255;  /* #8EA2FF, 6.5:1 */
+  --inverse-action: 255 255 255;
+  --on-inverse-action: 22 32 74;    /* #16204A */
+  --accent-amber: 180 83 9;         /* #B45309 status words, 5.0:1 */
+  --brand-wash: 238 242 255;        /* #EEF2FF; cobalt text 5.07:1 */
 
-  --text-primary: 12 23 32;            /* #0C1720 */
+  --text-primary: 12 18 32;         /* #0C1220 */
   --text-secondary: 91 100 116;        /* #5B6474 */
 
-  --status-success: 22 101 52;         /* #166534 */
-  --status-warning: 146 64 14;         /* #92400E */
-  --status-danger: 185 28 28;          /* #B91C1C */
-  --status-info: 29 78 216;            /* #1D4ED8 */
+  --status-success: 11 106 73;      /* #0B6A49, 6.6:1, and 4.5:1+ on its own tinted chips */
+  --status-warning: 159 73 8;       /* #9F4908, 6.1:1, and 4.5:1+ on caution tints */
+  --status-danger: 201 58 63;       /* #C93A3F, 5.05:1 */
+  --status-info: 59 91 219;         /* #3B5BDB */
 
+  --accent-caution: 245 165 36;     /* #F5A524 caution fills (bars); text uses status-warning */
   --tint-opacity: 0.08;
   color-scheme: light;
 }
 
 .dark {
-  --brand-primary: 34 195 209;         /* #22C3D1, 7.9:1 on raised */
-  --brand-primary-hover: 69 211 223;   /* #45D3DF */
-  --brand-secondary: 251 191 36;       /* #FBBF24 */
-  --brand-tint: 34 195 209;
-  --brand-on-primary: 15 20 32;
-  --brand-on-secondary: 15 20 32;
+  --brand-primary: 124 147 255;     /* #7C93FF, 6.3:1 on raised */
+  --brand-primary-hover: 154 171 255; /* #9AABFF */
+  --brand-primary-lip: 59 91 219;
+  --brand-secondary: 255 194 51;
+  --brand-secondary-lip: 176 124 0;
+  --brand-tint: 124 147 255;
+  --brand-on-primary: 11 14 20;
+  --brand-on-secondary: 11 14 20;
 
-  --surface-base: 15 20 32;            /* #0F1420 (spec) */
-  --surface-raised: 23 29 43;          /* #171D2B (spec) */
-  --surface-sunken: 11 15 24;          /* #0B0F18 (spec) */
-  --border-default: 42 50 67;          /* #2A3243 (spec) */
-  --border-strong: 58 69 87;           /* #3A4557 hairlines */
+  --accent-flame: 255 138 92;
+  --accent-flame-ink: 255 138 92;
+  --accent-gem: 255 138 107;        /* #FF8A6B coral */
+  --accent-gem-lip: 224 83 61;
+  --hue-green: 52 211 153;
+  --hue-coral: 255 138 107;
+  --console-bg: 7 10 16;
+  --console-line: 42 50 67;
+  --accent-sky: 96 165 250;
+  --success-lip: 21 128 61;
+  --success-wash: 20 38 28;            /* #14261C, green ink 9.1:1 */
+  --danger-wash: 42 22 24;             /* #2A1618, red ink 9.0:1 */
+  --danger-lip: 153 27 27;
+
+  --surface-base: 11 14 20;         /* #0B0E14 */
+  --surface-raised: 20 25 35;       /* #141923 */
+  --surface-sunken: 15 19 27;       /* #0F131B */
+  --border-default: 37 44 58;
+  --border-strong: 48 57 74;
   --border-control: 124 136 161;       /* #7C88A1, >= 4.7:1 */
   --kobi-outline: 124 136 161;
-  --surface-inverse: 11 21 32;         /* #0B1520 */
+  --surface-inverse: 26 35 84;      /* #1A2354 navy band */
   --text-on-inverse: 255 255 255;
-  --text-on-inverse-muted: 157 177 184;
-  --label-on-inverse: 112 162 170;
-  --inverse-action: 226 255 255;
-  --on-inverse-action: 12 77 88;
-  --accent-amber: 251 191 36;          /* #FBBF24 */
-  --brand-wash: 20 48 58;              /* #14303A */
+  --text-on-inverse-muted: 185 198 255;
+  --label-on-inverse: 142 162 255;
+  --inverse-action: 255 255 255;
+  --on-inverse-action: 22 32 74;
+  --accent-amber: 251 191 36;
+  --brand-wash: 27 35 71;           /* #1B2347 */
 
-  --text-primary: 232 236 242;         /* #E8ECF2 */
-  --text-secondary: 154 164 181;       /* #9AA4B5 */
+  --text-primary: 231 234 240;
+  --text-secondary: 154 164 181;    /* 7.0:1 on raised */
 
-  --status-success: 74 222 128;        /* #4ADE80 */
-  --status-warning: 251 191 36;        /* #FBBF24 */
-  --status-danger: 248 113 113;        /* #F87171 */
-  --status-info: 96 165 250;           /* #60A5FA */
+  --status-success: 52 211 153;
+  --status-warning: 251 191 36;
+  --status-danger: 248 113 113;
+  --status-info: 124 147 255;
 
+  --accent-caution: 251 191 36;
   --tint-opacity: 0.16;
   color-scheme: dark;
 }
+
+/* ---------- Build Mode surfaces ---------- */
+
+/* Hero bands: a faint square grid fading in from the right, like graph paper. Decorative only. */
+.band-grid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.12;
+  background-image:
+    linear-gradient(rgb(255 255 255) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255) 1px, transparent 1px);
+  background-size: 24px 24px;
+  -webkit-mask-image: linear-gradient(100deg, transparent 35%, #000 100%);
+  mask-image: linear-gradient(100deg, transparent 35%, #000 100%);
+}
+.band-grid > * { position: relative; }
+
+/* Blinking block caret for console prompts. */
+@keyframes caret-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
+.caret-blink { animation: caret-blink 1.1s steps(1) infinite; }
+@keyframes console-in {
+  from { transform: translateY(16px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.console-in { animation: console-in 200ms ease-out both; }
+
+
+/* ---------- Build Mode motion ----------
+ * Short, purposeful, and all off under reduced motion and data saver (the rules at the end of this file).
+ * Stagger with style={{ "--i": n }}.
+ */
+:root { --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1); --ease-spring: cubic-bezier(0.3, 1.4, 0.5, 1); }
+
+/* Cards and rows arrive: a short rise and fade, staggered by --i. */
+@keyframes rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.rise-in { animation: rise-in 420ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 60ms); }
+
+/* Bars fill from the left on first paint. */
+@keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.grow-x { transform-origin: left center; animation: grow-x 700ms var(--ease-out) both; animation-delay: calc(120ms + var(--i, 0) * 50ms); }
+
+/* Activity cells pop in one by one, column after column. */
+@keyframes cell-pop { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: none; } }
+.cell-pop { animation: cell-pop 260ms var(--ease-spring) both; animation-delay: calc(var(--i, 0) * 6ms); }
+
+/* Check marks draw themselves (lucide icons: one or two paths). */
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.tick-draw path, .tick-draw polyline { stroke-dasharray: 30; stroke-dashoffset: 30; animation: draw 420ms var(--ease-out) forwards; animation-delay: calc(var(--i, 0) * 90ms + 120ms); }
+
+/* Track path: the finished stretch draws itself along the curve (path has pathLength="1"). */
+@keyframes path-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.path-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: path-draw 1.1s var(--ease-out) 150ms forwards; }
+
+/* +XP floats up and fades. */
+@keyframes xp-float { 0% { opacity: 0; transform: translateY(6px) scale(0.9); } 20% { opacity: 1; transform: translateY(0) scale(1.05); } 100% { opacity: 0; transform: translateY(-28px) scale(1); } }
+.xp-float { animation: xp-float 1.6s var(--ease-out) both; }
+
+/* Score/badge pop. */
+@keyframes pop-scale { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.06); opacity: 1; } 100% { transform: scale(1); } }
+.pop-scale { animation: pop-scale 480ms var(--ease-spring) both; }
+
+/* The "you are here" node: a soft expanding halo. */
+@keyframes halo { 0% { box-shadow: 0 0 0 0 rgb(var(--brand-primary) / 0.45); } 100% { box-shadow: 0 0 0 12px rgb(var(--brand-primary) / 0); } }
+.halo { animation: halo 1.8s ease-out infinite; }
+
+/* Console output prints line by line. */
+@keyframes print-line { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: none; } }
+.print-line { animation: print-line 220ms ease-out both; animation-delay: calc(var(--i, 0) * 110ms); }
+
+/* Clickable cards lift a little. */
+.lift { transition: transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out), background-color 160ms; }
+.lift:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgb(12 23 32 / 0.05), 0 18px 36px -18px rgb(12 23 32 / 0.28); }
+.lift:active { transform: translateY(0) scale(0.99); }
+
+/* Badge medallions: a shine sweeps across earned badges once on arrival and again on hover;
+   locked badges draw their progress ring. */
+.medallion-shine { transform: translateX(-40px) skewX(-20deg); }
+.pop-scale .medallion-shine { animation: shine 1100ms var(--ease-out) 450ms both; }
+.group:hover .medallion-shine, .medallion:hover .medallion-shine { animation: shine 900ms var(--ease-out) both; }
+@keyframes shine { from { transform: translateX(-40px) skewX(-20deg); } to { transform: translateX(170px) skewX(-20deg); } }
+@keyframes ring-draw { from { stroke-dashoffset: var(--ring-from); } }
+.ring-draw { animation: ring-draw 1000ms var(--ease-out) 150ms both; }
+
+/* Shimmer for skeletons. */
+@keyframes shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
+
+/* Pop-in used by answer sheets and rewards. */
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.sheet-up { animation: sheet-up 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+@keyframes pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  70% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.pop-in { animation: pop 320ms ease-out both; }
+@keyframes shake-x {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+.shake { animation: shake-x 360ms ease-in-out; }
+@keyframes flame-flicker {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.08, 0.95) rotate(-3deg); }
+}
+.flame-flicker { animation: flame-flicker 1.4s ease-in-out infinite; transform-origin: 50% 90%; }
 
 /* ---------- Kobi (§20) ---------- */
 
@@ -107,7 +272,7 @@
   bottom: -3%;
   height: 8%;
   border-radius: 999px;
-  background: rgb(var(--kobi-outline) / 0.15);
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.22), rgb(0 0 0 / 0));
 }
 
 /*
@@ -215,3 +380,235 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Select arrow for the flat inputs (appearance: none removes the native one). */
+.select-chevron {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235B6474' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.875rem center;
+  background-size: 1rem 1rem;
+}
+.dark .select-chevron {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239AA4B5' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+/* Draw-in effects start hidden; with motion off, show them finished instead of not at all. */
+@media (prefers-reduced-motion: reduce) {
+  .path-draw,
+  .tick-draw path,
+  .tick-draw polyline { stroke-dashoffset: 0 !important; }
+}
+.data-saver .path-draw,
+.data-saver .tick-draw path,
+.data-saver .tick-draw polyline { stroke-dashoffset: 0 !important; }
+
+/* ---------------------------------------------------------------------------------------------
+ * Kobi rig (mascot.tsx, kobi-rig-svg.ts). Every part rotates about its joint (inline
+ * transform-origin from the rig's pivots). Which parts show depends on data-pose; motion runs only
+ * with .is-live, and never under reduced motion or Data Saver.
+ * ------------------------------------------------------------------------------------------- */
+.kobi-rig svg { display: block; overflow: visible; }
+.kobi-rig svg g,
+.kobi-rig svg circle,
+.kobi-rig svg text { transform-box: view-box; }
+.kobi-rig [data-part="body"] { transform-origin: 200px 344px !important; }
+.kobi-rig [data-part^="pupil-"] { transition: transform 140ms ease-out; }
+
+/* Alternate parts and props are hidden until a pose asks for them. */
+.kobi-rig [data-part="arm-r-wave"],
+.kobi-rig [data-part="arm-l-up"],
+.kobi-rig [data-part="arm-r-up"],
+.kobi-rig [data-part="eyes-happy"],
+.kobi-rig [data-part="brows"],
+.kobi-rig [data-part="mouth-small"],
+.kobi-rig [data-part="mouth-o"],
+.kobi-rig [data-part="mouth-wide"],
+.kobi-rig [data-prop] { display: none; }
+.kobi-rig [data-part^="lid-"] { transform: scaleY(0); }
+
+/* Waving: hello, hint, ready. */
+.kobi-rig:is([data-pose="hello"], [data-pose="hint"], [data-pose="ready"]) [data-part="arm-r"] { display: none; }
+.kobi-rig:is([data-pose="hello"], [data-pose="hint"], [data-pose="ready"]) [data-part="arm-r-wave"] { display: inline; }
+/* Cheering: well-done, streak, nest-complete. */
+.kobi-rig:is([data-pose="well-done"], [data-pose="streak"], [data-pose="nest-complete"]) :is([data-part="arm-l"], [data-part="arm-r"], [data-part="eyes"], [data-part="mouth-smile"]) { display: none; }
+.kobi-rig:is([data-pose="well-done"], [data-pose="streak"], [data-pose="nest-complete"]) :is([data-part="arm-l-up"], [data-part="arm-r-up"], [data-part="eyes-happy"], [data-part="mouth-wide"]) { display: inline; }
+/* Worried. */
+.kobi-rig[data-pose="concerned"] [data-part="mouth-smile"] { display: none; }
+.kobi-rig[data-pose="concerned"] :is([data-part="mouth-o"], [data-part="brows"]) { display: inline; }
+/* Quiet faces: thinking, focused, coding, resting. */
+.kobi-rig:is([data-pose="thinking"], [data-pose="focused"], [data-pose="coding"], [data-pose="resting"]) [data-part="mouth-smile"] { display: none; }
+.kobi-rig:is([data-pose="thinking"], [data-pose="focused"], [data-pose="coding"], [data-pose="resting"]) [data-part="mouth-small"] { display: inline; }
+.kobi-rig[data-pose="thinking"] [data-part^="pupil-"] { transform: translate(4px, -7px); }
+.kobi-rig:is([data-pose="focused"], [data-pose="coding"]) [data-part^="pupil-"] { transform: translate(0, 7px); }
+.kobi-rig[data-pose="resting"] [data-part="eyes"] { display: none; }
+.kobi-rig[data-pose="resting"] [data-part="eyes-happy"] { display: inline; }
+/* Props. */
+.kobi-rig[data-pose="thinking"] [data-prop="question"],
+.kobi-rig[data-pose="streak"] [data-prop="flame"],
+.kobi-rig[data-pose="nest-complete"] [data-prop="star"],
+.kobi-rig[data-pose="hint"] [data-prop="bulb"],
+.kobi-rig[data-pose="coding"] [data-prop="laptop"],
+.kobi-rig[data-pose="focused"] [data-prop="book"],
+.kobi-rig[data-pose="resting"] [data-prop="zzz"] { display: inline; }
+
+/* Always-on life: breathing, head drift, tail sway, blinks, ear twitches. */
+.kobi-rig.is-live [data-part="body"] { animation: rig-breathe 3.2s ease-in-out infinite; }
+.kobi-rig.is-live [data-part="head"] { animation: rig-head 6.4s ease-in-out infinite; }
+.kobi-rig.is-live [data-part="tail"] { animation: rig-tail 2.8s ease-in-out infinite alternate; }
+.kobi-rig.is-live [data-part^="lid-"] { animation: rig-blink 4.6s ease-in-out infinite; }
+.kobi-rig.is-live [data-part="ear-l"] { animation: rig-ear 5.2s ease-in-out infinite; }
+.kobi-rig.is-live [data-part="ear-r"] { animation: rig-ear-r 7.1s ease-in-out 1.3s infinite; }
+
+/* Pose motion. */
+.kobi-rig.is-live[data-pose="hello"] [data-part="arm-r-wave"] { animation: rig-wave 3.2s ease-in-out infinite; }
+.kobi-rig.is-live[data-pose="hint"] [data-part="arm-r-wave"] { animation: rig-raise 2.4s ease-in-out infinite; }
+.kobi-rig.is-live[data-pose="ready"] [data-part="arm-r-wave"] { animation: rig-raise 2.4s ease-in-out infinite; }
+.kobi-rig.is-live[data-pose="ready"] .kobi-rig-art { animation: rig-hop-small 3s ease-in-out infinite; }
+.kobi-rig.is-live:is([data-pose="well-done"], [data-pose="streak"], [data-pose="nest-complete"]) .kobi-rig-art { animation: rig-hop 1.1s cubic-bezier(.3, 0, .3, 1) infinite; }
+.kobi-rig.is-live:is([data-pose="well-done"], [data-pose="streak"], [data-pose="nest-complete"]) [data-part="arm-l-up"] { animation: rig-pump-l 0.55s ease-in-out infinite alternate; }
+.kobi-rig.is-live:is([data-pose="well-done"], [data-pose="streak"], [data-pose="nest-complete"]) [data-part="arm-r-up"] { animation: rig-pump-r 0.55s ease-in-out infinite alternate; }
+.kobi-rig.is-live:is([data-pose="well-done"], [data-pose="streak"], [data-pose="nest-complete"]) [data-part="tail"] { animation-duration: 0.55s; }
+.kobi-rig.is-live[data-pose="concerned"] [data-part="head"] { animation: rig-worry 3.6s ease-in-out infinite; }
+.kobi-rig.is-live[data-pose="thinking"] [data-part="head"] { animation: rig-ponder 5s ease-in-out infinite; }
+.kobi-rig.is-live:is([data-pose="focused"], [data-pose="coding"]) [data-part="head"] { animation: rig-nod 3.4s ease-in-out infinite; }
+.kobi-rig.is-live[data-pose="coding"] [data-part="arm-l"] { animation: rig-type 0.36s ease-in-out infinite alternate; }
+.kobi-rig.is-live[data-pose="coding"] [data-part="arm-r"] { animation: rig-type 0.36s ease-in-out 0.18s infinite alternate; }
+.kobi-rig.is-live[data-pose="resting"] [data-part="body"] { animation-duration: 4.8s; }
+.kobi-rig.is-live[data-pose="resting"] [data-part="head"] { animation: rig-doze 4.8s ease-in-out infinite; }
+.kobi-rig.is-live [data-prop="question"] { animation: rig-float 2.2s ease-in-out infinite; }
+.kobi-rig.is-live [data-prop="flame"] { animation: rig-flicker 0.7s ease-in-out infinite alternate; }
+.kobi-rig.is-live [data-prop="star"] { animation: rig-twinkle 2.4s ease-in-out infinite; }
+.kobi-rig.is-live [data-prop="bulb"] { animation: rig-twinkle 1.8s ease-in-out infinite; }
+.kobi-rig.is-live [data-z] { animation: rig-z 3s ease-in infinite; opacity: 0; }
+.kobi-rig.is-live [data-z="2"] { animation-delay: 1s; }
+.kobi-rig.is-live [data-z="3"] { animation-delay: 2s; }
+
+@keyframes rig-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.015, 1.03); } }
+@keyframes rig-head { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(3px) rotate(-2.5deg); } 50% { transform: translateY(0) rotate(0); } 75% { transform: translateY(3px) rotate(2.5deg); } }
+@keyframes rig-tail { from { transform: rotate(-7deg); } to { transform: rotate(9deg); } }
+@keyframes rig-blink { 0%, 92%, 100% { transform: scaleY(0); } 95% { transform: scaleY(1); } }
+@keyframes rig-ear { 0%, 86%, 100% { transform: rotate(0); } 89% { transform: rotate(-14deg); } 92% { transform: rotate(4deg); } 95% { transform: rotate(0); } }
+@keyframes rig-ear-r { 0%, 86%, 100% { transform: rotate(0); } 89% { transform: rotate(14deg); } 92% { transform: rotate(-4deg); } 95% { transform: rotate(0); } }
+@keyframes rig-wave { 0%, 55%, 100% { transform: rotate(0); } 8% { transform: rotate(-16deg); } 16% { transform: rotate(10deg); } 24% { transform: rotate(-16deg); } 32% { transform: rotate(10deg); } 40% { transform: rotate(-12deg); } 48% { transform: rotate(4deg); } }
+@keyframes rig-raise { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-8deg); } }
+@keyframes rig-hop { 0%, 100% { transform: translateY(0) scale(1, 1); } 12% { transform: translateY(0) scale(1.04, 0.95); } 45% { transform: translateY(-7%) scale(0.98, 1.03); } 80% { transform: translateY(0) scale(1.03, 0.97); } }
+@keyframes rig-hop-small { 0%, 70%, 100% { transform: translateY(0); } 80% { transform: translateY(-4%); } 90% { transform: translateY(0); } }
+@keyframes rig-pump-l { from { transform: rotate(6deg); } to { transform: rotate(-10deg); } }
+@keyframes rig-pump-r { from { transform: rotate(-6deg); } to { transform: rotate(10deg); } }
+@keyframes rig-worry { 0%, 60%, 100% { transform: rotate(0); } 66% { transform: rotate(-4deg); } 72% { transform: rotate(4deg); } 78% { transform: rotate(-3deg); } 84% { transform: rotate(0); } }
+@keyframes rig-ponder { 0%, 100% { transform: rotate(7deg); } 50% { transform: rotate(10deg) translateY(2px); } }
+@keyframes rig-nod { 0%, 100% { transform: rotate(0) translateY(0); } 50% { transform: rotate(3deg) translateY(4px); } }
+@keyframes rig-type { from { transform: rotate(-4deg) translateY(0); } to { transform: rotate(3deg) translateY(-4px); } }
+@keyframes rig-doze { 0%, 100% { transform: rotate(6deg) translateY(4px); } 50% { transform: rotate(8deg) translateY(7px); } }
+@keyframes rig-float { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-10px) rotate(6deg); } }
+@keyframes rig-flicker { from { transform: scale(1, 1) rotate(-3deg); } to { transform: scale(0.94, 1.08) rotate(3deg); } }
+@keyframes rig-twinkle { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.12) rotate(8deg); } }
+@keyframes rig-z { 0% { opacity: 0; transform: translate(0, 0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(10px, -26px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .kobi-rig *, .kobi-rig .kobi-rig-art { animation: none !important; }
+  .kobi-rig [data-z] { opacity: 1; }
+}
+.data-saver .kobi-rig [data-z] { opacity: 1; }
+
+/* ---------------------------------------------------------------------------------------------
+ * Custom controls: scrollbars, checkboxes and radios, flat and on-theme in light and dark.
+ * Inputs hidden with .sr-only (cards and chips that act as radios) are left alone.
+ * ------------------------------------------------------------------------------------------- */
+/* Scrollbars: a thin rounded thumb on a clear track, no arrow buttons. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  border: 3px solid transparent; /* padding around the thumb, never visible */
+  background: rgb(var(--text-primary) / 0.18) padding-box;
+  min-height: 40px;
+}
+::-webkit-scrollbar-thumb:hover { background-color: rgb(var(--text-primary) / 0.34); }
+::-webkit-scrollbar-thumb:active { background-color: rgb(var(--brand-primary) / 0.8); }
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: rgb(var(--text-primary) / 0.25) transparent; }
+}
+
+/* Checkboxes and radios. */
+input[type="checkbox"]:not(.sr-only),
+input[type="radio"]:not(.sr-only) {
+  appearance: none;
+  -webkit-appearance: none;
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  display: inline-grid;
+  place-content: center;
+  vertical-align: middle;
+  cursor: pointer;
+  background-color: rgb(var(--text-primary) / 0.09);
+  transition: background-color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+}
+input[type="checkbox"]:not(.sr-only) { border-radius: 6px; }
+input[type="radio"]:not(.sr-only) { border-radius: 999px; }
+input[type="checkbox"]:not(.sr-only):hover,
+input[type="radio"]:not(.sr-only):hover { background-color: rgb(var(--text-primary) / 0.16); }
+input[type="checkbox"]:not(.sr-only):active,
+input[type="radio"]:not(.sr-only):active { transform: scale(0.9); }
+input[type="checkbox"]:not(.sr-only):checked,
+input[type="checkbox"]:not(.sr-only):indeterminate,
+input[type="radio"]:not(.sr-only):checked { background-color: rgb(var(--brand-primary)); }
+/* The tick and the dash are drawn with a mask, so they take the on-brand colour in both themes. */
+input[type="checkbox"]:not(.sr-only)::after {
+  content: "";
+  width: 0.8rem;
+  height: 0.8rem;
+  background: rgb(var(--brand-on-primary));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5 9.5 18 20 6.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5 9.5 18 20 6.5'/%3E%3C/svg%3E") center / contain no-repeat;
+  transform: scale(0);
+  transition: transform 160ms var(--ease-spring, cubic-bezier(.34, 1.56, .64, 1));
+}
+input[type="checkbox"]:not(.sr-only):checked::after { transform: scale(1); }
+input[type="checkbox"]:not(.sr-only):indeterminate::after {
+  transform: scale(1);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+input[type="radio"]:not(.sr-only)::after {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: rgb(var(--brand-on-primary));
+  transform: scale(0);
+  transition: transform 160ms var(--ease-spring, cubic-bezier(.34, 1.56, .64, 1));
+}
+input[type="radio"]:not(.sr-only):checked::after { transform: scale(1); }
+input[type="checkbox"]:not(.sr-only):focus-visible,
+input[type="radio"]:not(.sr-only):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px rgb(var(--surface-raised)), 0 0 0 4px rgb(var(--brand-primary));
+}
+input[type="checkbox"]:not(.sr-only)[aria-invalid="true"],
+input[type="radio"]:not(.sr-only)[aria-invalid="true"] { box-shadow: 0 0 0 2px rgb(var(--status-danger)); }
+input[type="checkbox"]:not(.sr-only):disabled,
+input[type="radio"]:not(.sr-only):disabled { cursor: not-allowed; opacity: 0.45; transform: none; }
+
+/* Skeletons: a tonal block with a soft light sweep, so loading reads as "coming", not "broken". */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: rgb(var(--text-primary) / 0.07);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgb(var(--surface-raised) / 0.55), transparent);
+  animation: skeleton-sweep 1.4s ease-in-out infinite;
+}
+.dark .skeleton::after { background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.06), transparent); }
+@keyframes skeleton-sweep { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .skeleton::after { animation: none; display: none; } }
+.data-saver .skeleton::after { display: none; }

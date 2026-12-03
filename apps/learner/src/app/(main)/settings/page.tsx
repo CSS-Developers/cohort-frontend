@@ -8,7 +8,7 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Bell, Database, Download, FlaskConical, Lock, LogOut, Palette, Shield, Trash2, User, Wallet } from "lucide-react";
 import type { AccessState, NotificationChannel, NotificationPreference, TwoFactorStart } from "@cohort/api-client";
-import { Button, Card, Dialog, ErrorState, Field, Input, linkAction, PageHero, RailCard, Select, Skeleton, Switch, buttonClasses, cn, useT } from "@cohort/ui";
+import { Button, Card, Dialog, ErrorState, Field, Input, linkAction, PageHero, RailCard, Select, Switch, buttonClasses, cn, useT, SkeletonCard, SkeletonRows } from "@cohort/ui";
 import { PageRail } from "@/components/shell/app-shell";
 import { api, errorMessage, fieldError, qk, USE_MOCK } from "@/lib/api";
 import { usePrefs, type Theme } from "@/lib/prefs";
@@ -48,7 +48,7 @@ function Profile() {
     onSuccess: (m) => qc.setQueryData(qk.me, m),
   });
   const err = save.error ? fieldError(save.error) : null;
-  if (!me.data) return <Skeleton className="h-40 w-full" />;
+  if (!me.data) return <SkeletonCard lines={4} action />;
   return (
     <Section title={t("settings.profile")} id="s-profile">
       <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }} noValidate>
@@ -90,17 +90,17 @@ function Notifications() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: qk.notificationPrefs, queryFn: api.notificationPrefs });
   const save = useMutation({ mutationFn: (p: NotificationPreference[]) => api.saveNotificationPrefs(p), onSuccess: (p) => qc.setQueryData(qk.notificationPrefs, p) });
-  if (q.isError) return <ErrorState message={errorMessage(q.error)} onRetry={() => q.refetch()} />;
-  if (!q.data) return <Skeleton className="h-40 w-full" />;
+  if (q.isError) return <ErrorState mascot="concerned" message={errorMessage(q.error)} onRetry={() => q.refetch()} />;
+  if (!q.data) return <SkeletonRows rows={4} />;
   const toggle = (type: string, ch: NotificationChannel, v: boolean) =>
     save.mutate(q.data!.map((p) => (p.type === type ? { ...p, channels: { ...p.channels, [ch]: v } } : p)));
   return (
     <Section title={t("settings.notifications")} id="s-notif">
       <p className="text-small text-fg-muted">{t("settings.notificationsHint")}</p>
-      <div className="overflow-x-auto rounded-card border border-ink">
+      <div className="overflow-x-auto rounded-card bg-surface-sunken">
         <table className="w-full text-left text-small">
           <caption className="sr-only">{t("settings.notifications")}</caption>
-          <thead className="border-b border-ink bg-surface-sunken font-mono text-caption uppercase tracking-[0.08em]">
+          <thead className="bg-surface-sunken text-caption font-semibold uppercase tracking-[0.08em]">
             <tr>
               <th scope="col" className="px-3 py-2">{t("settings.type")}</th>
               {CHANNELS.map((c) => (
@@ -112,7 +112,7 @@ function Notifications() {
           </thead>
           <tbody>
             {q.data.map((p) => (
-              <tr key={p.type} className="border-t border-border">
+              <tr key={p.type} className="">
                 <th scope="row" className="px-3 py-2 font-normal">
                   <span className="flex items-center gap-1">
                     {p.essential && <Lock className="h-3.5 w-3.5 text-fg-muted" aria-hidden />}
@@ -237,7 +237,7 @@ function Security() {
     <Section title={t("settings.security")} id="s-sec">
       <p className="text-small">{me.data.two_factor_enabled ? t("settings.twoFactorOn") : app ? t("settings.twoFactorOffApp") : t("settings.twoFactorOff")}</p>
       {backup.length > 0 && (
-        <div className="flex flex-col gap-2 rounded-card border border-ink bg-brand-secondary/15 p-3" role="status">
+        <div className="flex flex-col gap-2 rounded-card bg-brand-secondary/15 p-3" role="status">
           <p className="text-small font-semibold">{t("settings.backupCodesTitle")}</p>
           <p className="text-caption">{t("settings.backupCodesBody")}</p>
           <ul className="grid grid-cols-2 gap-1 font-mono text-small sm:grid-cols-5">
@@ -271,7 +271,7 @@ function Security() {
             <>
               <p className="text-small">{t("settings.twoFactorScan")}</p>
               {/* eslint-disable-next-line @next/next/no-img-element -- a data: URL QR code from the API */}
-              <img src={setup.qr} alt={t("settings.twoFactorQrAlt")} width={180} height={180} className="rounded-input border border-ink bg-white p-2" />
+              <img src={setup.qr} alt={t("settings.twoFactorQrAlt")} width={180} height={180} className="rounded-input bg-white p-2" />
               <details className="text-caption">
                 <summary className="cursor-pointer font-semibold">{t("settings.twoFactorCantScan")}</summary>
                 <code className="break-all">{setup.uri}</code>
@@ -375,7 +375,7 @@ function MockTools() {
     void qc.invalidateQueries();
   };
   return (
-    <Card className="flex flex-col gap-1 border-dashed p-5">
+    <Card className="flex flex-col gap-1 p-5">
       <h2 className="mb-2 text-h3">{t("prefs.mockTools")}</h2>
       <Switch id="m-unlock" label={t("prefs.unlockAll")} checked={flags.unlockAll} onChange={toggle("unlockAll")} />
       <Switch id="m-runner" label={t("prefs.runnerDown")} checked={flags.runnerDown} onChange={toggle("runnerDown")} />
@@ -519,8 +519,8 @@ export default function SettingsPage() {
                     aria-current={on ? "page" : undefined}
                     onClick={() => setActive(x.id)}
                     className={cn(
-                      "flex min-h-touch items-center gap-2 whitespace-nowrap rounded-input border px-3 text-small font-semibold md:whitespace-normal",
-                      on ? "border-transparent bg-brand-primary/10 text-fg" : "border-transparent text-fg-muted hover:bg-surface-sunken hover:text-fg",
+                      "flex min-h-touch items-center gap-2 whitespace-nowrap rounded-input px-3 text-small font-semibold md:whitespace-normal",
+                      on ? "bg-brand-primary/10 text-fg" : "text-fg-muted hover:bg-surface-sunken hover:text-fg",
                     )}
                   >
                     <x.icon className={cn("h-4 w-4 shrink-0", on && "text-brand-primary")} aria-hidden />
@@ -529,11 +529,11 @@ export default function SettingsPage() {
                 </li>
               );
             })}
-            <li className="shrink-0 md:mt-2 md:border-t md:border-border md:pt-2">
+            <li className="shrink-0 md:mt-2 md:pt-2">
               <button
                 type="button"
                 onClick={() => void signOut()}
-                className="flex min-h-touch w-full items-center gap-2 whitespace-nowrap rounded-input border border-transparent px-3 text-small font-semibold text-fg-muted hover:bg-surface-raised hover:text-fg"
+                className="flex min-h-touch w-full items-center gap-2 whitespace-nowrap rounded-input border-transparent px-3 text-small font-semibold text-fg-muted hover:bg-surface-raised hover:text-fg"
               >
                 <LogOut className="h-4 w-4" aria-hidden />
                 {t("settings.signOut")}

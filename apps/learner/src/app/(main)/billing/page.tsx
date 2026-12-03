@@ -8,7 +8,7 @@ import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, CircleDot, CreditCard, Loader2, PauseCircle, Smartphone, XCircle } from "lucide-react";
 import type { AccessState, MomoNetwork, PaymentIntent } from "@cohort/api-client";
-import { Button, Callout, Card, Chip, ErrorState, Field, Input, PageHero, ProgressBar, RailCard, Select, Skeleton, cn, useT, type Tone } from "@cohort/ui";
+import { Button, Callout, Card, Chip, ErrorState, Field, Input, PageHero, ProgressBar, RailCard, Select, cn, useT, type Tone, SkeletonCard, SkeletonRows } from "@cohort/ui";
 import { PageRail } from "@/components/shell/app-shell";
 import { api, errorMessage, fieldError, newIdempotencyKey, qk, USE_MOCK } from "@/lib/api";
 import { useMe } from "@/lib/session";
@@ -45,8 +45,8 @@ function AccessCard() {
   const resume = useMutation({ mutationFn: api.resume, onSuccess: done });
   const comeback = useMutation({ mutationFn: api.startComeback, onSuccess: done });
 
-  if (q.isError) return <ErrorState message={errorMessage(q.error)} onRetry={() => q.refetch()} />;
-  if (!q.data) return <Skeleton className="h-48 w-full" />;
+  if (q.isError) return <ErrorState mascot="concerned" message={errorMessage(q.error)} onRetry={() => q.refetch()} />;
+  if (!q.data) return <SkeletonCard lines={3} action media />;
   const a = q.data;
   const error = pause.error ?? resume.error ?? comeback.error;
   const Icon = STATE_TONE[a.state] === "success" ? CheckCircle2 : STATE_TONE[a.state] === "danger" ? XCircle : CircleDot;
@@ -69,7 +69,7 @@ function AccessCard() {
         </div>
       )}
 
-      <div className="flex flex-col gap-2 rounded-card border border-ink bg-surface-base p-3">
+      <div className="flex flex-col gap-2 rounded-card bg-surface-base p-3">
         <p className="flex items-center gap-2 text-small font-semibold">
           <PauseCircle className="h-4 w-4 text-brand-primary" aria-hidden />
           {t("billing.tokens", { n: a.pause_tokens_left })}
@@ -101,7 +101,7 @@ function AccessCard() {
       </div>
 
       {a.state === "lapsed" && a.comeback.available && (
-        <div className="flex flex-col gap-2 rounded-card border border-ink bg-brand-secondary/20 p-3">
+        <div className="flex flex-col gap-2 rounded-card bg-brand-secondary/20 p-3">
           <p className="text-small font-semibold">{t("billing.comebackTitle")}</p>
           <p className="text-small">{t("billing.comebackBody", { n: a.comeback.required_units })}</p>
           <Button variant="secondary" className="self-start" loading={comeback.isPending} onClick={() => comeback.mutate()}>
@@ -171,7 +171,7 @@ function PayCard() {
     );
   if (live && live.status === "succeeded")
     return (
-      <Card role="status" className="flex flex-col items-start gap-3 border-l-4 border-l-status-success p-5">
+      <Card role="status" className="flex flex-col items-start gap-3 p-5">
         <h2 className="flex items-center gap-2 text-h2">
           <CheckCircle2 className="h-5 w-5 text-status-success" aria-hidden /> {t("billing.paid")}
         </h2>
@@ -184,16 +184,16 @@ function PayCard() {
     <Card className="flex flex-col gap-3 p-4">
       <h2 className="text-h2">{t("billing.plansTitle")}</h2>
       {live?.status === "failed" && (
-        <p role="alert" className="flex items-start gap-2 rounded-card border border-ink bg-status-danger/10 p-3 text-small">
+        <p role="alert" className="flex items-start gap-2 rounded-card bg-status-danger/10 p-3 text-small">
           <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-status-danger" aria-hidden /> {live.message}
         </p>
       )}
       {!plans.data ? (
-        <Skeleton className="h-24 w-full" />
+        <SkeletonRows rows={2} />
       ) : (
         <div role="radiogroup" aria-label={t("billing.plansTitle")} className="grid gap-2 sm:grid-cols-2">
           {plans.data.map((p) => (
-            <label key={p.id} className={cn("flex cursor-pointer flex-col gap-0.5 rounded-card border border-ink px-3 py-2", planId === p.id ? "bg-brand-primary/10" : "bg-surface-raised hover:bg-surface-sunken")}>
+            <label key={p.id} className={cn("flex cursor-pointer flex-col gap-0.5 rounded-card px-3 py-2", planId === p.id ? "bg-brand-primary/10" : "bg-surface-sunken hover:bg-surface-sunken")}>
               {/* Name above price so both stay on one line each in the narrower two-column layout. */}
               <span className="flex items-center gap-2 text-body font-semibold">
                 <input type="radio" name="plan" className="h-4 w-4 shrink-0 accent-[rgb(var(--brand-primary))]" checked={planId === p.id} onChange={() => setPlanId(p.id)} />
@@ -214,7 +214,7 @@ function PayCard() {
             ["card", CreditCard],
           ] as const
         ).map(([c, Icon]) => (
-          <label key={c} className={cn("flex min-h-touch cursor-pointer items-center justify-center gap-2 rounded-input border border-ink text-small font-semibold has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-primary", channel === c ? "bg-brand-primary/10 text-fg ring-2 ring-inset ring-brand-primary" : "bg-surface-raised hover:bg-surface-sunken")}>
+          <label key={c} className={cn("flex min-h-touch cursor-pointer items-center justify-center gap-2 rounded-input text-small font-semibold has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-primary", channel === c ? "bg-brand-primary text-brand-on" : "bg-surface-sunken hover:bg-surface-sunken")}>
             <input type="radio" name="method" className="sr-only" checked={channel === c} onChange={() => setChannel(c)} />
             <Icon className="h-4 w-4" aria-hidden />
             {t(`billing.${c}`)}
@@ -288,13 +288,13 @@ function History() {
     <Card className="flex flex-col gap-3 p-4">
       <h2 className="text-h2">{t("billing.historyTitle")}</h2>
       {q.isError ? (
-        <ErrorState message={errorMessage(q.error)} onRetry={() => q.refetch()} />
+        <ErrorState mascot="concerned" message={errorMessage(q.error)} onRetry={() => q.refetch()} />
       ) : !q.data ? (
-        <Skeleton className="h-16 w-full" />
+        <SkeletonRows rows={1} />
       ) : q.data.length === 0 ? (
         <p className="text-small text-fg-muted">{t("billing.noPayments")}</p>
       ) : (
-        <ul className="flex flex-col divide-y-2 divide-border">
+        <ul className="flex flex-col">
           {q.data.map((p) => (
             <li key={p.reference} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2 text-small">
               <span className="min-w-[7rem] font-semibold">{fmt(p.created_at)}</span>

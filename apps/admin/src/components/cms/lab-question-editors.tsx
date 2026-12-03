@@ -114,7 +114,7 @@ export function QuestionEditor({ body, onChange }: { body: QuestionDraft; onChan
             </Field>
           )}
           {body.options.map((o, i) => (
-            <div key={o.id} className="flex flex-col gap-2 rounded-input border border-ink bg-surface-base p-3">
+            <div key={o.id} className="flex flex-col gap-2 rounded-input bg-fg/[0.04] p-3">
               <div className="flex items-center gap-2">
                 <label className="flex min-h-touch shrink-0 items-center gap-1 text-caption">
                   <input
@@ -144,7 +144,7 @@ export function QuestionEditor({ body, onChange }: { body: QuestionDraft; onChan
         </Section>
       )}
 
-      <label className="flex items-start gap-3 rounded-card border border-ink bg-status-warning/10 p-4 text-small">
+      <label className="flex items-start gap-3 rounded-card bg-status-warning/10 p-4 text-small">
         <input type="checkbox" className="mt-1" checked={body.original_confirmed} onChange={(e) => set("original_confirmed", e.target.checked)} />
         {t("cms.original")}
       </label>
