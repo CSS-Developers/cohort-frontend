@@ -40,7 +40,7 @@ export function IconButton({
   className,
   children,
   ...rest
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+}: React.ComponentPropsWithRef<"button"> & { label: string }) {
   return (
     <button
       aria-label={label}
@@ -258,13 +258,16 @@ export function Dialog({
   title,
   children,
   footer,
+  side,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: React.ReactNode;
   footer?: React.ReactNode;
+  side?: "left" | "right";
 }) {
+  const titleId = React.useId();
   const ref = React.useRef<HTMLDialogElement>(null);
   React.useEffect(() => {
     const d = ref.current;
@@ -276,14 +279,24 @@ export function Dialog({
     <dialog
       ref={ref}
       onClose={onClose}
-      aria-labelledby="dialog-title"
-      className="w-[min(92vw,480px)] rounded-card border border-ink bg-surface-raised p-0 text-fg shadow-overlay backdrop:bg-black/50"
+      aria-labelledby={titleId}
+      onClick={(event) => {
+        if (!side || event.target !== event.currentTarget) return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < bounds.left || event.clientX >= bounds.right) event.currentTarget.close();
+      }}
+      className={cn(
+        "border border-ink bg-surface-raised p-0 text-fg shadow-overlay backdrop:bg-black/50",
+        side ? "fixed inset-y-0 m-0 h-dvh max-h-none max-w-full overflow-y-auto" : "w-[min(92vw,480px)] rounded-card",
+        side === "left" && "left-0 right-auto w-72",
+        side === "right" && "left-auto right-0 w-full sm:w-[380px]",
+      )}
     >
       <div className="flex items-center justify-between border-b border-ink px-4 py-2">
-        <h2 id="dialog-title" className="text-h3">
+        <h2 id={titleId} className="text-h3">
           {title}
         </h2>
-        <IconButton label="Close" onClick={onClose}>
+        <IconButton label="Close" onClick={() => ref.current?.close()}>
           <X className="h-4 w-4" />
         </IconButton>
       </div>
@@ -347,7 +360,7 @@ export function CodeBlock({ code, language }: { code: string; language?: string 
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <pre className="overflow-x-auto p-3 font-mono text-code text-fg">
+      <pre tabIndex={0} className="overflow-x-auto p-3 font-mono text-code text-fg focus-visible:-outline-offset-2">
         <code>{code}</code>
       </pre>
     </div>
