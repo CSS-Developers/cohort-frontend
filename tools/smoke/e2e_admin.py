@@ -1,5 +1,5 @@
 import asyncio, os, sys
-from playwright.async_api import async_playwright
+from playwright.async_api import async_playwright, expect
 
 BASE = os.environ.get("ADMIN_URL", "http://localhost:3001")
 OUT = "shots"
@@ -57,7 +57,7 @@ async def main():
 
         # CMS: own content needs a second reviewer
         await page.goto(BASE + "/admin/content")
-        await page.get_by_text("Spot the risky ports").click()
+        await page.get_by_role("link", name="Spot the risky ports").press("Enter")
         await page.get_by_role("button", name="Approve").click()
         await page.get_by_text("Another author must approve").wait_for()
         await page.screenshot(path=f"{OUT}/admin-cms-practice.png")
@@ -102,6 +102,30 @@ async def main():
         await pp.goto(BASE + "/admin/users")
         await pp.get_by_text("Ama Mensah").first.wait_for()
         await pp.screenshot(path=f"{OUT}/admin-phone-users.png")
+
+        await pp.set_viewport_size({"width": 320, "height": 740})
+        pp.on("pageerror", lambda e: errs.append(str(e)))
+        menu = pp.get_by_role("button", name="Menu")
+        record = pp.get_by_role("button", name="View details for Ama Mensah")
+        for opener, name in [(menu, "Menu"), (record, "Details")]:
+            await opener.press("Enter")
+            dialog = pp.get_by_role("dialog", name=name)
+            await expect(dialog.get_by_role("button", name="Close")).to_be_focused()
+            for key in ["Shift+Tab", "Tab", "Tab"]:
+                await pp.keyboard.press(key)
+                # Native dialogs can cycle through browser chrome between the last and first control.
+                assert await dialog.evaluate("(panel) => panel.contains(document.activeElement) || document.activeElement === document.body")
+            await pp.keyboard.press("Escape")
+            await expect(dialog).to_be_hidden()
+            await expect(opener).to_be_focused()
+
+        await pp.goto(BASE + "/admin/content")
+        question_tab = pp.get_by_role("tab", name="Question", exact=True)
+        await expect(question_tab).to_be_in_viewport(ratio=1)
+        await question_tab.press("Enter")
+        await expect(pp.get_by_role("link", name="Default HTTPS port")).to_be_visible()
+        assert await pp.evaluate("document.documentElement.scrollWidth <= 320"), "CMS overflows at 320px"
+        print("phone keyboard and CMS layout ok")
         print("ERRORS:", errs or "none")
         await b.close()
         if errs:

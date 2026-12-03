@@ -29,9 +29,8 @@ import {
   UserCog,
   Users,
   UsersRound,
-  X,
 } from "lucide-react";
-import { cn, IconButton, OfflineBanner, Skeleton, useT, Wordmark } from "@cohort/ui";
+import { cn, Dialog, IconButton, OfflineBanner, Skeleton, useT, Wordmark } from "@cohort/ui";
 import { api, USE_MOCK } from "@/lib/api";
 import { useOnline } from "@/lib/online";
 
@@ -135,6 +134,12 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const session = useStaffSession();
   const [open, setOpen] = React.useState(false);
+  React.useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = () => { if (desktop.matches) setOpen(false); };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, []);
   const [dark, setDark] = React.useState(false);
   // Hidden navigation is remembered per browser; storage errors only lose the preference.
   const [navHidden, setNavHidden] = React.useState(false);
@@ -183,11 +188,11 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
       </a>
       <header className="sticky top-0 z-30 border-b border-ink bg-surface-base">
         <div className="flex h-16 items-center gap-2 px-3 md:px-5">
-          <IconButton label={t("shell.menu")} className="lg:hidden" onClick={() => setOpen(true)}>
+          <IconButton label={t("shell.menu")} className="lg:hidden" aria-haspopup="dialog" aria-expanded={open} onClick={(event) => { event.currentTarget.focus(); setOpen(true); }}>
             <Menu className="h-5 w-5" aria-hidden />
           </IconButton>
           {/* No Kobi on staff screens: "Never appears in … admin screens" (§20.3). */}
-          <Link href="/" aria-label={`${t("shell.appName")} Staff`} className="flex min-h-touch items-center">
+          <Link href="/" aria-label={t("shell.staffHome")} className="flex min-h-touch items-center">
             <Wordmark suffix="Staff" />
           </Link>
           <span className="ml-auto hidden items-center gap-1 text-caption text-fg-muted sm:flex" title={t("shell.twoFactor")}>
@@ -240,21 +245,9 @@ export function StaffShell({ children }: { children: React.ReactNode }) {
           </button>
           <Nav compact={navHidden} />
         </aside>
-        {open && (
-          <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label={t("shell.menu")}>
-            <div className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
-            <div className="absolute inset-y-0 left-0 w-72 overflow-y-auto border-r border-ink bg-surface-base shadow-overlay">
-              <div className="flex justify-end p-2">
-                <IconButton label={t("common.close")} onClick={() => setOpen(false)}>
-                  <X className="h-5 w-5" aria-hidden />
-                </IconButton>
-              </div>
-              <div className="px-3 pb-6">
-                <Nav onNavigate={() => setOpen(false)} />
-              </div>
-            </div>
-          </div>
-        )}
+        <Dialog side="left" open={open} onClose={() => setOpen(false)} title={t("shell.menu")}>
+          <Nav onNavigate={() => setOpen(false)} />
+        </Dialog>
         <main id="main" className="min-w-0 flex-1 p-4 lg:p-6">
           {noStaffRole ? (
             <div className="flex max-w-reading flex-col items-start gap-3">
