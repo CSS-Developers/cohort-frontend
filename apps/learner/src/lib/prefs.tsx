@@ -7,10 +7,12 @@ export interface Prefs {
   /** The code workspace is dark by default (§17.1) unless the learner picks light. */
   workspaceTheme: "dark" | "light";
   dataSaver: boolean;
+  /** Daily XP goal the learner picked (Duolingo-style: casual 10, regular 20, serious 30, intense 50). */
+  dailyGoalXp: number;
 }
 
 const KEY = "cohort-prefs";
-const defaults: Prefs = { theme: "system", workspaceTheme: "dark", dataSaver: false };
+const defaults: Prefs = { theme: "system", workspaceTheme: "dark", dataSaver: false, dailyGoalXp: 20 };
 
 function read(): Prefs {
   try {

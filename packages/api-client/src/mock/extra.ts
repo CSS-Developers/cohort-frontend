@@ -58,6 +58,7 @@ const startOfWeek = (t = Date.now()) => {
 interface Account {
   id: string;
   name: string;
+  nickname: string;
   email: string;
   phone: string;
   occupation: string;
@@ -137,6 +138,7 @@ const KEY = "cohort-mock-x-v1";
 const DEMO_ACCOUNT: Account = {
   id: "usr-me",
   name: "Abena Ofori",
+  nickname: "",
   email: "abena@example.com",
   phone: "0241234567",
   occupation: "Student",
@@ -265,6 +267,7 @@ function me(): Me {
     name: a.name,
     email: a.email,
     phone: a.phone,
+    nickname: a.nickname ?? "",
     occupation: a.occupation,
     timezone: a.timezone,
     roles: [{ role: "learner" }],
@@ -501,6 +504,13 @@ route("PATCH", "/me", (_p, o) => {
   if (typeof b.name === "string") {
     if (!b.name.trim()) fail(400, "NAME_REQUIRED", "Your name can't be empty.", { field: "name" });
     a.name = b.name.trim();
+  }
+  if (typeof b.nickname === "string") {
+    const n = b.nickname.trim().replace(/\s+/g, " ");
+    if (n.length < 2 || n.length > 20) fail(400, "NICKNAME_LENGTH", "Pick a name between 2 and 20 characters.", { field: "nickname" });
+    if (!/^[\p{L}\p{N}][\p{L}\p{N} ._-]*$/u.test(n)) fail(400, "NICKNAME_CHARS", "Use letters, numbers, spaces, dots, dashes or underscores.", { field: "nickname" });
+    if (PEERS.some((p) => p.toLowerCase() === n.toLowerCase())) fail(409, "NICKNAME_TAKEN", "Someone in your cohort already uses that name. Try another.", { field: "nickname" });
+    a.nickname = n;
   }
   if (typeof b.occupation === "string") a.occupation = b.occupation.trim();
   if (typeof b.timezone === "string") a.timezone = b.timezone;
@@ -1265,7 +1275,7 @@ route("GET", "/cohorts/:id/leaderboard", (): Leaderboard => {
   const a = account();
   const week = startOfWeek();
   const mine = x.ledger.filter((e) => Date.parse(e.at) >= week).reduce((s, e) => s + e.amount, 0);
-  const rows = [...PEERS.map((name, i) => ({ name, xp: Math.max(0, 260 - i * 9 - ((i * 37) % 23)), me: false })), { name: a.name, xp: mine, me: true }]
+  const rows = [...PEERS.map((name, i) => ({ name, xp: Math.max(0, 260 - i * 9 - ((i * 37) % 23)), me: false })), { name: a.nickname || a.name, xp: mine, me: true }]
     .sort((p, q) => q.xp - p.xp || (p.me ? -1 : q.me ? 1 : 0))
     .map((r, i) => ({ ...r, rank: i + 1 }));
   const meRow = rows.find((r) => r.me)!;

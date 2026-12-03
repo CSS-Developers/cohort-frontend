@@ -51,6 +51,8 @@ const csp = [
 ].join("; ");
 
 const config: NextConfig = {
+  // Lets a production build run beside the dev server (NEXT_DIST_DIR=.next-prod) without clobbering it.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   reactStrictMode: true,
   transpilePackages: ["@cohort/ui", "@cohort/api-client"],
   poweredByHeader: false,

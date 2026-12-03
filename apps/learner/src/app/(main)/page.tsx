@@ -1,72 +1,33 @@
 "use client";
 /*
- * Learner home (§19.1) in branch A's dashboard layout: greeting hero, access banner, the dark
- * "continue" band (the one primary action, §17.3 #2), path and readiness panels, and a side rail
- * with access and streak.
+ * Learner home (§19.1), Build Mode (design/REDESIGN.md §Home). One dashboard grid, so wide screens
+ * use their width instead of a narrow column with a side rail (layout in globals.css, .home-grid):
+ *   phone:   up next, today's target, activity, path, readiness, bounties (one column)
+ *   tablet:  two columns
+ *   laptop+: [up next | up next | target] [path | readiness | activity] [bounties | bounties | activity]
  */
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, CalendarDays, Target } from "lucide-react";
-import {
-  buttonClasses,
-  ErrorState,
-  InverseBand,
-  linkAction,
-  MonoLabel,
-  PageHero,
-  Panel,
-  PanelHeading,
-  ProgressBar,
-  RailCard,
-  Skeleton,
-  SpeechBubble,
-  useT,
-} from "@cohort/ui";
+import { ArrowRight } from "lucide-react";
+import { buttonClasses, cn, ErrorState, InverseBand, Kobi, linkAction, MonoLabel, Panel, PanelHeading, ProgressBar, Skeleton, useT, SkeletonText } from "@cohort/ui";
 import { api, errorMessage, qk } from "@/lib/api";
 import { unitIcon } from "@/components/learning/status";
 import { AccessBanner } from "@/components/access/access-banner";
 import { ReadinessSummary } from "@/components/readiness/summary";
-import { PageRail } from "@/components/shell/app-shell";
+import { BountiesCard, TargetCard, ActivityCard } from "@/components/gamification/home-widgets";
+import { CountUp, stagger } from "@/components/motion";
 
 function greetingKey() {
   const h = new Date().getHours();
   return h < 12 ? "home.greetingMorning" : h < 18 ? "home.greetingAfternoon" : "home.greetingEvening";
 }
 
-function HomeRail() {
-  const t = useT();
-  const me = useQuery({ queryKey: qk.me, queryFn: api.me });
-  const access = useQuery({ queryKey: qk.access, queryFn: api.access });
-  const a = access.data;
-  return (
-    <PageRail>
-      {a && (
-        <RailCard
-          label={t("home.rail.accessLabel")}
-          status={t(`home.rail.state.${a.state}`)}
-          action={
-            <Link href="/billing" className={linkAction}>
-              {t("home.rail.review")} <ArrowRight className="h-4 w-4" aria-hidden />
-            </Link>
-          }
-        >
-          <p>{a.idle_days ? t("home.rail.idle", { n: a.idle_days }) : t("home.rail.idleZero")}</p>
-          <p className="mt-1">{t("home.rail.pauses", { n: a.pause_tokens_left })}</p>
-        </RailCard>
-      )}
-      {me.data && (
-        <RailCard label={t("home.rail.streakLabel")} number={me.data.streak_days}>
-          <p>{t("home.rail.streakBody")}</p>
-          <p className="mt-1">{t("home.rail.xp", { n: me.data.xp_total })}</p>
-        </RailCard>
-      )}
-    </PageRail>
-  );
-}
+const dayKey = (d: Date) => d.toISOString().slice(0, 10);
 
 export default function HomePage() {
   const t = useT();
   const me = useQuery({ queryKey: qk.me, queryFn: api.me });
+  const streak = useQuery({ queryKey: qk.streak, queryFn: api.myStreak });
   const enrollments = useQuery({ queryKey: qk.enrollments, queryFn: api.listEnrollments });
   const enrollment = enrollments.data?.[0];
   const next = useQuery({
@@ -75,66 +36,83 @@ export default function HomePage() {
     enabled: !!enrollment,
   });
 
-  if (enrollments.isError) return <ErrorState message={errorMessage(enrollments.error)} onRetry={() => enrollments.refetch()} />;
+  if (enrollments.isError) return <ErrorState mascot="concerned" message={errorMessage(enrollments.error)} onRetry={() => enrollments.refetch()} />;
 
   const Icon = next.data ? unitIcon[next.data.unit_type] : null;
   const today = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" });
+  const doneToday = streak.data?.active_days.includes(dayKey(new Date())) ?? false;
+  const firstName = me.data?.name.split(" ")[0] ?? "";
+  const kobi = me.data && !me.data.kobi_quiet;
 
   return (
-    <div className="flex flex-col gap-5">
-      <HomeRail />
+    <div className="flex w-full flex-col gap-5">
       {me.data ? (
-        <PageHero
-          eyebrow={t("home.eyebrow", { date: today })}
-          lead={t(greetingKey())}
-          accent={`${me.data.name.split(" ")[0] ?? ""}.`}
-          lede={t("home.lede")}
-          className="max-sm:pb-0 max-sm:pt-0"
-        />
+        <header className="flex items-end justify-between gap-4">
+          <div className="min-w-0">
+            <MonoLabel>{t("home.eyebrow", { date: today })}</MonoLabel>
+            <h1 className="mt-1 text-[clamp(1.5rem,2.4vw,2rem)] font-bold leading-[1.15] text-fg">
+              {t(greetingKey())} <span className="text-brand-primary">{firstName}</span>
+            </h1>
+            {/* On large screens Kobi says this from the Up next band instead. */}
+            <p className={cn("mt-1 text-body text-fg-muted", kobi && "lg:hidden")}>{kobi ? (doneToday ? t("home.kobiStreakSafe") : t("home.kobiHello")) : t("home.lede")}</p>
+          </div>
+          {kobi && (
+            <span className="hidden shrink-0 sm:block lg:hidden">
+              <Kobi pose={doneToday ? "streak" : "hello"} size={72} decorative />
+            </span>
+          )}
+        </header>
       ) : (
-        <Skeleton className="h-40 w-full max-w-lg" />
+        <div className="flex flex-col gap-2.5"><Skeleton className="h-3 w-32" /><Skeleton className="h-9 w-[min(380px,80%)]" /></div>
       )}
 
       <AccessBanner />
 
-      <InverseBand className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <MonoLabel tone="inverse">{t("home.continueLabel")}</MonoLabel>
-          {next.data && Icon ? (
-            <>
-              <h2 className="mt-3 flex items-center gap-3 text-[28px] font-bold leading-tight tracking-[-0.05em]">
-                <Icon className="h-6 w-6 shrink-0 text-inverse-label" aria-hidden />
-                <span className="min-w-0 truncate">{next.data.unit_title}</span>
-              </h2>
-              <p className="mt-1 text-small text-inverse-muted">{t("home.inModule", { module: next.data.module_title, level: next.data.level_name })}</p>
-            </>
-          ) : (
-            <div className="mt-3 flex flex-col gap-2">
-              <div aria-hidden className="h-7 w-full max-w-72 animate-pulse rounded-input bg-white/10" />
-              <div aria-hidden className="h-4 w-full max-w-48 animate-pulse rounded-input bg-white/10" />
-            </div>
-          )}
-        </div>
-        {next.data && (
-          <Link href={`/units/${next.data.unit_id}`} className={buttonClasses("inverse", "lg", "shrink-0")}>
-            {t("home.continue")} <ArrowRight className="h-5 w-5" aria-hidden />
-          </Link>
-        )}
-      </InverseBand>
-
-      {me.data && (enrollment || !me.data.kobi_quiet) && (
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          {enrollment && (
-            <Link href={`/learn/${enrollment.track_slug}`} className={buttonClasses("secondary")}>
-              {t("home.openPath")} <ArrowRight className="h-4 w-4" aria-hidden />
+      <div className="home-grid">
+        {/* The one primary action on the screen. */}
+        {/* Kobi stands in front of the band and breaks out of its top edge (large screens). */}
+        <div className="rise-in relative [grid-area:next]" style={stagger(0)}>
+        <InverseBand className={cn("flex h-full min-h-[220px] flex-col justify-between gap-5 sm:flex-row sm:items-end", kobi && "lg:pr-[250px]")}>
+          <div className="min-w-0">
+            <MonoLabel tone="inverse">{t("home.continueLabel")}</MonoLabel>
+            {next.data ? (
+              <>
+                <p className="mt-3 flex flex-wrap items-center gap-x-2 font-mono text-caption text-inverse-muted">
+                  {Icon && <Icon className="h-4 w-4" aria-hidden />}
+                  <span>{next.data.level_name}</span>
+                  <span aria-hidden>/</span>
+                  <span>{next.data.module_title}</span>
+                </p>
+                <h2 className="mt-1 text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.1]">{next.data.unit_title}</h2>
+              </>
+            ) : (
+              <div className="mt-3 flex flex-col gap-2">
+                <div aria-hidden className="h-4 w-40 animate-pulse rounded-input bg-white/15" />
+                <div aria-hidden className="h-8 w-64 animate-pulse rounded-input bg-white/15" />
+              </div>
+            )}
+          </div>
+          {next.data && (
+            <Link href={`/units/${next.data.unit_id}`} className={buttonClasses("inverse", "lg", "w-full shrink-0 sm:w-auto")}>
+              {t("home.continue")} <ArrowRight className="h-5 w-5" aria-hidden />
             </Link>
           )}
-          {!me.data.kobi_quiet && <SpeechBubble pose="hello" size={72}>{t("home.kobiHello")}</SpeechBubble>}
+        </InverseBand>
+        {kobi && (
+          <div aria-hidden className="pointer-events-none absolute -top-12 right-3 hidden lg:block">
+            <span className="pop-scale absolute right-[196px] top-4 w-max max-w-[260px] rounded-card rounded-br-[4px] bg-surface-raised px-3.5 py-2.5 text-small font-bold leading-snug text-fg shadow-overlay" style={stagger(3)}>
+              {doneToday ? t("home.kobiStreakSafe") : t("home.kobiHello")}
+            </span>
+            <Kobi pose={doneToday ? "streak" : "hello"} size={230} decorative />
+          </div>
+        )}
         </div>
-      )}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Panel>
+        <div className="rise-in [grid-area:target]" style={stagger(1)}>
+          <TargetCard />
+        </div>
+
+        <Panel className="rise-in flex flex-col shadow-card [grid-area:path]" style={stagger(2)}>
           <PanelHeading
             label={t("home.pathLabel")}
             action={
@@ -147,31 +125,33 @@ export default function HomePage() {
           />
           {enrollment ? (
             <>
-              <h3 className="mt-3 text-[24px] font-bold leading-tight tracking-[-0.04em]">{enrollment.track_name}</h3>
-              <ProgressBar className="mt-4" value={enrollment.percent} label={t("common.percentComplete", { n: enrollment.percent })} />
-              <p className="mt-2 text-small text-fg-muted">
-                {t("common.percentComplete", { n: enrollment.percent })} · {t("home.cohort", { name: enrollment.cohort_name })}
-              </p>
+              <h3 className="mt-2 text-h2">{enrollment.track_name}</h3>
+              <p className="mt-1 text-small text-fg-muted">{t("home.cohort", { name: enrollment.cohort_name })}</p>
+              <div className="mt-5 flex items-center gap-3">
+                <ProgressBar value={enrollment.percent} label={t("common.percentComplete", { n: enrollment.percent })} />
+                <CountUp value={enrollment.percent} suffix="%" className="shrink-0 font-mono text-small font-semibold text-brand-primary" />
+              </div>
+              <div className="min-h-5 flex-1" />
+              <Link href={`/learn/${enrollment.track_slug}`} className={buttonClasses("secondary", "md", "w-full")}>
+                {t("home.openPath")}
+              </Link>
             </>
           ) : (
-            <Skeleton className="mt-3 h-16 w-full" />
+            <SkeletonText lines={3} className="mt-3" />
           )}
-          <div className="mt-5 grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
-            <div>
-              <h3 className="flex items-center gap-2 text-small font-semibold">
-                <Target className="h-4 w-4 text-brand-primary" aria-hidden /> {t("home.todayGoal")}
-              </h3>
-              <p className="mt-1 text-small text-fg-muted">{t("home.todayGoalBody")}</p>
-            </div>
-            <div>
-              <h3 className="flex items-center gap-2 text-small font-semibold">
-                <CalendarDays className="h-4 w-4 text-brand-primary" aria-hidden /> {t("home.upcoming")}
-              </h3>
-              <p className="mt-1 text-small text-fg-muted">{t("home.noUpcoming")}</p>
-            </div>
-          </div>
         </Panel>
-        <ReadinessSummary />
+
+        <div className="rise-in [grid-area:ready]" style={stagger(3)}>
+          <ReadinessSummary className="h-full shadow-card" />
+        </div>
+
+        <div className="rise-in self-start [grid-area:activity]" style={stagger(4)}>
+          <ActivityCard />
+        </div>
+
+        <div className="rise-in [grid-area:bounty]" style={stagger(5)}>
+          <BountiesCard wide />
+        </div>
       </div>
     </div>
   );

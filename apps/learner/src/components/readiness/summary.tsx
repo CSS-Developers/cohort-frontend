@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CheckCircle2, Circle } from "lucide-react";
-import { Chip, linkAction, Panel, PanelHeading, Skeleton, useT } from "@cohort/ui";
+import { Chip, linkAction, Panel, PanelHeading, useT, SkeletonCard } from "@cohort/ui";
 import { api, qk } from "@/lib/api";
 import { useCurrentTrack } from "@/lib/use-track";
 
@@ -13,7 +13,7 @@ export function ReadinessSummary({ className }: { className?: string }) {
   const code = track?.flagship_exam_code ?? "";
   const q = useQuery({ queryKey: qk.readiness(code), queryFn: () => api.readiness(code), enabled: !!code });
   if (!code) return null;
-  if (!q.data) return q.isError ? null : <Skeleton className="h-40 w-full" />;
+  if (!q.data) return q.isError ? null : <SkeletonCard lines={3} />;
   const r = q.data;
   const gates = [
     { met: r.gate.projects.met, label: t("readiness.gateProjects") },
@@ -31,13 +31,13 @@ export function ReadinessSummary({ className }: { className?: string }) {
           </Link>
         }
       />
-      <h3 className="mt-3 flex flex-wrap items-center gap-2 text-[24px] font-bold leading-tight tracking-[-0.04em]">
+      <h3 className="mt-3 flex flex-wrap items-center gap-2 text-[24px] font-bold leading-tight tracking-[-0.02em]">
         {r.exam_name}
         {r.ready && <Chip tone="success" icon={<CheckCircle2 className="h-3 w-3" aria-hidden />}>{t("readiness.readyToBook")}</Chip>}
       </h3>
       <ul className="mt-3 flex flex-col">
         {gates.map((g) => (
-          <li key={g.label} className="flex items-center justify-between gap-3 border-t border-border py-2 text-small">
+          <li key={g.label} className="flex items-center justify-between gap-3 py-2 text-small">
             <span className={g.met ? "text-fg" : "text-fg-muted"}>{g.label}</span>
             {g.met ? <CheckCircle2 className="h-4 w-4 shrink-0 text-status-success" aria-label={t("readiness.met")} /> : <Circle className="h-4 w-4 shrink-0 text-fg-muted" aria-label={t("readiness.notMet")} />}
           </li>

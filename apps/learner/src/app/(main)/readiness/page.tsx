@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, BookOpen, CheckCircle2, Circle, GraduationCap, Upload } from "lucide-react";
 import type { Readiness } from "@cohort/api-client";
-import { Button, Card, Chip, EmptyState, ErrorState, Field, HeroStat, Input, Kobi, linkAction, PageHero, RailCard, Skeleton, Tabs, buttonClasses, cn, useT } from "@cohort/ui";
+import { Button, Card, Chip, EmptyState, ErrorState, Field, HeroStat, Input, Kobi, linkAction, PageHero, RailCard, Tabs, buttonClasses, cn, useT, SkeletonCard, SkeletonRows } from "@cohort/ui";
 import { api, errorMessage, qk } from "@/lib/api";
 import { PageRail } from "@/components/shell/app-shell";
 import { formatDate } from "@/lib/format";
@@ -59,14 +59,14 @@ function MockHistoryChart({ history, target }: { history: Readiness["mock_histor
         <summary className="min-h-touch cursor-pointer py-2 font-semibold">{t("readiness.showTable")}</summary>
         <table className="w-full max-w-sm text-left">
           <thead>
-            <tr className="border-b border-ink">
+            <tr className="">
               <th scope="col" className="py-1">{t("readiness.date")}</th>
               <th scope="col" className="py-1">{t("readiness.score")}</th>
             </tr>
           </thead>
           <tbody>
             {history.map((h) => (
-              <tr key={h.date} className="border-b border-border">
+              <tr key={h.date} className="">
                 <td className="py-1">{formatDate(h.date)}</td>
                 <td className="py-1">{h.score}%</td>
               </tr>
@@ -81,7 +81,7 @@ function MockHistoryChart({ history, target }: { history: Readiness["mock_histor
 function Gate({ met, title, detail }: { met: boolean; title: string; detail: string }) {
   const t = useT();
   return (
-    <li className={cn("flex gap-3 rounded-card border border-ink px-3 py-2", met ? "bg-status-success/10" : "bg-surface-base")}>
+    <li className={cn("flex gap-3 rounded-card px-3 py-2", met ? "bg-status-success/10" : "bg-surface-sunken")}>
       {met ? <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-status-success" aria-hidden /> : <Circle className="mt-0.5 h-5 w-5 shrink-0 text-fg-muted" aria-hidden />}
       <div>
         <p className="text-small font-semibold">
@@ -116,7 +116,7 @@ function OfficialResult({ r }: { r: Readiness }) {
       <fieldset className="flex flex-wrap gap-2">
         <legend className="mb-1 text-small font-semibold">{t("readiness.officialQ")}</legend>
         {(["yes", "no"] as const).map((v) => (
-          <label key={v} className={cn("flex min-h-touch cursor-pointer items-center gap-2 rounded-input border border-ink px-3 text-small font-semibold", passed === v ? "bg-brand-primary/10" : "bg-surface-raised")}>
+          <label key={v} className={cn("flex min-h-touch cursor-pointer items-center gap-2 rounded-input px-3 text-small font-semibold", passed === v ? "bg-brand-primary/10" : "bg-surface-sunken")}>
             <input type="radio" name="official" checked={passed === v} onChange={() => setPassed(v)} className="h-4 w-4" />
             {v === "yes" ? t("readiness.iPassed") : t("readiness.iDidNotPass")}
           </label>
@@ -145,13 +145,13 @@ export default function ReadinessPage() {
   const code = track?.flagship_exam_code ?? "";
   const q = useQuery({ queryKey: qk.readiness(code), queryFn: () => api.readiness(code), enabled: !!code });
 
-  if (!isLoading && !code) return <EmptyState illustration={<Kobi pose="focused" size={96} decorative />} title={t("readiness.noExam")} />;
-  if (q.isError) return <ErrorState message={errorMessage(q.error)} onRetry={() => q.refetch()} />;
+  if (!isLoading && !code) return <EmptyState mascot="thinking" title={t("readiness.noExam")} />;
+  if (q.isError) return <ErrorState mascot="concerned" message={errorMessage(q.error)} onRetry={() => q.refetch()} />;
   if (!q.data)
     return (
       <div className="flex flex-col gap-4">
-        <Skeleton className="h-24 w-full" />
-        <Skeleton className="h-64 w-full" />
+        <SkeletonCard lines={2} media />
+        <SkeletonRows rows={5} />
       </div>
     );
   const r = q.data;
@@ -277,7 +277,7 @@ export default function ReadinessPage() {
             <ul className="flex flex-col gap-2">
               {r.practise_next.map((p) => (
                 <li key={p.unit_id + p.objective}>
-                  <Link href={`/units/${p.unit_id}`} className="flex min-h-touch items-center gap-3 rounded-input border border-ink bg-surface-base px-3 py-2 hover:bg-surface-sunken">
+                  <Link href={`/units/${p.unit_id}`} className="flex min-h-touch items-center gap-3 rounded-input bg-surface-base px-3 py-2 hover:bg-surface-sunken">
                     <BookOpen className="h-4 w-4 shrink-0 text-brand-primary" aria-hidden />
                     <span className="min-w-0 flex-1">
                       <span className="block text-small font-semibold">{p.unit_title}</span>
@@ -303,7 +303,7 @@ export default function ReadinessPage() {
       {tab === "exams" && (
       <div role="tabpanel" id="panel-exams" aria-labelledby="tab-exams" className="flex flex-col gap-4">
       {r.ready && (
-        <Card className="flex flex-col gap-3 border-l-4 border-l-status-success p-5">
+        <Card className="flex flex-col gap-3 p-5">
           <h2 className="text-h2">{t("readiness.bookTitle")}</h2>
           <ol className="flex list-decimal flex-col gap-1 pl-5 text-small">
             {(["voucher", "schedule", "prepare", "report"] as const).map((k) => (

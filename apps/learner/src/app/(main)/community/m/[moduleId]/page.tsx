@@ -4,10 +4,12 @@ import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { CheckCircle2, MessageSquare, Plus } from "lucide-react";
-import { Button, Card, Chip, EmptyState, ErrorState, Field, Input, Kobi, Skeleton, Textarea, useT } from "@cohort/ui";
+import { MessageSquare, Plus } from "lucide-react";
+import { Button, Card, cn, EmptyState, ErrorState, Field, Input, Textarea, useT, SkeletonRows } from "@cohort/ui";
 import { api, errorMessage, fieldError, qk, type FieldError } from "@/lib/api";
 import { formatDate } from "@/lib/format";
+import { CommunityRail } from "@/components/community/community-rail";
+import { DoneMark } from "@/components/learning/status";
 
 export default function ModuleThreadsPage() {
   const t = useT();
@@ -26,10 +28,11 @@ export default function ModuleThreadsPage() {
   const moduleTitle = q.data?.[0]?.module_title;
 
   return (
-    <div className="mx-auto flex max-w-[760px] flex-col gap-4">
+    <div className="flex w-full flex-col gap-4">
+      <CommunityRail moduleId={moduleId} />
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1">
-          <p className="font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">{t("community.eyebrow")}</p>
+          <p className="text-caption font-semibold uppercase tracking-[0.08em] text-fg-muted">{t("community.eyebrow")}</p>
           <h1 className="text-[clamp(1.875rem,3.2vw,2.5rem)] font-bold leading-[1.02] tracking-[-0.045em]">{moduleTitle ?? t("community.title")}</h1>
         </div>
         {!open && (
@@ -62,30 +65,29 @@ export default function ModuleThreadsPage() {
       )}
 
       {q.isError ? (
-        <ErrorState message={errorMessage(q.error)} onRetry={() => q.refetch()} />
+        <ErrorState mascot="concerned" message={errorMessage(q.error)} onRetry={() => q.refetch()} />
       ) : !q.data ? (
-        <Skeleton className="h-40 w-full" />
+        <SkeletonRows rows={4} />
       ) : q.data.length === 0 ? (
-        <EmptyState illustration={<Kobi pose="hello" size={96} decorative />} title={t("community.empty")} body={t("community.emptyBody")} />
+        <EmptyState mascot="thinking" title={t("community.empty")} body={t("community.emptyBody")} />
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="grid gap-2 min-[1700px]:grid-cols-2 min-[1700px]:gap-3">
           {q.data.map((th) => (
             <li key={th.id}>
-              <Link href={`/community/t/${th.id}`} className="block rounded-card">
-                <Card className="flex flex-col gap-1 hover:bg-surface-sunken">
+              <Link href={`/community/t/${th.id}`} className="lift flex h-full items-center gap-4 rounded-card bg-surface-raised p-4 shadow-card sm:p-5">
+                {/* Reply count leads: it's what people scan for. */}
+                <span className={cn("flex w-12 shrink-0 flex-col items-center rounded-tile py-1.5", th.solved ? "bg-status-success/10 text-status-success" : "bg-fg/[0.06] text-fg")}>
+                  <span className="font-mono text-h3 font-semibold leading-none">{th.reply_count}</span>
+                  <MessageSquare className="mt-1 h-3.5 w-3.5 opacity-70" aria-hidden />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-1">
                   <span className="text-body font-semibold">{th.title}</span>
                   <span className="flex flex-wrap items-center gap-2 text-caption text-fg-muted">
-                    {th.author} · {formatDate(th.created_at, { day: "numeric", month: "short" })}
-                    <span className="inline-flex items-center gap-1">
-                      <MessageSquare className="h-3.5 w-3.5" aria-hidden /> {th.reply_count === 1 ? t("community.replyOne") : t("community.replies", { n: th.reply_count })}
-                    </span>
-                    {th.solved && (
-                      <Chip tone="success" icon={<CheckCircle2 className="h-3 w-3" aria-hidden />}>
-                        {t("community.answered")}
-                      </Chip>
-                    )}
+                    {th.author} · <span className="font-mono">{formatDate(th.created_at, { day: "numeric", month: "short" })}</span>
+                    <span className="sr-only">{th.reply_count === 1 ? t("community.replyOne") : t("community.replies", { n: th.reply_count })}</span>
+                    {th.solved && <DoneMark label={t("community.answered")} />}
                   </span>
-                </Card>
+                </span>
               </Link>
             </li>
           ))}

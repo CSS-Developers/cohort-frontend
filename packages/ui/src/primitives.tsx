@@ -5,8 +5,9 @@
  * when replacing these with the shadcn/ui-based versions.
  */
 import * as React from "react";
-import { AlertTriangle, Check, Copy, Info, Loader2, RefreshCw, WifiOff, X, XCircle } from "lucide-react";
+import { Check, Copy, Loader2, RefreshCw, WifiOff, X, XCircle } from "lucide-react";
 import { buttonClasses, cn, type ButtonSize, type ButtonVariant } from "./styles";
+import { Kobi, type KobiPose } from "./mascot";
 
 /* ---------- Basics ---------- */
 
@@ -24,7 +25,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function 
   return (
     <button
       ref={ref}
-      className={buttonClasses(variant, size, cn("disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0", className))}
+      className={buttonClasses(variant, size, cn("disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:active:translate-y-0", className))}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       {...rest}
@@ -46,7 +47,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={cn(
-        "inline-flex min-h-touch min-w-touch items-center justify-center rounded-input text-fg hover:bg-surface-sunken",
+        "inline-flex min-h-touch min-w-touch items-center justify-center rounded-input text-fg transition-colors hover:bg-surface-sunken active:scale-95",
         "focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary",
         className,
       )}
@@ -58,43 +59,27 @@ export function IconButton({
 }
 
 export function Card({ className, ...rest }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("rounded-card border border-ink bg-surface-raised p-4", className)} {...rest} />;
+  return <div className={cn("rounded-card bg-surface-raised p-4 shadow-card", className)} {...rest} />;
 }
 
 export type Tone = "neutral" | "success" | "warning" | "danger" | "info" | "brand";
+/*
+ * Status tags (Build Mode): small 6px corners, a tinted fill and coloured text, no outline.
+ * Colour always comes with an icon or words (§18.1). Gold is kept for XP, so "brand" is cobalt.
+ */
 const toneBg: Record<Tone, string> = {
-  neutral: "bg-surface-sunken text-fg",
-  success: "bg-status-success/15 text-fg",
-  warning: "bg-status-warning/15 text-fg",
-  danger: "bg-status-danger/15 text-fg",
-  info: "bg-status-info/15 text-fg",
-  brand: "bg-brand-secondary text-brand-on-secondary",
-};
-const toneIcon: Record<Tone, string> = {
-  neutral: "text-fg-muted",
-  success: "text-status-success",
-  warning: "text-status-warning",
-  danger: "text-status-danger",
-  info: "text-status-info",
-  brand: "text-brand-on-secondary",
+  neutral: "bg-fg/[0.06] text-fg-muted",
+  success: "bg-status-success/10 text-status-success",
+  warning: "bg-caution/15 text-status-warning",
+  danger: "bg-status-danger/10 text-status-danger",
+  info: "bg-brand-primary/10 text-brand-primary",
+  brand: "bg-brand-primary/10 text-brand-primary",
 };
 
-/**
- * Chip. Status chips always carry an icon and a word, never colour alone (§18.1).
- * The word uses body text colour so small text keeps 4.5:1 contrast on the tint;
- * the icon carries the status colour. 6px corners per §18.3 ("6px inputs and chips").
- * The brand tone is a highlight (§18.1 brand-secondary role): yellow with dark text.
- */
 export function Chip({ tone = "neutral", icon, children, className }: { tone?: Tone; icon?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 whitespace-nowrap rounded-input border border-ink px-2 py-0.5 text-caption font-semibold",
-        toneBg[tone],
-        className,
-      )}
-    >
-      {icon && <span className={cn("inline-flex", toneIcon[tone])}>{icon}</span>}
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-[6px] px-2 py-1 text-caption font-semibold leading-none", toneBg[tone], className)}>
+      {icon && <span className="inline-flex">{icon}</span>}
       {children}
     </span>
   );
@@ -118,7 +103,7 @@ export function Field({
   const describedBy = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(" ") || undefined;
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-small font-medium text-fg">
+      <label htmlFor={id} className="text-small font-bold text-fg">
         {label}
       </label>
       {children({ id, "aria-describedby": describedBy, "aria-invalid": error ? true : undefined })}
@@ -136,16 +121,17 @@ export function Field({
   );
 }
 
-// Inputs use surface-sunken, the role §18.1 gives inputs, with a >= 3:1 control outline (WCAG 1.4.11).
+// Filled inputs (Build Mode): a flat tonal fill with no outline, underline or lip. Fields are always
+// labelled, and focus gets a 2px cobalt ring; errors get a 2px danger ring.
 const inputBase =
-  "w-full rounded-input border border-control bg-surface-sunken px-3 text-small text-fg placeholder:text-fg-muted " +
-  "focus:outline focus:outline-2 focus:outline-brand-primary aria-[invalid=true]:border-status-danger";
+  "w-full appearance-none rounded-input border-0 bg-fg/[0.07] px-3.5 text-body text-fg placeholder:text-fg-muted transition-[box-shadow,background-color] duration-150 " +
+  "hover:bg-fg/[0.1] focus:bg-fg/[0.04] focus:outline-none focus:shadow-[0_0_0_2px_rgb(var(--brand-primary))] aria-[invalid=true]:shadow-[0_0_0_2px_rgb(var(--status-danger))] disabled:opacity-60";
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(function Input(
   { className, ...rest },
   ref,
 ) {
-  return <input ref={ref} className={cn(inputBase, "min-h-touch", className)} {...rest} />;
+  return <input ref={ref} className={cn(inputBase, "min-h-[48px]", className)} {...rest} />;
 });
 
 export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement>>(
@@ -158,7 +144,7 @@ export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttrib
   { className, ...rest },
   ref,
 ) {
-  return <select ref={ref} className={cn(inputBase, "min-h-touch", className)} {...rest} />;
+  return <select ref={ref} className={cn(inputBase, "select-chevron min-h-[48px] pr-10", className)} {...rest} />;
 });
 
 export function Switch({
@@ -182,14 +168,14 @@ export function Switch({
         aria-checked={checked}
         onClick={() => onChange(!checked)}
         className={cn(
-          "relative h-7 w-12 shrink-0 rounded-pill border border-control transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary",
-          checked ? "bg-brand-primary" : "bg-surface-sunken",
+          "relative h-8 w-14 shrink-0 rounded-pill transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary",
+          checked ? "bg-brand-primary" : "bg-control/45",
         )}
       >
         <span
           className={cn(
-            "absolute left-0 top-[3px] h-5 w-5 rounded-pill border border-control bg-surface-raised transition-transform",
-            checked ? "translate-x-[22px]" : "translate-x-[2px]",
+            "absolute left-0 top-1 h-6 w-6 rounded-pill bg-white transition-transform",
+            checked ? "translate-x-[28px]" : "translate-x-1",
           )}
         />
       </button>
@@ -225,7 +211,7 @@ export function Tabs<T extends string>({
     }
   }
   return (
-    <div role="tablist" aria-label={label} className={cn("flex border-b border-ink", className)}>
+    <div role="tablist" aria-label={label} className={cn("flex gap-1 rounded-tile bg-surface-sunken p-1", className)}>
       {tabs.map((t, i) => (
         <button
           key={t.value}
@@ -240,8 +226,8 @@ export function Tabs<T extends string>({
           onKeyDown={(e) => onKey(e, i)}
           onClick={() => onChange(t.value)}
           className={cn(
-            "-mb-px inline-flex min-h-touch flex-1 items-center justify-center gap-2 border-b-2 px-3 text-small font-semibold",
-            value === t.value ? "border-brand-primary text-fg" : "border-transparent text-fg-muted hover:text-fg",
+            "inline-flex min-h-touch flex-1 items-center justify-center gap-2 rounded-input px-3 text-small font-bold transition-colors",
+            value === t.value ? "bg-surface-raised text-brand-primary" : "text-fg-muted hover:text-fg",
           )}
         >
           {t.icon}
@@ -286,13 +272,13 @@ export function Dialog({
         if (event.clientX < bounds.left || event.clientX >= bounds.right) event.currentTarget.close();
       }}
       className={cn(
-        "border border-ink bg-surface-raised p-0 text-fg shadow-overlay backdrop:bg-black/50",
+        "border-0 bg-surface-raised p-0 text-fg shadow-overlay backdrop:bg-black/50",
         side ? "fixed inset-y-0 m-0 h-dvh max-h-none max-w-full overflow-y-auto" : "w-[min(92vw,480px)] rounded-card",
         side === "left" && "left-0 right-auto w-72",
         side === "right" && "left-auto right-0 w-full sm:w-[380px]",
       )}
     >
-      <div className="flex items-center justify-between border-b border-ink px-4 py-2">
+      <div className="flex items-center justify-between px-5 pb-2 pt-4">
         <h2 id={titleId} className="text-h3">
           {title}
         </h2>
@@ -300,8 +286,8 @@ export function Dialog({
           <X className="h-4 w-4" />
         </IconButton>
       </div>
-      <div className="p-4">{children}</div>
-      {footer && <div className="flex justify-end gap-2 border-t border-ink px-4 py-3">{footer}</div>}
+      <div className="p-5">{children}</div>
+      {footer && <div className="flex justify-end gap-3 px-5 pb-5 pt-2">{footer}</div>}
     </dialog>
   );
 }
@@ -318,25 +304,35 @@ export function ProgressBar({ value, label, className, framed = true }: { value:
       aria-valuenow={pct}
       aria-valuemin={0}
       aria-valuemax={100}
-      className={cn("w-full overflow-hidden rounded-pill bg-surface-sunken", framed ? "h-2" : "h-1.5", className)}
+      className={cn("w-full overflow-hidden rounded-[3px] bg-surface-sunken", framed ? "h-2.5" : "h-1.5", className)}
     >
-      <div className="h-full rounded-pill bg-brand-primary transition-[width]" style={{ width: `${pct}%` }} />
+      {/* Build Mode bar: slim and square-ended. */}
+      <div className="h-full rounded-[3px] bg-brand-primary transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }}>
+        <div className="grow-x h-full w-full rounded-[3px] bg-brand-primary" />
+      </div>
     </div>
   );
 }
 
+/**
+ * Lesson callout, Build Mode: a quiet block with a solid tag in the style of compiler output
+ * (TIP / WARN / KEY). No tinted panel, no side stripe; the tag alone carries the kind.
+ */
 export function Callout({ kind = "tip", title, children }: { kind?: "tip" | "warning" | "key"; title?: string; children: React.ReactNode }) {
   const map = {
-    tip: { tone: "border-l-status-info bg-status-info/10", icon: <Info className="h-4 w-4 text-status-info" aria-hidden />, label: "Tip" },
-    warning: { tone: "border-l-status-warning bg-status-warning/10", icon: <AlertTriangle className="h-4 w-4 text-status-warning" aria-hidden />, label: "Warning" },
-    key: { tone: "border-l-brand-primary bg-brand-primary/10", icon: <Check className="h-4 w-4 text-brand-primary" aria-hidden />, label: "Key point" },
+    tip: { tag: "tip", tone: "bg-brand-primary text-brand-on", label: "Tip" },
+    warning: { tag: "warn", tone: "bg-caution text-[#1F1500]", label: "Warning" },
+    key: { tag: "key", tone: "bg-status-success text-surface-base", label: "Key point" },
   }[kind];
   return (
-    <aside className={cn("my-4 rounded-card border border-l-4 border-ink p-4", map.tone)}>
-      <p className="mb-1 flex items-center gap-2 text-small font-semibold text-fg">
-        {map.icon} {title ?? map.label}
-      </p>
-      <div className="text-body text-fg">{children}</div>
+    <aside aria-label={title ?? map.label} className="my-6 flex gap-3 rounded-tile bg-fg/[0.04] px-4 py-3.5">
+      <span aria-hidden className={cn("mt-[3px] h-fit shrink-0 rounded-[5px] px-1.5 py-px font-mono text-caption font-semibold uppercase tracking-[0.04em]", map.tone)}>
+        {map.tag}
+      </span>
+      <div className="min-w-0 text-body text-fg">
+        {title && <p className="font-semibold">{title}</p>}
+        {children}
+      </div>
     </aside>
   );
 }
@@ -344,8 +340,8 @@ export function Callout({ kind = "tip", title, children }: { kind?: "tip" | "war
 export function CodeBlock({ code, language }: { code: string; language?: string }) {
   const [copied, setCopied] = React.useState(false);
   return (
-    <div className="group relative my-4 overflow-hidden rounded-card border border-ink bg-surface-sunken">
-      <div className="flex items-center justify-between border-b border-ink px-3">
+    <div className="group relative my-4 overflow-hidden rounded-tile bg-surface-sunken">
+      <div className="flex items-center justify-between bg-fg/[0.04] px-3">
         <span className="font-mono text-caption text-fg-muted">{language ?? "code"}</span>
         <button
           type="button"
@@ -354,7 +350,7 @@ export function CodeBlock({ code, language }: { code: string; language?: string 
             setCopied(true);
             setTimeout(() => setCopied(false), 1500);
           }}
-          className="inline-flex min-h-touch items-center gap-1 rounded-input px-2 text-caption font-semibold text-fg-muted hover:text-fg"
+          className="inline-flex min-h-touch items-center gap-1 rounded-input px-2 text-caption font-bold text-fg-muted hover:text-fg"
         >
           {copied ? <Check className="h-3.5 w-3.5" aria-hidden /> : <Copy className="h-3.5 w-3.5" aria-hidden />}
           {copied ? "Copied" : "Copy"}
@@ -369,8 +365,82 @@ export function CodeBlock({ code, language }: { code: string; language?: string 
 
 /* ---------- Data and states (§19.4) ---------- */
 
-export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cn("animate-pulse rounded-input bg-surface-sunken", className)} />;
+/** A placeholder block with a soft light sweep (static with reduced motion or Data Saver). */
+export function Skeleton({ className, style }: { className?: string; style?: React.CSSProperties }) {
+  return <div aria-hidden className={cn("skeleton rounded-input", className)} style={style} />;
+}
+
+/** Lines of text; the last one is shorter, like a real paragraph. */
+export function SkeletonText({ lines = 3, className }: { lines?: number; className?: string }) {
+  return (
+    <div aria-hidden className={cn("flex flex-col gap-2", className)}>
+      {Array.from({ length: lines }, (_, i) => (
+        <Skeleton key={i} className="h-3.5" style={{ width: i === lines - 1 && lines > 1 ? "62%" : `${96 - i * 4}%` }} />
+      ))}
+    </div>
+  );
+}
+
+/** A card shaped like the panels it stands in for: label, heading, lines and an optional action. */
+export function SkeletonCard({ lines = 3, action = false, media = false, className }: { lines?: number; action?: boolean; media?: boolean; className?: string }) {
+  return (
+    <div aria-hidden className={cn("flex flex-col gap-4 rounded-card bg-surface-raised p-5 shadow-card", className)}>
+      <div className="flex items-center gap-3">
+        {media && <Skeleton className="h-11 w-11 shrink-0 rounded-tile" />}
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <Skeleton className="h-2.5 w-20" />
+          <Skeleton className="h-5 w-1/2" />
+        </div>
+      </div>
+      <SkeletonText lines={lines} />
+      {action && <Skeleton className="mt-1 h-11 w-36 rounded-input" />}
+    </div>
+  );
+}
+
+/** Rows of a list or table: avatar, two lines and a trailing value. */
+export function SkeletonRows({ rows = 4, className }: { rows?: number; className?: string }) {
+  return (
+    <div aria-hidden className={cn("flex flex-col gap-1 rounded-card bg-surface-raised p-2 shadow-card", className)}>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="flex items-center gap-3 rounded-tile px-3 py-3" style={{ opacity: 1 - i * 0.12 }}>
+          <Skeleton className="h-9 w-9 shrink-0 rounded-pill" />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <Skeleton className="h-3.5" style={{ width: `${70 - (i % 3) * 12}%` }} />
+            <Skeleton className="h-3 w-1/3" />
+          </div>
+          <Skeleton className="h-4 w-12" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** A whole page while its data loads: eyebrow, title, lede, then a grid of cards. */
+export function SkeletonPage({ cards = 3, className }: { cards?: number; className?: string }) {
+  return (
+    <div aria-hidden className={cn("flex w-full flex-col gap-6", className)}>
+      <div className="flex flex-col gap-2.5">
+        <Skeleton className="h-3 w-28" />
+        <Skeleton className="h-9 w-[min(420px,80%)]" />
+        <Skeleton className="h-4 w-[min(560px,90%)]" />
+      </div>
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {Array.from({ length: cards }, (_, i) => (
+          <SkeletonCard key={i} lines={i % 2 ? 2 : 3} action={i === 0} media />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Kobi on a soft stage: the mascot carries the mood of empty, locked and error screens. */
+function MascotStage({ pose }: { pose: KobiPose; tone?: "brand" | "danger" }) {
+  return (
+    <span aria-hidden className="rise-in relative flex h-36 w-36 items-center justify-center">
+      <Kobi pose={pose} size={136} decorative className="relative" />
+    </span>
+  );
 }
 
 export function EmptyState({
@@ -378,27 +448,40 @@ export function EmptyState({
   body,
   action,
   illustration,
+  mascot,
 }: {
   title: string;
   body?: string;
   action?: React.ReactNode;
   illustration?: React.ReactNode;
+  /** Show Kobi in this pose (learner app). Takes the place of `illustration`. */
+  mascot?: KobiPose;
 }) {
   return (
     <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-      {illustration}
-      <h3 className="text-h3 text-fg">{title}</h3>
-      {body && <p className="max-w-sm text-small text-fg-muted">{body}</p>}
-      {action}
+      {mascot ? <MascotStage pose={mascot} /> : illustration}
+      <h3 className="rise-in max-w-md font-display text-h2 text-fg" style={{ "--i": 1 } as React.CSSProperties}>
+        {title}
+      </h3>
+      {body && (
+        <p className="rise-in max-w-sm text-body text-fg-muted" style={{ "--i": 2 } as React.CSSProperties}>
+          {body}
+        </p>
+      )}
+      {action && (
+        <div className="rise-in mt-2" style={{ "--i": 3 } as React.CSSProperties}>
+          {action}
+        </div>
+      )}
     </div>
   );
 }
 
-export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+export function ErrorState({ message, onRetry, mascot }: { message: string; onRetry?: () => void; mascot?: KobiPose }) {
   return (
     <div role="alert" className="flex flex-col items-center gap-3 px-4 py-10 text-center">
-      <XCircle className="h-8 w-8 text-status-danger" aria-hidden />
-      <p className="max-w-sm text-small text-fg">{message}</p>
+      {mascot ? <MascotStage pose={mascot} tone="danger" /> : <XCircle className="h-8 w-8 text-status-danger" aria-hidden />}
+      <p className={cn("max-w-sm text-fg", mascot ? "text-body font-semibold" : "text-small")}>{message}</p>
       {onRetry && (
         <Button variant="secondary" icon={<RefreshCw className="h-4 w-4" aria-hidden />} onClick={onRetry}>
           Try again
@@ -420,7 +503,7 @@ export function OfflineBanner({ message }: { message: string }) {
 export function StatTile({ label, value, sub }: { label: string; value: React.ReactNode; sub?: React.ReactNode }) {
   return (
     <Card className="flex flex-col gap-1">
-      <span className="text-caption text-fg-muted">{label}</span>
+      <span className="text-caption font-bold uppercase tracking-[0.06em] text-fg-muted">{label}</span>
       <span className="text-h1 text-fg">{value}</span>
       {sub && <span className="text-caption text-fg-muted">{sub}</span>}
     </Card>
@@ -431,7 +514,7 @@ export function StatTile({ label, value, sub }: { label: string; value: React.Re
 
 /** Monospace section label above a title, e.g. "LEARNER HOME · TUE 17 NOV". Caption size (§18.2). */
 export function Eyebrow({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <p className={cn("font-mono text-caption uppercase tracking-[0.08em] text-fg-muted", className)}>{children}</p>;
+  return <p className={cn("font-mono text-caption font-semibold uppercase tracking-[0.06em] text-fg-muted", className)}>{children}</p>;
 }
 
 /** Highlights a word in a title with the brand colour (both themes pass AA). */
@@ -460,7 +543,7 @@ export function PageHeader({
     <header className={cn("flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between", className)}>
       <div className="flex min-w-0 flex-col gap-1">
         {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-        <h1 className="text-h1 tracking-tight text-fg">{title}</h1>
+        <h1 className="text-h1 text-fg">{title}</h1>
         {intro && <p className="text-small text-fg-muted">{intro}</p>}
       </div>
       {aside}

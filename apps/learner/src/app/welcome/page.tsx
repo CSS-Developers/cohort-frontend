@@ -1,248 +1,222 @@
 /*
- * Public landing page (§19.1) in branch A's layout: hero with a lab terminal and readiness card,
- * an outcomes strip, tracks, the method, access rules, certification and a closing call to action.
- * A server component with no client data, so it is fast and readable with JavaScript turned off.
- * Testimonials are left out on purpose: the spec allows real learners only, and there are none
- * before the pilot. Add them after the 200-learner pilot (§23).
+ * Public landing page (§19.1), the 3D-world pass (Dec 2026). The top of the page is a tour of
+ * Kobi's world: a small 3D world pinned behind the copy, and scrolling walks Kobi from
+ * island to island (the gate, a lesson, the terminal, the streak trail, the league, the castle
+ * where certificates get stamped, then night falls at the camp, where a signpost points to every
+ * track). Each stop does its thing when he arrives. After the tour it stays night: a question to answer, FAQs, the closing line, the footer. three.js loads after first paint; copy is plain page
+ * content. No invented user counts or testimonials (§23).
  */
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowRight, BookOpen, Check, Code2, FolderGit2, Gauge, Minus, PauseCircle, RotateCcw, ShieldCheck, Timer, Wallet } from "lucide-react";
-import { Kobi } from "@cohort/ui";
-import { buttonClasses, MonoLabel, translate } from "@cohort/ui/server";
+import { ArrowRight, BrainCircuit, Cloud, Code2, Cpu, Database, Plus, ShieldCheck } from "lucide-react";
+import { Wordmark } from "@cohort/ui";
+import { buttonClasses, cn, translate } from "@cohort/ui/server";
 import messages from "@/messages/en.json";
-import { SiteFooter, SiteNav } from "@/components/shell/site-chrome";
+import { SiteNav } from "@/components/shell/site-chrome";
+import { Reveal } from "@/components/landing/reveal";
+import { KineticTitle } from "@/components/landing/motion";
+import { WorldTour } from "@/components/world/world-tour";
+import { LessonCard } from "@/components/landing/lesson-card";
+import { DustKobi, PixelKobi } from "@/components/landing/kobi-art";
+import { SmoothScroll } from "@/components/landing/smooth-scroll";
 
 const t = (k: string, v?: Record<string, string | number>) => translate(messages, k, v);
+const v5 = messages.landing.v5;
+const w = messages.landing.world;
+const more = messages.landing.more;
 
-export const metadata: Metadata = { title: { absolute: "Cohort Learn: practice-first tech careers" } };
+const QS = [1, 2, 3].map((n) => ({
+  topic: t(`landing.v5.q${n}Topic`),
+  q: t(`landing.v5.q${n}`),
+  code: n === 1 ? v5.q1Code : undefined,
+  options: [t(`landing.v5.q${n}a`), t(`landing.v5.q${n}b`), t(`landing.v5.q${n}c`)],
+  answer: n === 3 ? 2 : 1,
+  hint: t(`landing.v5.h${n}`),
+}));
 
-// Static copy of the catalogue. In production, render GET /tracks here at build time.
+export const metadata: Metadata = { title: { absolute: "Cohort Learn: the fun way to learn real skills" } };
+
 const TRACKS = [
-  { key: "cybersecurity", code: "SEC", open: true },
-  { key: "cloud", code: "CLD", open: false },
-  { key: "data", code: "DAT", open: false },
-  { key: "ai", code: "AIM", open: false },
-  { key: "software", code: "SWE", open: false },
-  { key: "robotics", code: "ROB", open: false },
+  { key: "cybersecurity", Icon: ShieldCheck, tile: "bg-brand-primary", open: true },
+  { key: "cloud", Icon: Cloud, tile: "bg-sky", open: false },
+  { key: "data", Icon: Database, tile: "bg-gem", open: false },
+  { key: "ai", Icon: BrainCircuit, tile: "bg-flame", open: false },
+  { key: "software", Icon: Code2, tile: "bg-status-success", open: false },
+  { key: "robotics", Icon: Cpu, tile: "bg-[#0B0E14]", open: false },
 ] as const;
 
-const wrap = "mx-auto w-full max-w-[1240px] px-4 sm:px-8";
-const display = "font-bold [text-wrap:balance] tracking-[-0.06em] leading-[0.95]";
-
-function SectionHeading({ id, label, lead, accent, body, inverse = false }: { id: string; label: string; lead: string; accent: string; body?: string; inverse?: boolean }) {
-  return (
-    <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] md:items-end">
-      <div>
-        <MonoLabel tone={inverse ? "inverse" : "muted"}>{label}</MonoLabel>
-        <h2 id={id} className={`${display} mt-4 text-[clamp(2.25rem,5vw,3.75rem)] ${inverse ? "text-inverse-fg" : "text-fg"}`}>
-          {lead}
-          <br />
-          <span className={inverse ? "text-brand-secondary" : "text-brand-primary"}>{accent}</span>
-        </h2>
-      </div>
-      {body && <p className={inverse ? "text-body text-inverse-muted" : "text-body text-fg-muted"}>{body}</p>}
-    </div>
-  );
-}
+const col = "mx-auto w-full max-w-[1040px] px-5 sm:px-8";
+const titleCls = "mt-3 font-brand text-[clamp(2.3rem,4.8vw,3.8rem)] font-extrabold leading-[1] tracking-[-0.02em] text-white";
+const wide = "w-full uppercase tracking-[0.06em] sm:w-[340px]";
 
 export default function Welcome() {
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-dvh overflow-x-clip bg-surface-raised">
+      <SmoothScroll />
       <SiteNav />
 
       <main id="main">
-        {/* Hero */}
-        <section className={`${wrap} grid items-center gap-12 py-14 md:py-20 lg:grid-cols-2`}>
-          <div>
-            <MonoLabel className="flex items-center gap-2">
-              <span aria-hidden className="h-2 w-2 rounded-pill bg-status-success" />
-              {t("landing.a.kicker")}
-            </MonoLabel>
-            <h1 className={`${display} mt-6 text-[clamp(3rem,7vw,5.5rem)] text-fg`}>
-              {t("landing.a.heroLead")}
-              <br />
-              <span className="text-brand-primary">{t("landing.a.heroAccent")}</span>
-            </h1>
-            <p className="mt-6 max-w-[30rem] text-body text-fg-muted">{t("landing.body")}</p>
-            <div className="mt-8 flex flex-wrap items-center gap-5">
-              <Link href="/signup" className={buttonClasses("accent", "lg")}>
-                {t("landing.startFree")} <ArrowRight className="h-5 w-5" aria-hidden />
-              </Link>
-              <Link href="/login" className="inline-flex min-h-touch items-center gap-1 text-small font-semibold text-fg hover:underline">
-                {t("landing.haveAccount")} <ArrowRight className="h-4 w-4" aria-hidden />
-              </Link>
-            </div>
-          </div>
-
-          {/* Lab terminal and readiness card: an illustration of the product, so it is hidden from screen readers. */}
-          <div aria-hidden className="relative mx-auto w-full max-w-[560px] pb-24 pt-6">
-            <div className="rotate-[1.5deg] overflow-hidden rounded-card bg-inverse font-mono text-small text-inverse-fg shadow-overlay">
-              <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3 text-caption text-inverse-muted">
-                <span className="tracking-[0.3em]">●●●</span>
-                {t("landing.a.terminalTitle")}
-              </div>
-              <div className="flex flex-col gap-3 px-5 py-6 text-inverse-muted">
-                <p>
-                  <span className="text-inverse-label">01</span>&nbsp; <span className="text-brand-secondary">$</span> grep &quot;Failed password&quot; auth.log
-                </p>
-                <p>
-                  <span className="text-inverse-label">02</span>&nbsp; &nbsp; | awk &apos;&#123;print $11&#125;&apos; | sort | uniq -c
-                </p>
-                <p>
-                  <span className="text-inverse-label">03</span>&nbsp; <span className="text-brand-secondary">$</span> ./check
-                </p>
-                <p className="-mx-5 mt-1 flex items-center gap-2 bg-status-success/25 px-5 py-2 text-inverse-fg">
-                  <Check className="h-4 w-4" /> {t("landing.a.terminalResult")}
-                </p>
-              </div>
-            </div>
-            <div className="absolute -bottom-2 right-0 w-[240px] rounded-card border border-ink bg-surface-raised p-5 shadow-overlay sm:right-4">
-              <Kobi pose="focused" size={64} decorative className="absolute -top-14 left-4" />
-              <MonoLabel>{t("landing.a.readinessLabel")}</MonoLabel>
-              <p className="mt-3 text-h2 font-bold leading-tight tracking-[-0.03em]">{t("landing.a.readinessTitle")}</p>
-              <ul className="mt-3 flex flex-col text-caption text-fg">
-                <li className="flex items-center justify-between border-t border-border py-2">
-                  {t("landing.a.readinessMocks")} <Check className="h-4 w-4 text-status-success" />
-                </li>
-                <li className="flex items-center justify-between border-t border-border py-2">
-                  {t("landing.a.readinessProjects")} <Check className="h-4 w-4 text-status-success" />
-                </li>
-                <li className="flex items-center justify-between border-t border-border py-2">
-                  {t("landing.a.readinessDomains")} <Minus className="h-4 w-4 text-fg-muted" />
-                </li>
-              </ul>
-            </div>
-          </div>
-        </section>
-
-        {/* Outcomes strip */}
-        <section aria-label={t("landing.a.proofLabel")} className="bg-inverse">
-          <div className={`${wrap} flex flex-col gap-4 py-6 md:flex-row md:items-center md:justify-between`}>
-            <MonoLabel tone="inverse">{t("landing.a.proofLabel")}</MonoLabel>
-            {(["s1", "s2", "s3"] as const).map((k) => (
-              <p key={k} className="text-small font-semibold text-inverse-fg">
-                {t(`landing.a.proof.${k}`)}
-              </p>
-            ))}
-          </div>
-        </section>
-
-        {/* Tracks */}
-        <section id="tracks" aria-labelledby="tracks-h" className={`${wrap} scroll-mt-20 py-16 md:py-24`}>
-          <SectionHeading id="tracks-h" label={t("landing.a.tracksLabel")} lead={t("landing.a.tracksLead")} accent={t("landing.a.tracksAccent")} body={t("landing.tracksBody")} />
-          <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {TRACKS.map((tr, i) => (
-              <li key={tr.key} className={`flex flex-col gap-3 rounded-card border border-ink border-t-4 bg-surface-raised p-6 ${i % 2 ? "border-t-brand-secondary" : "border-t-brand-primary"}`}>
-                <MonoLabel>
-                  {`${tr.code} // 0${i + 1}`}
-                </MonoLabel>
-                <h3 className="text-[26px] font-bold leading-tight tracking-[-0.04em]">{t(`landing.tracks.${tr.key}.name`)}</h3>
-                <p className="flex-1 text-small text-fg-muted">{t(`landing.tracks.${tr.key}.body`)}</p>
-                {tr.open ? (
-                  <Link href="/signup" className="inline-flex min-h-touch items-center gap-1 text-small font-semibold text-brand-primary hover:underline">
-                    {t("landing.a.startTrack")} <ArrowRight className="h-4 w-4" aria-hidden />
+        <WorldTour
+          signs={TRACKS.map(({ key, open }) => ({ label: t(`landing.tracks.${key}.name`), note: open ? undefined : v5.soon, open }))}
+          stops={[
+            {
+              id: "start",
+              hero: true,
+              label: w.gate,
+              title: v5.heroTitle,
+              body: w.s1Body,
+              extra: (
+                <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                  <Link href="/signup" className={buttonClasses("primary", "lg", "whitespace-nowrap uppercase tracking-[0.06em]")}>
+                    {v5.start}
                   </Link>
-                ) : (
-                  <span className="inline-flex min-h-touch items-center font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">{t("landing.opensLater")}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* Method (dark section) */}
-        <section id="method" aria-labelledby="method-h" className="scroll-mt-16 bg-inverse">
-          <div className={`${wrap} py-16 md:py-24`}>
-            <SectionHeading id="method-h" inverse label={t("landing.a.methodLabel")} lead={t("landing.a.methodLead")} accent={t("landing.a.methodAccent")} body={t("landing.tracksBody")} />
-            <ol className="mt-12 grid gap-px overflow-hidden rounded-card bg-white/10 sm:grid-cols-2 lg:grid-cols-4">
-              {(
-                [
-                  ["learn", BookOpen],
-                  ["practise", Code2],
-                  ["build", FolderGit2],
-                  ["ready", Gauge],
-                ] as const
-              ).map(([k, Icon], i) => (
-                <li key={k} className="flex flex-col gap-3 bg-inverse p-6">
-                  <span className="flex items-center gap-3 font-mono text-small text-brand-secondary">
-                    0{i + 1}
-                    <Icon className="h-4 w-4 text-inverse-label" aria-hidden />
-                  </span>
-                  <h3 className="text-h2 font-bold tracking-[-0.03em] text-inverse-fg">{t(`landing.how.${k}.title`)}</h3>
-                  <p className="text-small text-inverse-muted">{t(`landing.how.${k}.body`)}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-
-        {/* Access */}
-        <section aria-labelledby="free-h" className={`${wrap} grid gap-10 py-16 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:py-24`}>
-          <div>
-            <MonoLabel>{t("landing.a.freeLabel")}</MonoLabel>
-            <h2 id="free-h" className={`${display} mt-4 text-[clamp(2.25rem,4.5vw,3.25rem)] text-fg`}>
-              {t("landing.freeTitle")}
-            </h2>
-            <p className="mt-4 text-body text-fg-muted">{t("landing.freeBody")}</p>
-          </div>
-          <ul className="flex flex-col">
-            {(
-              [
-                ["active", ShieldCheck],
-                ["nudge", Timer],
-                ["pause", PauseCircle],
-                ["back", RotateCcw],
-                ["pay", Wallet],
-              ] as const
-            ).map(([k, Icon]) => (
-              <li key={k} className="flex gap-4 border-t border-ink py-4 last:border-b">
-                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-brand-primary" aria-hidden />
-                <span className="text-small text-fg">{t(`landing.free.${k}`)}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* Certification */}
-        <section aria-labelledby="cert-h" className="border-t border-ink bg-surface-raised">
-          <div className={`${wrap} py-16 md:py-24`}>
-            <MonoLabel>{t("landing.a.certLabel")}</MonoLabel>
-            <h2 id="cert-h" className={`${display} mt-4 text-[clamp(2.25rem,4.5vw,3.25rem)] text-fg`}>
-              {t("landing.certTitle")}
-            </h2>
-            <div className="mt-10 grid gap-4 md:grid-cols-3">
-              {(["gate", "certs", "verify"] as const).map((k) => (
-                <div key={k} className="rounded-card border border-ink bg-surface-base p-6">
-                  <h3 className="text-h3">{t(`landing.cert.${k}.title`)}</h3>
-                  <p className="mt-2 text-small text-fg-muted">{t(`landing.cert.${k}.body`)}</p>
+                  <Link href="/login" className={"inline-flex min-h-[52px] items-center justify-center whitespace-nowrap rounded-input bg-white/10 px-6 font-semibold uppercase tracking-[0.06em] text-white transition-colors hover:bg-white/20"}>
+                    {v5.haveAccount}
+                  </Link>
                 </div>
+              ),
+            },
+            { id: "method", label: w.phone, title: v5.s2Title, body: v5.s1Body },
+            { id: "terminal", label: w.terminal, title: v5.s3Title, body: v5.s3Body },
+            { id: "streak", label: w.streak, title: w.s4Title, body: w.s4Body },
+            { id: "league", label: w.league, title: w.leagueTitle, body: w.leagueBody },
+            {
+              id: "certificate",
+              label: w.cert,
+              title: v5.s5Title,
+              body: v5.s5Body,
+              extra: (
+                <Link href="/verify/CHT-SEC-2027-04821" className="mt-6 inline-flex min-h-touch items-center gap-1.5 font-semibold text-brand-primary hover:underline">
+                  {t("landing.v2.certTry")} <ArrowRight className="h-4 w-4" aria-hidden />
+                </Link>
+              ),
+            },
+            {
+              id: "tracks",
+              dark: true,
+              label: w.camp,
+              title: v5.freeTitle,
+              body: v5.freeBody,
+              extra: (
+                <>
+                  <Link href="/signup" className={buttonClasses("inverse", "lg", "mt-7 whitespace-nowrap uppercase tracking-[0.06em]")}>
+                    {v5.freeCta}
+                  </Link>
+                  <p className="mt-9 font-mono text-caption font-bold uppercase tracking-[0.12em] text-white/55">{w.pickTrack}</p>
+                  <ul aria-label={v5.tracksAria} className="mt-3 flex max-w-[30rem] flex-wrap gap-2">
+                    {TRACKS.map(({ key, Icon, tile, open }) => (
+                      <li key={key}>
+                        <Link
+                          href={open ? "/signup" : "#tracks"}
+                          aria-disabled={!open || undefined}
+                          className={cn(
+                            "flex min-h-touch items-center gap-2 rounded-pill py-1.5 pl-1.5 pr-3.5 text-small font-semibold transition-colors",
+                            open ? "bg-white text-fg hover:bg-white/90" : "bg-white/[0.08] text-white/70 hover:bg-white/[0.14]",
+                          )}
+                        >
+                          <span aria-hidden className={cn("flex h-7 w-7 items-center justify-center rounded-pill text-white", tile, !open && "opacity-70")}>
+                            <Icon className="h-4 w-4" />
+                          </span>
+                          {t(`landing.tracks.${key}.name`)}
+                          {!open && <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-white/45">{v5.soon}</span>}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ),
+            },
+          ]}
+        />
+
+        {/* After the tour it stays night: try a question, the questions people ask, then the close. */}
+        <div className="night-sky text-white">
+          <Reveal as="section" aria-labelledby="try-h" className={`${col} grid min-h-[90vh] items-center gap-12 py-24 md:grid-cols-[1fr_1.25fr] md:gap-10`}>
+            <div>
+              <p className="font-mono text-caption font-bold uppercase tracking-[0.12em] text-[#9DB4FF]">{more.tryLabel}</p>
+              <KineticTitle id="try-h" text={more.tryTitle} className={titleCls} />
+              <p className="rv mt-5 max-w-[26rem] text-[1.06rem] leading-relaxed text-white/75">{more.tryBody}</p>
+            </div>
+            <LessonCard questions={QS} copy={{ right: v5.quizRight, next: v5.quizNext, pick: v5.quizPick }} />
+          </Reveal>
+
+          <Reveal as="section" aria-labelledby="faq-h" className={`${col} grid gap-10 py-24 md:grid-cols-[1fr_1.4fr] md:gap-16`}>
+            <div>
+              <p className="font-mono text-caption font-bold uppercase tracking-[0.12em] text-[#9DB4FF]">{more.faqLabel}</p>
+              <KineticTitle id="faq-h" text={more.faqTitle} className={titleCls} />
+              {/* Kobi, gathering out of dust as you scroll; push him around with the pointer */}
+              <DustKobi pose="thinking" className="mt-6 h-[360px] w-full max-w-[400px] md:h-[440px]" />
+            </div>
+            <div className="rv flex flex-col gap-3">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <details key={n} className="group rounded-[20px] bg-white/[0.06] transition-colors open:bg-white/[0.1] hover:bg-white/[0.09]">
+                  <summary className="flex min-h-touch cursor-pointer list-none items-center justify-between gap-4 px-6 py-5 font-brand text-[1.2rem] font-bold [&::-webkit-details-marker]:hidden">
+                    {t(`landing.more.q${n}`)}
+                    <Plus aria-hidden className="h-5 w-5 shrink-0 text-[#9DB4FF] transition-transform duration-300 [transition-timing-function:var(--expo)] group-open:rotate-45" />
+                  </summary>
+                  <p className="px-6 pb-6 text-[1.02rem] leading-relaxed text-white/75">{t(`landing.more.a${n}`)}</p>
+                </details>
               ))}
             </div>
-            <p className="mt-5 max-w-reading text-caption text-fg-muted">{t("landing.certNote")}</p>
-          </div>
-        </section>
+          </Reveal>
 
-        {/* Closing call to action */}
-        <section aria-labelledby="cta-h" className={`${wrap} flex flex-col items-start gap-6 py-16 md:py-24 lg:flex-row lg:items-end lg:justify-between`}>
-          <div>
-            <MonoLabel>{t("landing.a.ctaLabel")}</MonoLabel>
-            <h2 id="cta-h" className={`${display} mt-4 text-[clamp(2.5rem,6vw,4.5rem)] text-fg`}>
-              {t("landing.a.ctaLead")}
-              <br />
-              <span className="text-brand-primary">{t("landing.a.ctaAccent")}</span>
-            </h2>
-          </div>
-          <div className="flex items-end gap-4">
-            <Kobi pose="hello" size={96} decorative />
-            <Link href="/signup" className={buttonClasses("accent", "lg")}>
-              {t("landing.startFree")} <ArrowRight className="h-5 w-5" aria-hidden />
-            </Link>
-          </div>
-        </section>
+          {/* Close: a big centred line and button, Kobi waving off, then the wave into the footer. */}
+          <Reveal as="section" aria-labelledby="close-h" className="relative pt-24">
+            <div className={`${col} rv flex flex-col items-center text-center`}>
+              <KineticTitle id="close-h" text={v5.closeTitle} className="font-brand text-[clamp(2.8rem,6.5vw,5.2rem)] font-extrabold leading-[1] tracking-[-0.025em] text-white" />
+              <Link href="/signup" className={buttonClasses("primary", "lg", `${wide} mt-9`)}>
+                {v5.start}
+              </Link>
+            </div>
+            {/* Kobi in pixels, stacking up block by block as you scroll in */}
+            <div className="relative z-10 mx-auto mt-8 flex justify-center">
+              <PixelKobi pose="hello" className="h-[320px] w-[320px] sm:h-[400px] sm:w-[400px]" />
+            </div>
+            <svg aria-hidden viewBox="0 0 1440 120" preserveAspectRatio="none" className="mt-4 block h-[120px] w-full text-brand-primary">
+              <path d="M0 40 C 240 40 300 110 520 110 L 920 110 C 1140 110 1200 40 1440 40 L1440 120 L0 120 Z" fill="currentColor" />
+            </svg>
+          </Reveal>
+        </div>
       </main>
 
-      <SiteFooter />
+      <footer className="bg-brand-primary text-white">
+        <div className={`${col} grid gap-10 pb-14 pt-6 sm:grid-cols-2 md:grid-cols-4`}>
+          <div>
+            <Link href="/welcome" aria-label={t("shell.appName")} className="inline-flex min-h-touch items-center">
+              <Wordmark className="text-white" />
+            </Link>
+            <p className="mt-2 text-small text-white/70">{t("site.tagline")}</p>
+          </div>
+          {(
+            [
+              ["colLearn", [["/welcome#tracks", v5.tracks], ["/welcome#method", v5.how]]],
+              ["colAccount", [["/signup", v5.signup], ["/login", v5.login]]],
+              [
+                "colTrust",
+                [
+                  ["/verify", t("landing.footer.verify")],
+                  ["/legal#privacy", t("landing.footer.privacy")],
+                  ["/legal#terms", t("landing.footer.terms")],
+                  ["/legal#disclosure", t("landing.footer.disclosure")],
+                ],
+              ],
+            ] as const
+          ).map(([k, links]) => (
+            <nav key={k} aria-label={t(`landing.v5.${k}`)}>
+              <p className="font-brand text-[1.05rem] font-extrabold">{t(`landing.v5.${k}`)}</p>
+              <ul className="mt-2 flex flex-col">
+                {links.map(([href, label]) => (
+                  <li key={href}>
+                    <Link href={href} className="inline-flex min-h-touch items-center text-small font-semibold text-white/75 hover:text-white">
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          ))}
+        </div>
+      </footer>
     </div>
   );
 }

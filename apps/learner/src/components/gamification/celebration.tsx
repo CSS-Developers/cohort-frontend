@@ -17,7 +17,7 @@ export function Celebration({ title, body, pose = "well-done", onClose }: { titl
   }, [onClose]);
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="celebrate-h" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="celebrate-pop relative flex max-w-sm flex-col items-center gap-3 overflow-hidden rounded-card border border-ink bg-surface-raised p-6 text-center">
+      <div className="celebrate-pop relative flex max-w-sm flex-col items-center gap-3 overflow-hidden rounded-card bg-surface-raised p-6 text-center shadow-card">
         <span aria-hidden className="confetti" />
         <Kobi pose={pose} size={128} decorative />
         <h2 id="celebrate-h" className="text-h1">

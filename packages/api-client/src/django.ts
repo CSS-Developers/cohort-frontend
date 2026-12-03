@@ -355,6 +355,8 @@ export function createDjangoClient(t: Transport): CohortApi {
     return {
       id: u.id,
       name: u.name || u.email || u.phone || "",
+      // Needs a nickname field on the API's user profile; until then it stays empty and the UI falls back to the first name.
+      nickname: (u as { nickname?: string }).nickname ?? "",
       email: u.email,
       phone: u.phone ?? undefined,
       timezone: u.timezone,
@@ -524,6 +526,7 @@ export function createDjangoClient(t: Transport): CohortApi {
     updateMe: async (patch) => {
       const profile: Record<string, unknown> = {};
       if (patch.name !== undefined) profile.name = patch.name;
+      if (patch.nickname !== undefined) profile.nickname = patch.nickname;
       if (patch.timezone !== undefined) profile.timezone = patch.timezone;
       if (patch.kobi_quiet !== undefined) profile.kobi_quiet = patch.kobi_quiet;
       if (Object.keys(profile).length) await t<W["Me"]>("PATCH", "/auth/me", { body: profile });

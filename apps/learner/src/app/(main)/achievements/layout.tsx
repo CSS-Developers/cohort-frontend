@@ -22,7 +22,9 @@ export default function AchievementsLayout({ children }: { children: React.React
         lede={t("pages.achievements.lede")}
         aside={<Kobi pose="well-done" size={88} decorative className="hidden sm:block" />}
       />
-      <nav aria-label={t("achievements.title")} className="grid grid-cols-2 border-b border-ink min-[420px]:flex">
+      {/* Flat segmented control: the active tab is a raised chip inside one sunken track. */}
+      <nav aria-label={t("achievements.title")} className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
+        <div className="inline-flex gap-1 rounded-tile bg-fg/[0.06] p-1">
         {TABS.map((tab) => {
           const on = path === tab.href;
           return (
@@ -30,12 +32,13 @@ export default function AchievementsLayout({ children }: { children: React.React
               key={tab.href}
               href={tab.href}
               aria-current={on ? "page" : undefined}
-              className={cn("-mb-px inline-flex min-h-touch min-w-0 flex-1 items-center justify-center break-words border-b-2 px-2 text-center text-small font-semibold sm:flex-none sm:px-4", on ? "border-brand-primary text-fg" : "border-transparent text-fg-muted hover:text-fg")}
+              className={cn("inline-flex min-h-[40px] shrink-0 items-center justify-center whitespace-nowrap rounded-input px-4 text-small font-semibold transition-colors", on ? "bg-surface-raised text-fg shadow-[0_1px_2px_rgb(0_0_0/0.08)]" : "text-fg-muted hover:text-fg")}
             >
               {t(`achievements.tabs.${tab.key}`)}
             </Link>
           );
         })}
+        </div>
       </nav>
       {children}
     </div>

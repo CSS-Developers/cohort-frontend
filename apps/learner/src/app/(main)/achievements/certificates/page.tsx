@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Award, CheckCircle2, Copy, Download, ExternalLink, Linkedin, XCircle } from "lucide-react";
 import type { Certificate } from "@cohort/api-client";
-import { Button, Card, Chip, EmptyState, ErrorState, Kobi, Skeleton, buttonClasses, useT } from "@cohort/ui";
+import { Button, Card, Chip, EmptyState, ErrorState, buttonClasses, useT, SkeletonCard } from "@cohort/ui";
 import { api, errorMessage, qk } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 
@@ -76,12 +76,12 @@ function CertCard({ c }: { c: Certificate }) {
 export default function CertificatesPage() {
   const t = useT();
   const q = useQuery({ queryKey: qk.certificates, queryFn: api.myCertificates });
-  if (q.isError) return <ErrorState message={errorMessage(q.error)} onRetry={() => q.refetch()} />;
-  if (!q.data) return <Skeleton className="h-40 w-full" />;
+  if (q.isError) return <ErrorState mascot="concerned" message={errorMessage(q.error)} onRetry={() => q.refetch()} />;
+  if (!q.data) return <SkeletonCard lines={2} action media />;
   if (q.data.length === 0)
     return (
       <EmptyState
-        illustration={<Kobi pose="nest-complete" size={112} decorative />}
+        mascot="nest-complete"
         title={t("certificates.none")}
         body={t("certificates.noneBody")}
         action={

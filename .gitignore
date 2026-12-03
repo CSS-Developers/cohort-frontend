@@ -9,3 +9,7 @@ next-env.d.ts
 apps/learner/public/vendor/
 __pycache__/
 shots/
+
+# UX crawl screenshots
+tools/ux-crawl/out/
+.next-prod

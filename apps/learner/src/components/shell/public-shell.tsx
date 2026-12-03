@@ -6,7 +6,7 @@ export function PublicShell({ children, wide = false }: { children: React.ReactN
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteNav />
-      <main id="main" className={wide ? "mx-auto w-full max-w-[1240px] flex-1 px-4 py-10 sm:px-8" : "mx-auto w-full max-w-[880px] flex-1 px-4 py-10 sm:px-8"}>
+      <main id="main" className={wide ? "mx-auto w-full max-w-[1560px] flex-1 px-4 py-10 sm:px-8" : "mx-auto w-full max-w-[1160px] flex-1 px-4 py-10 sm:px-8"}>
         {children}
       </main>
       <SiteFooter />

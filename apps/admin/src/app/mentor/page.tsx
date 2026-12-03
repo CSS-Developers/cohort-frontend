@@ -20,7 +20,7 @@ export default function MentorQueuePage() {
       value: (r) => r.project_title,
       render: (r) => (
         <span className="flex flex-wrap items-center gap-1">
-          <Link href={`/mentor/review/${r.submission_id}`} className="text-brand-primary underline underline-offset-2">{r.project_title}</Link>
+          <Link href={`/mentor/review/${r.submission_id}`} className="font-semibold text-brand-primary underline-offset-2 hover:underline">{r.project_title}</Link>
           {r.attempt > 1 && <Chip>{t("mentor.attempt", { n: r.attempt })}</Chip>}
           {r.second_review && (
             <Chip tone="info" icon={<Repeat className="h-3 w-3" aria-hidden />}>
@@ -50,7 +50,7 @@ export default function MentorQueuePage() {
     <div className="flex flex-col gap-4">
       <div>
         <p className="font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">{t("shell.eyebrow.mentor")}</p>
-        <h1 className="text-[clamp(1.875rem,3.2vw,2.5rem)] font-bold leading-[1.02] tracking-[-0.045em]">{t("mentor.queueTitle")}</h1>
+        <h1 className="text-[clamp(1.75rem,2.6vw,2.25rem)] font-bold leading-[1.15]">{t("mentor.queueTitle")}</h1>
         <p className="text-small text-fg-muted">{t("mentor.queueIntro")}</p>
       </div>
       {q.isError ? (

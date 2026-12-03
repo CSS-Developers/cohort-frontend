@@ -10,24 +10,24 @@ export type ButtonVariant = "primary" | "accent" | "secondary" | "ghost" | "dang
 export type ButtonSize = "sm" | "md" | "lg";
 
 /*
- * Buttons in branch A's style: flat fill, hairline outline on secondary, 6px radius,
- * semibold sentence case, a 1px press nudge (150ms) and no shadow (§18.3).
- * Primary is ink, as in A; accent (teal) is for the landing page's main call to action.
- * Note: §18.1 gives main buttons to brand-primary. Swap primary and accent to follow it.
+ * Build Mode buttons (design/REDESIGN.md): flat fills, no outlines, 10px corners, semibold sentence case.
+ * Pressing scales the button down slightly instead of dropping it onto a lip.
+ * Primary is brand teal (§18.1); accent is gold, kept for rewards.
  */
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary: "border-transparent bg-fg text-surface-raised hover:opacity-90",
-  accent: "border-transparent bg-brand-primary text-brand-on hover:bg-brand-primary-hover",
-  inverse: "border-transparent bg-inverse-action text-inverse-on-action hover:opacity-90",
-  secondary: "border-ink bg-surface-raised text-fg hover:border-control hover:bg-surface-sunken",
-  ghost: "border-transparent text-fg hover:bg-surface-sunken",
+  primary: "border-transparent bg-brand-primary text-brand-on hover:bg-brand-primary-hover",
+  accent: "border-transparent bg-brand-secondary text-brand-on-secondary hover:brightness-105",
+  inverse: "border-transparent bg-inverse-action text-inverse-on-action hover:bg-brand-primary hover:text-white",
+  // Tonal: a filled grey, no outline (Build Mode has no borders).
+  secondary: "border-transparent bg-fg/[0.06] text-fg hover:bg-fg/[0.1]",
+  ghost: "border-transparent text-brand-primary hover:bg-wash",
   // Text uses the page colour so it passes AA on both the light and the dark danger red.
   danger: "border-transparent bg-status-danger text-surface-base hover:opacity-90",
 };
 const buttonSizes: Record<ButtonSize, string> = {
   // 44px on phones (§21.2 touch targets), compact from 640px up for dense staff screens.
-  sm: "min-h-touch px-3 text-small sm:h-9 sm:min-h-0",
-  md: "min-h-touch px-4 text-small",
+  sm: "min-h-touch px-4 text-small sm:h-10 sm:min-h-0",
+  md: "min-h-[48px] px-5 text-body",
   lg: "min-h-[52px] px-6 text-body",
 };
 
@@ -35,7 +35,8 @@ const buttonSizes: Record<ButtonSize, string> = {
 export function buttonClasses(variant: ButtonVariant = "primary", size: ButtonSize = "md", className?: string): string {
   return cn(
     "inline-flex items-center justify-center gap-2 rounded-input border font-semibold",
-    "transition-[background-color,color,transform] duration-150 ease-out active:translate-y-px",
+    "transition-[background-color,border-color,color,transform,filter] duration-100 ease-out",
+    "active:scale-[0.98] [&>svg:last-child:not(:first-child)]:transition-transform hover:[&>svg:last-child:not(:first-child)]:translate-x-0.5",
     "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary",
     buttonVariants[variant],
     buttonSizes[size],

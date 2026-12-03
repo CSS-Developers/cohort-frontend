@@ -26,8 +26,32 @@ export function LabTerminal({ sessionId, url, token, prompt = "learner@lab:~$ " 
         fontSize: 14,
         convertEol: true,
         screenReaderMode: true,
-        // Terminal is always dark, matching the workspace default (§17.1).
-        theme: { background: "#0B0F18", foreground: "#E8ECF2", cursor: "#60A5FA", selectionBackground: "#2A3243" },
+        // Always dark, in the Cohort console palette (Build Mode): teal and gold prompts, soft red and green.
+        lineHeight: 1.35,
+        cursorStyle: "block",
+        theme: {
+          background: "#0C141C",
+          foreground: "#E2E8EE",
+          cursor: "#FFC81E",
+          cursorAccent: "#0C141C",
+          selectionBackground: "#26404A",
+          black: "#0C141C",
+          red: "#FC8181",
+          green: "#4ADE80",
+          yellow: "#FFC81E",
+          blue: "#60A5FA",
+          magenta: "#F0876B",
+          cyan: "#22C3D1",
+          white: "#E2E8EE",
+          brightBlack: "#8FA0B0",
+          brightRed: "#FCA5A5",
+          brightGreen: "#86EFAC",
+          brightYellow: "#FDE68A",
+          brightBlue: "#93C5FD",
+          brightMagenta: "#F8B4A0",
+          brightCyan: "#67E8F9",
+          brightWhite: "#FFFFFF",
+        },
       });
       const fit = new FitAddon();
       term.loadAddon(fit);
@@ -40,8 +64,10 @@ export function LabTerminal({ sessionId, url, token, prompt = "learner@lab:~$ " 
       if (USE_MOCK || url.startsWith("mock://")) {
         const { execMockCommand } = await import("@cohort/api-client/mock");
         let line = "";
-        term.writeln("Connected to your lab (demo environment). Type 'help' to see commands.");
-        term.write(prompt);
+        term.writeln("\x1b[36m●\x1b[0m Connected to your lab \x1b[90m(demo environment)\x1b[0m");
+        term.writeln("\x1b[90mType \x1b[33mhelp\x1b[90m to see commands.\x1b[0m\r\n");
+        const colored = () => term.write(`\x1b[36m${prompt.trimEnd()}\x1b[0m `);
+        colored();
         const sub = term.onData((d) => {
           for (const ch of d) {
             if (ch === "\r") {
@@ -52,7 +78,7 @@ export function LabTerminal({ sessionId, url, token, prompt = "learner@lab:~$ " 
                 if (out) term.writeln(out);
               }
               line = "";
-              term.write(prompt);
+              colored();
             } else if (ch === "\u007f") {
               if (line.length) {
                 line = line.slice(0, -1);
@@ -60,7 +86,8 @@ export function LabTerminal({ sessionId, url, token, prompt = "learner@lab:~$ " 
               }
             } else if (ch === "\u0003") {
               line = "";
-              term.write("^C\r\n" + prompt);
+              term.write("^C\r\n");
+              colored();
             } else if (ch >= " ") {
               line += ch;
               term.write(ch);
@@ -98,9 +125,16 @@ export function LabTerminal({ sessionId, url, token, prompt = "learner@lab:~$ " 
   }, [sessionId, url, token, prompt]);
 
   return (
-    <div className="relative h-full min-h-[280px] w-full bg-[#0B0F18] p-2" aria-label={t("lab.terminalLabel")} role="region">
-      {!loaded && <Skeleton className="absolute inset-2" />}
-      <div ref={hostRef} className="h-full w-full" />
+    <div className="flex h-full min-h-[280px] w-full flex-col bg-console" aria-label={t("lab.terminalLabel")} role="region">
+      <div className="flex items-center gap-2 bg-white/[0.04] px-3 py-2 font-mono text-caption text-console-muted">
+        <span aria-hidden className={loaded ? "h-2 w-2 rounded-pill bg-console-pass" : "h-2 w-2 animate-pulse rounded-pill bg-console-accent"} />
+        <span className="truncate">{prompt.replace(/[$>]\s*$/, "").replace(/:$/, "")}</span>
+        <span className="ml-auto">{loaded ? t("lab.connected") : t("lab.connecting")}</span>
+      </div>
+      <div className="relative min-h-0 flex-1 px-3 py-2">
+        {!loaded && <Skeleton className="absolute inset-3 bg-white/5" />}
+        <div ref={hostRef} className="h-full w-full" />
+      </div>
     </div>
   );
 }

@@ -15,7 +15,7 @@ function TestsEditor({ tests, onChange, prefix }: { tests: SampleTest[]; onChang
   return (
     <div className="flex flex-col gap-2">
       {tests.map((tc, i) => (
-        <div key={tc.id} className="grid gap-2 rounded-input border border-ink bg-surface-base p-2 md:grid-cols-[1fr_2fr_2fr_auto]">
+        <div key={tc.id} className="grid gap-2 rounded-input bg-fg/[0.04] p-2 md:grid-cols-[1fr_2fr_2fr_auto]">
           <Input aria-label={`${t("cms.testName")} ${i + 1}`} placeholder={t("cms.testName")} value={tc.name} onChange={(e) => onChange(tests.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
           <Textarea aria-label={`${t("cms.stdin")} ${i + 1}`} placeholder={t("cms.stdin")} rows={2} className={mono} value={tc.stdin} onChange={(e) => onChange(tests.map((x, j) => (j === i ? { ...x, stdin: e.target.value } : x)))} />
           <Textarea aria-label={`${t("cms.expected")} ${i + 1}`} placeholder={t("cms.expected")} rows={2} className={mono} value={tc.expected} onChange={(e) => onChange(tests.map((x, j) => (j === i ? { ...x, expected: e.target.value } : x)))} />

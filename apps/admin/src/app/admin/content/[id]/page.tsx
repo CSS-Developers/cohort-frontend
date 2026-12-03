@@ -79,7 +79,7 @@ export default function ContentEditorPage() {
 
       <div className="flex flex-wrap items-center gap-2">
         <p className="basis-full font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">{t("shell.eyebrow.content")}</p>
-        <h1 className="text-[clamp(1.875rem,3.2vw,2.5rem)] font-bold leading-[1.02] tracking-[-0.045em]">{draft.title || t(`cms.kinds.${draft.kind}`)}</h1>
+        <h1 className="text-[clamp(1.75rem,2.6vw,2.25rem)] font-bold leading-[1.15]">{draft.title || t(`cms.kinds.${draft.kind}`)}</h1>
         <ContentStatusChip status={q.data!.status} />
         <span className="text-caption text-fg-muted">
           {t("cms.version", { n: q.data!.version })} · {t(`cms.kinds.${draft.kind}`)} · {t("cms.author")}: {q.data!.author}
@@ -88,7 +88,7 @@ export default function ContentEditorPage() {
       </div>
       {q.data!.status === "published" && <p className="text-small text-fg-muted">{t("cms.publishedNote")}</p>}
 
-      <div className="grid gap-3 rounded-card border border-ink bg-surface-raised p-4 sm:grid-cols-2">
+      <div className="grid gap-3 rounded-card bg-surface-raised p-4 shadow-card sm:grid-cols-2">
         <Field id="title" label={t("cms.titleField")}>
           {(p) => <Input {...p} value={draft.title} onChange={(e) => update({ title: e.target.value })} />}
         </Field>
@@ -112,7 +112,7 @@ export default function ContentEditorPage() {
       {draft.body.kind === "question" && <QuestionEditor body={draft.body} onChange={setBody} />}
 
       {/* Sticky action bar: save, then move through the review workflow (§9.1). */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink bg-surface-base/95 backdrop-blur lg:left-60">
+      <div className="fixed inset-x-0 bottom-0 z-30 bg-surface-raised/95 shadow-overlay backdrop-blur lg:left-[232px]">
         <div className="flex flex-wrap items-center gap-2 px-4 py-3">
           <span className="mr-auto text-caption text-fg-muted" aria-live="polite">
             {save.isPending ? t("common.saving") : dirty ? t("common.unsaved") : save.isSuccess ? t("common.saved") : ""}

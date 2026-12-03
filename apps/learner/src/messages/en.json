@@ -18,7 +18,9 @@
     "offline": "You're offline. Your work is saved and will sync when you reconnect.",
     "skipToContent": "Skip to content",
     "errorGeneric": "Something went wrong. Check your connection and try again.",
-    "mockBanner": "Demo data: the API isn't connected yet."
+    "mockBanner": "Demo data: the API isn't connected yet.",
+    "done": "Done",
+    "open": "Open"
   },
   "unitType": {
     "lesson": "Lesson",
@@ -65,7 +67,7 @@
   "home": {
     "greeting": "Welcome back, {name}",
     "continueTitle": "Continue where you left off",
-    "continue": "Continue",
+    "continue": "Start",
     "inModule": "{module} · {level}",
     "todayGoal": "Today's goal",
     "todayGoalBody": "Finish one unit to keep your streak going.",
@@ -73,15 +75,15 @@
     "cohort": "Cohort: {name}",
     "upcoming": "Upcoming",
     "noUpcoming": "No live sessions or deadlines this week.",
-    "kobiHello": "One strand at a time. Let's build!",
+    "kobiHello": "Pick up where you left off. One lesson keeps the streak alive.",
     "greetingLead": "Welcome back,",
-    "eyebrow": "Learner home · {date}",
+    "eyebrow": "{date}",
     "greetingMorning": "Good morning,",
     "greetingAfternoon": "Good afternoon,",
     "greetingEvening": "Good evening,",
-    "lede": "One focused session today keeps your momentum going.",
-    "openPath": "Open learning path",
-    "continueLabel": "Continue learning",
+    "lede": "Five focused minutes today keeps your streak alive.",
+    "openPath": "See your path",
+    "continueLabel": "Up next",
     "pathLabel": "Your path",
     "viewMap": "View map",
     "rail": {
@@ -101,6 +103,39 @@
       "streakLabel": "Your streak",
       "streakBody": "days in a row with a finished session.",
       "xp": "{n} XP earned so far."
+    },
+    "kobiStreakSafe": "Streak secured for today. Keep building?",
+    "streak": {
+      "days": "{n}-day streak",
+      "keep": "Finish one unit today to keep it going.",
+      "safe": "You're done for today. Nice!",
+      "frozen": "Streak freeze is protecting you.",
+      "longest": "Longest streak: {n} days",
+      "weekLabel": "This week",
+      "dayDone": "practised",
+      "dayOpen": "not yet",
+      "longestShort": "best {n}",
+      "activityLabel": "Activity for the last {weeks} weeks: active on {n} days",
+      "activityCount": "{n} active days in {weeks} weeks"
+    },
+    "goal": {
+      "title": "Today's target",
+      "progress": "{n} of {goal} XP today",
+      "left": "{n} XP to go",
+      "met": "Target hit for today",
+      "change": "Change daily target",
+      "pick": "Daily target",
+      "perDay": "{n} XP a day",
+      "level": {
+        "10": "Casual",
+        "20": "Regular",
+        "30": "Serious",
+        "50": "Intense"
+      }
+    },
+    "quests": {
+      "title": "Bounties",
+      "all": "All badges"
     }
   },
   "track": {
@@ -111,8 +146,16 @@
     "week": "Week {n}",
     "certificateMilestone": "Level certificate",
     "examMilestone": "{code} readiness gate",
-    "lockedHint": "Finish the level before this one to unlock it.",
-    "openModule": "Open {title}"
+    "lockedHint": "Finish the level before to unlock",
+    "openModule": "Open {title}",
+    "start": "Start",
+    "resume": "Jump back in",
+    "levelShort": "Level {n}",
+    "weekMono": "week {n}",
+    "branch": "level-{n}",
+    "youAreHere": "You are here",
+    "levelProgress": "Level progress",
+    "weeksDone": "{n} of {total} weeks done"
   },
   "module": {
     "units": "Units",
@@ -121,12 +164,20 @@
     "review": "Review",
     "objectives": "Exam objectives",
     "lockedUnit": "Finish earlier units to unlock this one.",
-    "offlineReady": "This module's lessons are saved for offline reading."
+    "offlineReady": "This module's lessons are saved for offline reading.",
+    "meta": "week {week} · {n} units · {min} min",
+    "lockedUnitBody": "Units open in order, so each one builds on the last. Your next unlocked step is waiting on home.",
+    "lockedUnitAction": "Take me to my next step",
+    "railProgress": "This week",
+    "railUnits": "{n}/{total} units",
+    "railLeft": "{n} min left",
+    "railNext": "Next week",
+    "railNextLocked": "Opens when you finish this week."
   },
   "lesson": {
     "checkTitle": "Check your understanding",
     "checkBody": "Answer to complete the lesson.",
-    "submitAnswers": "Check answers",
+    "submitAnswers": "Run checks",
     "reachEnd": "Scroll to the end to finish this lesson.",
     "wrong": "Not quite. Have another look at the lesson and try again.",
     "completed": "Lesson complete. +{xp} XP",
@@ -136,7 +187,26 @@
     "videoPlay": "Load video",
     "transcript": "Transcript",
     "videoUnavailable": "Video coming soon. The transcript is below.",
-    "dataSaverHidden": "Hidden in data saver mode."
+    "dataSaverHidden": "Hidden in data saver mode.",
+    "sheetDone": "Nice one!",
+    "sheetWrong": "Not quite",
+    "sheetWrongBody": "Have another look at the answers in red.",
+    "sheetFix": "Show me",
+    "sheetClose": "Keep reading",
+    "checkLabel": "checkpoint",
+    "answeredCount": "{n}/{total} answered",
+    "answerAll": "Answer every question to run the checks.",
+    "consoleLabel": "Check results",
+    "consolePass": "passed",
+    "consoleFail": "not quite",
+    "consoleAllPass": "All checks passed",
+    "consoleSome": "{n} of {total} passing",
+    "moduleSteps": "In this module",
+    "onThisPage": "On this page",
+    "readProgress": "Read",
+    "checkpointJump": "Go to the checkpoint",
+    "stuck": "Stuck on something?",
+    "askDiscussion": "Ask in this module's discussion"
   },
   "workspace": {
     "task": "Task",
@@ -201,7 +271,9 @@
     "notebook": "Notebook",
     "terminal": "Terminal",
     "terminalLabel": "Lab terminal. Type commands and press Enter.",
-    "cloud": "Cloud lab: follow the steps in your own AWS Free Tier account, then run the checker."
+    "cloud": "Cloud lab: follow the steps in your own AWS Free Tier account, then run the checker.",
+    "connected": "connected",
+    "connecting": "connecting…"
   },
   "project": {
     "brief": "Brief",
@@ -254,8 +326,11 @@
     "home": "Go to home"
   },
   "notFound": {
-    "title": "We couldn't find that page",
-    "home": "Go to home"
+    "title": "We couldn't find that page. The link may be old, or the address has a typo.",
+    "home": "Go to home",
+    "back": "Go back",
+    "shellError": "no such file or directory",
+    "shellHint": "this page moved or never existed"
   },
   "landing": {
     "navLabel": "Account",
@@ -265,28 +340,28 @@
     "body": "Short lessons, lots of hands-on practice in your browser, projects reviewed by real mentors, and mock exams built like the real ones. From complete beginner to your first industry certification.",
     "startFree": "Start learning free",
     "haveAccount": "I have an account",
-    "kobiLine": "Hi, I'm Kobi! One strand at a time.",
+    "kobiLine": "Hi, I'm Kobi! I'll be with you one step at a time.",
     "howTitle": "How it works",
     "how": {
       "learn": {
         "title": "Learn in short bursts",
-        "body": "Lessons take 5 to 10 minutes and end in practice, so you never just read."
+        "body": "Lessons take 5 to 10 minutes and always end with you doing something."
       },
       "practise": {
-        "title": "Practise for real",
-        "body": "Write code, query databases and use a Linux terminal right in your browser. Nothing to install."
+        "title": "Code right away",
+        "body": "Write Python, run SQL and use a real Linux terminal in your browser. Nothing to install."
       },
       "build": {
-        "title": "Build a portfolio",
-        "body": "Projects go on GitHub and are reviewed by mentors from the industry."
+        "title": "Build things you can show",
+        "body": "Your projects go on GitHub, and mentors from the industry review them."
       },
       "ready": {
-        "title": "Know you're ready",
+        "title": "Know when you're ready",
         "body": "Mock exams and a readiness check tell you when to book the official exam."
       }
     },
     "tracksTitle": "Six career tracks",
-    "tracksBody": "Every track starts with the same 8-week Foundation, then builds towards an official industry certification.",
+    "tracksBody": "Every track starts with the same 8-week Foundation. No experience needed.",
     "openNow": "Open now",
     "opensLater": "Opens later",
     "tracks": {
@@ -361,10 +436,10 @@
       "proofLabel": "Built for outcomes",
       "proof": {
         "s1": "Free while you stay active",
-        "s2": "Mobile money or card",
-        "s3": "Certificates anyone can verify"
+        "s2": "Works on any phone",
+        "s3": "Pay with mobile money or card"
       },
-      "tracksLabel": "Curriculum · 6 tracks",
+      "tracksLabel": "6 tracks",
       "tracksLead": "Choose your",
       "tracksAccent": "technical direction.",
       "startTrack": "Start this track",
@@ -376,6 +451,195 @@
       "ctaLabel": "Start with practice, not guesswork",
       "ctaLead": "Find your next",
       "ctaAccent": "technical move."
+    },
+    "hero": {
+      "kicker": "Made for your phone",
+      "lead": "Learn real tech skills,",
+      "accent": "5 minutes a day.",
+      "body": "Short lessons with real code you run in your browser. Do one a day to keep your streak going. It's free while you keep learning, even if you're starting from zero.",
+      "cta": "Start learning free"
+    },
+    "mock": {
+      "module": "Python basics",
+      "question": "What does this print?",
+      "a": "Hi 3",
+      "b": "HiHiHi",
+      "c": "Error",
+      "right": "Nice one! +10 XP",
+      "continue": "Continue"
+    },
+    "tracksHeading": "Pick what you want to build.",
+    "comingSoon": "Coming soon",
+    "methodHeading": "Short lessons, then real practice.",
+    "game": {
+      "label": "Feels like a game",
+      "heading": "Keep your streak. Climb the league.",
+      "streak": {
+        "title": "Daily streaks",
+        "body": "Do one unit a day to keep your flame alive. Pause tokens cover exam weeks."
+      },
+      "xp": {
+        "title": "XP for everything",
+        "body": "Lessons, code tasks, labs and helping others all earn XP."
+      },
+      "badges": {
+        "title": "Badges to collect",
+        "body": "Unlock badges as you master each topic and hit milestones."
+      },
+      "league": {
+        "title": "Weekly leaderboard",
+        "body": "Race your cohort every week. Opt in only if you want to."
+      }
+    },
+    "ctaHeading": "Your first lesson takes 5 minutes.",
+    "v2": {
+      "tryLabel": "Pick an answer to run the check.",
+      "tryPass": "passed",
+      "tryFail": "failed",
+      "tryWrong": "Close! Strings repeat when you multiply them.",
+      "tryAgain": "try another answer",
+      "trackIndex": "Tracks",
+      "open": "Open now",
+      "soon": "Coming soon",
+      "sessionLabel": "One session",
+      "sessionHeading": "Read it, run it, ship it.",
+      "s1": "Ports are numbered doors on a computer. Web traffic knocks on 443.",
+      "s1meta": "2 min read",
+      "s3repo": "home-net-inventory",
+      "s3status": "Approved by your mentor",
+      "s4ring": "Exam-ready",
+      "s4book": "Book SY0-701",
+      "gameLabel": "Feels like a game",
+      "gameBody": "Every unit you finish feeds your flame, your XP and your cohort's weekly league. Badges come from real mastery, not from logging in.",
+      "week": "This week",
+      "league": "Weekly league",
+      "you": "You",
+      "badgesLabel": "Badges",
+      "freeLabel": "Free access",
+      "freeHeading": "Free for as long as you keep going.",
+      "day": "Day {n}",
+      "t0": "You study",
+      "t5": "At risk: we remind you",
+      "t9": "Reminder",
+      "t12": "Last reminder",
+      "t14": "Free access pauses. Your progress stays.",
+      "pauseTitle": "Pause tokens",
+      "pauseBody": "2 per level, up to 14 days each, for exams, illness or travel.",
+      "backTitle": "Comeback challenge",
+      "backBody": "Lapsed? A one-week challenge wins free access back, once per level.",
+      "payTitle": "Or go paid",
+      "payBody": "Keep going on a paid plan with mobile money or a card.",
+      "certLabel": "Certificates",
+      "certHeading": "Proof employers can check.",
+      "certFor": "Awarded to",
+      "certName": "Your name here",
+      "certTitle": "Cybersecurity · Fundamentals",
+      "certScan": "Scan to verify",
+      "certTry": "Check a real certificate",
+      "ctaBody": "Sign up with your phone or email. No card, nothing to install. Kobi will meet you there."
+    },
+    "v5": {
+      "heroTitle": "The fun way to learn real skills.",
+      "start": "Get started",
+      "haveAccount": "I already have an account",
+      "tracksAria": "Tracks",
+      "soon": "soon",
+      "s1Title": "short. fun. real.",
+      "s1Body": "Lessons take about five minutes and always end with you doing something. Each one earns XP, and every unit opens the next.",
+      "unitTrack": "Cybersecurity",
+      "unitName": "Unit 2 · Reading the logs",
+      "unitMeta": "5 lessons · 32 min",
+      "l1": "What a log file actually is",
+      "l2": "grep: find the line you need",
+      "l3": "Spot a brute-force attack",
+      "l4": "Count attempts with wc and uniq",
+      "l5": "Unit check: who got in?",
+      "continue": "Continue",
+      "s2Title": "learn by doing.",
+      "s2Body": "No long videos. Read a little, then answer, run or fix something. Go on, try this one.",
+      "s3Title": "a real terminal.",
+      "s3Body": "Type real Linux commands right in your browser. Break something? Reset it and go again. Nothing to install.",
+      "s4Title": "stay motivated.",
+      "s4Body": "Keep your flame alive, earn XP for everything you finish and race your cohort in a weekly league. Kobi will nudge you if you go quiet.",
+      "leagueNote": "You're 23 XP behind Efua. Just saying.",
+      "s5Title": "proof you can show.",
+      "s5Body": "Finish a track and pass the readiness check to earn a certificate with its own public link. Anyone can open it and see it's real.",
+      "freeTitle": "free while you keep showing up",
+      "freeBody": "Study at least every few days and it stays free. Busy with exams? Pause tokens have you covered.",
+      "freeCta": "Start free",
+      "closeTitle": "learn tech with cohort",
+      "colLearn": "Learn",
+      "colAccount": "Account",
+      "colTrust": "Trust",
+      "tracks": "Tracks",
+      "how": "How it works",
+      "signup": "Sign up",
+      "login": "Log in",
+      "heroRight": "Nice one! +10 XP",
+      "q1Topic": "Python",
+      "q1": "What does this print?",
+      "q1Code": "print(\"Hi\" * 3)",
+      "q1a": "Hi 3",
+      "q1b": "HiHiHi",
+      "q1c": "Error",
+      "q2Topic": "Linux",
+      "q2": "Which command lists the files in a folder?",
+      "q2a": "cd",
+      "q2b": "ls",
+      "q2c": "rm",
+      "q3Topic": "Networking",
+      "q3": "Which port does HTTPS use?",
+      "q3a": "80",
+      "q3b": "22",
+      "q3c": "443",
+      "h1": "Close! Multiplying a string repeats it.",
+      "h2": "Not that one. cd moves you into a folder, rm deletes.",
+      "h3": "Nope. 80 is plain HTTP and 22 is SSH.",
+      "quizRight": "Yes! You got it.",
+      "quizNext": "Next question",
+      "quizPick": "Pick an answer",
+      "streakBonus": "+50 XP week bonus",
+      "verified": "Verified",
+      "streak0": "Kobi's asleep. Do a lesson to wake him up.",
+      "streak1": "Day 1. Every streak starts somewhere.",
+      "streak2": "Day 2. Two in a row.",
+      "streak3": "Day 3. It's turning into a habit.",
+      "streak4": "Day 4. Over halfway.",
+      "streak5": "Day 5. Your cohort's noticed.",
+      "streak6": "Day 6. One more day!",
+      "streak7": "7 days. Kobi's so proud of you."
+    },
+    "world": {
+      "gate": "the gate",
+      "phone": "lesson island",
+      "terminal": "terminal island",
+      "streak": "streak trail",
+      "league": "the league",
+      "cert": "the castle",
+      "s1Body": "Five-minute lessons in cybersecurity, cloud, data, AI, code and more. Scroll to walk Kobi through how it works.",
+      "s4Title": "keep the torches lit.",
+      "s4Body": "Do a lesson a day and your streak stays alive. Skip a few and Kobi comes looking for you.",
+      "leagueTitle": "climb the league.",
+      "leagueBody": "Everything you finish earns XP. Each week you race your cohort, and the top three move up a league.",
+      "camp": "the camp",
+      "pickTrack": "Pick a track"
+    },
+    "more": {
+      "tryLabel": "try one",
+      "tryTitle": "go on, answer it.",
+      "tryBody": "This is what a lesson feels like. Pick an answer: get it wrong and Kobi gives you a hint, get it right and you earn XP.",
+      "faqLabel": "questions",
+      "faqTitle": "good questions.",
+      "q1": "How long is a lesson?",
+      "a1": "About five minutes. Every lesson ends with you doing something: answering, running a command or fixing a bug.",
+      "q2": "Is it really free?",
+      "a2": "Yes, as long as you keep studying at least every few days. Busy with exams? Pause tokens hold your place.",
+      "q3": "Do I need to install anything?",
+      "a3": "No. Lessons and the Linux terminal run in your browser. You can also add Cohort to your phone's home screen.",
+      "q4": "What can I learn right now?",
+      "a4": "Cybersecurity is open now. Cloud & DevOps, data science, AI & machine learning, software engineering and robotics are on the way.",
+      "q5": "Is the certificate real?",
+      "a5": "Each certificate has its own public link and code, so anyone can open it and check that it's genuine."
     }
   },
   "legal": {
@@ -472,12 +736,15 @@
   "onboarding": {
     "question": "Question {n} of {total}",
     "kobi": {
-      "intro": "Hi {name}! I'm Kobi, a weaver bird. Weavers build their nests one strand at a time, and that's how we'll build your skills.",
-      "goal": "First question: what would you like to become?",
+      "intro": "Hi {name}! I'm Kobi. Big skills come from small steps you take most days, and that's how we'll build yours.",
+      "goal": "Nice to meet you, {nick}! So, what would you like to become?",
       "experience": "How much tech have you done before? There's no wrong answer.",
       "hours": "How many hours a week can you give? Be honest, and I'll plan around it.",
       "plan": "Nice! Here's where I'd start.",
-      "rules": "One more thing. Free access works a little differently here, so let's go through it."
+      "rules": "One more thing. Free access works a little differently here, so let's go through it.",
+      "hi": "Hey {name}! I'm Kobi. I'll be with you from your very first lesson to your certificate.",
+      "how": "Here's how I help. I give hints when you're stuck, cheer when you win, and tell you honestly how close you are to exam-ready.",
+      "name": "First things first. What should I call you? Your cohort will see this name on the leaderboard too."
     },
     "introTitle": "Let's set up your learning",
     "intro": {
@@ -514,13 +781,35 @@
     "starts": "Starts {date}",
     "rulesTitle": "How free access works",
     "understand": "I understand how free access works.",
-    "start": "Start learning"
+    "start": "Start learning",
+    "skip": "Skip intro",
+    "continue": "Continue",
+    "stepOf": "Step {n} of {total}",
+    "howTitle": "Your study buddy",
+    "nameTitle": "What should Kobi call you?",
+    "nameLabel": "Your name on Cohort",
+    "nameHint": "2 to 20 characters: letters, numbers, spaces, dots, dashes or underscores. You can change it later in Settings.",
+    "nameTry": "Ideas",
+    "namePreview": "How you'll look on the leaderboard",
+    "nameYou": "You",
+    "nameShow": "Show me on my cohort's weekly leaderboard",
+    "nameShowHint": "Off by default. Only people in your cohort can see it, and you can hide it any time.",
+    "nameErrLength": "Pick a name between 2 and 20 characters.",
+    "nameErrChars": "Use letters, numbers, spaces, dots, dashes or underscores, and start with a letter or number.",
+    "tapToFinish": "Tap to show the whole message"
   },
   "bell": {
     "labelUnread": "Notifications, {n} unread",
     "markAll": "Mark all as read",
     "empty": "Nothing new. Kobi will let you know.",
-    "unread": "Unread:"
+    "unread": "Unread:",
+    "actions": {
+      "community_reply": "Open thread",
+      "badge": "See badge",
+      "welcome": "Open your track",
+      "default": "Open"
+    },
+    "title": "Notifications"
   },
   "access": {
     "bannerLabel": "Your access",
@@ -711,7 +1000,8 @@
       "fullscreenError": "Full screen didn't start. Try again, and allow it if your browser asks.",
       "testFullscreen": "Test full screen",
       "notReady": "Finish all checks above to start."
-    }
+    },
+    "why": "why"
   },
   "readiness": {
     "eyebrow": "Readiness",
@@ -826,7 +1116,9 @@
       "badge": "Earn a domain badge: 25 XP",
       "helpful": "Answer marked helpful: 15 XP, up to 3 a day"
     },
-    "earnedBadge": "Earned"
+    "earnedBadge": "Earned",
+    "shelf": "{n} of {total} collected",
+    "toGo": "{n} to go"
   },
   "leaderboard": {
     "you": "you",
@@ -909,7 +1201,17 @@
     "yourReply": "Your reply",
     "reply": "Reply",
     "moduleLink": "Discussion",
-    "moduleLinkSub": "Ask questions and help others in this module"
+    "moduleLinkSub": "Ask questions and help others in this module",
+    "thisThread": "This thread",
+    "askedBy": "Asked by {name}",
+    "more": "More in this module",
+    "all": "All questions",
+    "tipsTitle": "Good replies",
+    "tip1": "Say what you tried and what happened.",
+    "tip2": "Share commands and reasoning, never exam answers.",
+    "tip3": "Mark replies that helped: the helper earns 15 XP.",
+    "open": "Open",
+    "threadsCount": "{n} questions"
   },
   "settings": {
     "title": "Settings",
@@ -963,7 +1265,9 @@
     "deleteType": "Type DELETE to confirm",
     "deleteConfirm": "Delete account",
     "signOut": "Sign out",
-    "sections": "Settings sections"
+    "sections": "Settings sections",
+    "nickname": "Name Kobi and your cohort see",
+    "nicknameHint": "Shown on the leaderboard. 2 to 20 characters."
   },
   "validation": {
     "contactRequired": "Enter your email or phone number.",
@@ -1072,7 +1376,7 @@
     },
     "achievements": {
       "label": "Progress · Achievements",
-      "lead": "Every strand",
+      "lead": "Every step",
       "accent": "counts.",
       "lede": "XP, streaks, badges and certificates for the work you finish."
     },
@@ -1154,5 +1458,20 @@
       "accent": "in.",
       "lede": "We send a code to the email or phone number on your account."
     }
+  },
+  "headerPop": {
+    "streakTitle": "{n}-day streak",
+    "streakKeep": "Finish one unit today to keep it going.",
+    "streakSafe": "Today's done. Your streak is safe.",
+    "lastWeek": "The last 7 days",
+    "active": "studied",
+    "inactive": "no study",
+    "longest": "Longest: {n} days",
+    "seeActivity": "Your activity",
+    "xpTitle": "{n} XP",
+    "xpHow": "You earn XP for every unit, check and project you finish.",
+    "xpToday": "Today",
+    "xpWeek": "This week: {n} XP",
+    "leaderboard": "Leaderboard"
   }
 }

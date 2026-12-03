@@ -2,12 +2,13 @@
 import * as React from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, Clock, Download, FileText, Play, RotateCcw, Square, TerminalSquare, XCircle } from "lucide-react";
-import { Button, Card, Dialog, Kobi, SpeechBubble, Tabs, cn, useT } from "@cohort/ui";
+import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, Clock, Download, FileText, Play, RotateCcw, Square, TerminalSquare } from "lucide-react";
+import { Button, buttonClasses, Dialog, Kobi, MonoLabel, Tabs, cn, useT } from "@cohort/ui";
 import type { LabCheck, UnitDetail } from "@cohort/api-client";
 import { api, errorMessage, qk } from "@/lib/api";
 import { Blocks } from "@/components/learning/blocks";
 import { LabTerminal } from "./terminal";
+import { stagger } from "@/components/motion";
 
 function useCountdown(expiresAt?: string) {
   const [left, setLeft] = React.useState<number | null>(null);
@@ -95,29 +96,32 @@ export function LabView({ unit }: { unit: UnitDetail }) {
       <Blocks blocks={lab.instructions} />
       {lab.kind === "cloud" && <p className="text-small text-fg-muted">{t("lab.cloud")}</p>}
       {check && (
-        <Card className={cn("flex flex-col gap-2", check.passed ? "border-status-success" : "border-status-warning")}>
-          {check.passed ? (
-            <SpeechBubble pose="well-done">{t("lab.passed")}</SpeechBubble>
-          ) : (
-            <p className="text-small font-medium">{t("lab.failed")}</p>
-          )}
-          <ul className="flex flex-col gap-1">
-            {check.checks.map((c) => (
-              <li key={c.name} className="flex items-start gap-2 text-small">
-                {c.passed ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-status-success" aria-hidden /> : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-status-danger" aria-hidden />}
-                <span>
+        // Check output in the console style, the same as code runs and lesson checks.
+        <div className="console-in flex flex-col gap-2 rounded-card bg-console p-4 font-mono text-small text-console-fg" role="status">
+          <p className="text-console-muted">
+            <span className="text-console-accent">$</span> cohort lab check
+          </p>
+          <ul className="flex flex-col gap-1.5">
+            {check.checks.map((c, i) => (
+              <li key={c.name} className="print-line flex items-start gap-3" style={stagger(i)}>
+                <span className={cn("w-10 shrink-0 font-semibold", c.passed ? "text-console-pass" : "text-console-fail")}>{c.passed ? "PASS" : "FAIL"}</span>
+                <span className="min-w-0">
                   <span className="sr-only">{c.passed ? "Passed: " : "Not yet: "}</span>
-                  <strong>{c.name}.</strong> {c.message}
+                  <span className="text-console-fg">{c.name}</span>
+                  <span className="block font-sans text-caption text-console-muted">{c.message}</span>
                 </span>
               </li>
             ))}
           </ul>
+          <p className={cn("print-line mt-1 font-semibold", check.passed ? "text-console-pass" : "text-console-fg")} style={stagger(check.checks.length)}>
+            {check.passed ? t("lab.passed") : t("lab.failed")}
+          </p>
           {check.passed && unit.next_unit_id && (
-            <Link href={`/units/${unit.next_unit_id}`} className="inline-flex min-h-touch items-center gap-1 self-start text-small font-medium text-brand-primary">
+            <Link href={`/units/${unit.next_unit_id}`} className={buttonClasses("primary", "md", "mt-1 self-start font-sans")}>
               {t("common.next")} <ArrowRight className="h-4 w-4" aria-hidden />
             </Link>
           )}
-        </Card>
+        </div>
       )}
     </div>
   );
@@ -125,45 +129,71 @@ export function LabView({ unit }: { unit: UnitDetail }) {
   /* ---------- before start ---------- */
   if (!sessionId) {
     return (
-      <div className="mx-auto flex w-full max-w-reading flex-col gap-4 overflow-y-auto px-4 py-6">
-        <div className="flex items-center gap-3">
-          <Kobi pose={ended === "expired" ? "resting" : "hello"} size={56} decorative />
+      // Wide screens: the instructions at reading width, and a sticky launch card styled like the lab terminal.
+      <div className="mx-auto grid w-full max-w-[1480px] gap-8 overflow-y-auto px-4 py-6 sm:px-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-12 xl:grid-cols-[minmax(0,880px)_minmax(420px,520px)] xl:justify-center xl:gap-16 lg:items-start">
+        <div className="flex min-w-0 flex-col gap-5">
           <div>
-            <p className="font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">{t(`lab.${lab.kind === "notebook" ? "notebook" : "terminal"}`)}</p>
-            <h1 className="text-[clamp(1.875rem,3.2vw,2.5rem)] font-bold leading-[1.02] tracking-[-0.045em]">{unit.title}</h1>
+            <MonoLabel tone="brand">{t(`lab.${lab.kind === "notebook" ? "notebook" : "terminal"}`)}</MonoLabel>
+            <h1 className="mt-2 text-[clamp(1.75rem,4vw,2.75rem)] font-bold leading-[1.1]">{unit.title}</h1>
           </div>
-        </div>
-        {ended && (
-          <p role="status" className="rounded-input bg-surface-sunken p-3 text-small">
-            {ended === "expired" ? t("lab.expired") : t("lab.ended")}
-          </p>
-        )}
-        <Blocks blocks={lab.instructions} />
-        <Card className="flex flex-col gap-2 text-small">
-          <p className="flex items-center gap-2">
-            <Download className="h-4 w-4 text-fg-muted" aria-hidden /> {t("lab.dataEstimate", { mb: lab.estimated_data_mb })}
-          </p>
-          <p className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-fg-muted" aria-hidden /> {t("lab.timeLimit", { n: lab.time_limit_minutes })}
-          </p>
-          {lab.scheduled && (
-            <p className="flex items-center gap-2">
-              <CalendarClock className="h-4 w-4 text-fg-muted" aria-hidden /> {t("lab.scheduled", { at: new Date(lab.scheduled.next_session_at).toLocaleString() })}
+          {ended && (
+            <p role="status" className="rounded-input bg-surface-sunken p-3 text-small">
+              {ended === "expired" ? t("lab.expired") : t("lab.ended")}
             </p>
           )}
-        </Card>
-        {start.isError && <p role="alert" className="text-small text-status-danger">{errorMessage(start.error)}</p>}
-        <Button size="lg" className="self-start" icon={<Play className="h-5 w-5" aria-hidden />} loading={start.isPending} onClick={() => start.mutate()} disabled={!!lab.scheduled}>
-          {t("lab.start")}
-        </Button>
+          <Blocks blocks={lab.instructions} />
+        </div>
+
+        <div className="flex flex-col gap-4 lg:sticky lg:top-24">
+          <div className="relative overflow-hidden rounded-card bg-console text-console-fg shadow-card">
+            <div className="flex items-center gap-2 bg-white/[0.04] px-4 py-2.5 font-mono text-caption text-console-muted">
+              <span aria-hidden className="flex gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-console-fail/70" />
+                <span className="h-2 w-2 rounded-full bg-console-accent/70" />
+                <span className="h-2 w-2 rounded-full bg-console-pass/70" />
+              </span>
+              <span className="truncate">cohort-lab / {unit.id}</span>
+            </div>
+            <div className="flex flex-col gap-1.5 px-4 pb-6 pr-28 pt-4 font-mono text-small">
+              <p className="print-line text-console-muted" style={{ "--i": 0 } as React.CSSProperties}>
+                <span className="text-console-accent">$</span> cohort lab start
+              </p>
+              <p className="print-line flex items-center gap-2" style={{ "--i": 1 } as React.CSSProperties}>
+                <Clock className="h-3.5 w-3.5 text-console-accent" aria-hidden /> {t("lab.timeLimit", { n: lab.time_limit_minutes })}
+              </p>
+              <p className="print-line flex items-center gap-2" style={{ "--i": 2 } as React.CSSProperties}>
+                <Download className="h-3.5 w-3.5 text-console-accent" aria-hidden /> {t("lab.dataEstimate", { mb: lab.estimated_data_mb })}
+              </p>
+              {lab.scheduled && (
+                <p className="print-line flex items-center gap-2 text-console-muted" style={{ "--i": 3 } as React.CSSProperties}>
+                  <CalendarClock className="h-3.5 w-3.5" aria-hidden /> {t("lab.scheduled", { at: new Date(lab.scheduled.next_session_at).toLocaleString() })}
+                </p>
+              )}
+              <p className="print-line text-console-pass" style={{ "--i": 4 } as React.CSSProperties}>
+                ✓ ready<span aria-hidden className="caret-blink ml-1 inline-block h-4 w-2 translate-y-0.5 bg-console-pass" />
+              </p>
+            </div>
+            <span aria-hidden className="pointer-events-none absolute -bottom-1 right-3">
+              <Kobi pose={ended === "expired" ? "resting" : "coding"} size={96} decorative />
+            </span>
+          </div>
+          {start.isError && <p role="alert" className="text-small text-status-danger">{errorMessage(start.error)}</p>}
+          <Button size="lg" className="w-full" icon={<Play className="h-5 w-5" aria-hidden />} loading={start.isPending} onClick={() => start.mutate()} disabled={!!lab.scheduled}>
+            {t("lab.start")}
+          </Button>
+        </div>
       </div>
     );
   }
 
   /* ---------- environment ---------- */
   const env = !session.data || session.data.status !== "running" ? (
-    <div role="status" className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-      <Kobi pose="focused" size={56} decorative />
+    <div role="status" className="flex flex-1 flex-col items-center justify-center gap-3 bg-console p-6 text-center font-mono text-console-fg">
+      <span aria-hidden className="flex gap-1.5">
+        {[0, 1, 2].map((i) => (
+          <span key={i} className="h-2 w-2 animate-pulse rounded-pill bg-console-accent" style={{ animationDelay: `${i * 180}ms` }} />
+        ))}
+      </span>
       <p className="text-small">
         {session.data?.status === "queued" ? t("lab.queued", { n: session.data.queue_position ?? 1 }) : t("lab.starting")}
       </p>
@@ -186,8 +216,8 @@ export function LabView({ unit }: { unit: UnitDetail }) {
   );
 
   const bar = (
-    <div className="flex flex-wrap items-center gap-2 border-t border-ink bg-surface-raised px-3 py-2">
-      <span className={cn("inline-flex items-center gap-1 font-mono text-small", left !== null && left <= 600 ? "text-status-warning" : "text-fg")} aria-live="off">
+    <div className="flex flex-wrap items-center gap-2 bg-surface-raised px-3 py-2">
+      <span className={cn("inline-flex items-center gap-1.5 rounded-input bg-surface-sunken px-2.5 py-1 font-mono text-small font-semibold", left !== null && left <= 600 ? "text-status-warning" : "text-fg")} aria-live="off">
         <Clock className="h-4 w-4" aria-hidden />
         {t("lab.timeLeft", { m: mm, s: ss })}
       </span>
@@ -215,7 +245,7 @@ export function LabView({ unit }: { unit: UnitDetail }) {
         </p>
       )}
       <div className="hidden min-h-0 flex-1 lg:grid lg:grid-cols-[2fr_3fr]">
-        <section className="min-h-0 overflow-y-auto border-r border-ink" aria-label={t("workspace.task")}>
+        <section className="min-h-0 overflow-y-auto" aria-label={t("workspace.task")}>
           {instructions}
         </section>
         <section className="flex min-h-0 flex-col" aria-label={t(`lab.${lab.kind === "notebook" ? "notebook" : "terminal"}`)}>

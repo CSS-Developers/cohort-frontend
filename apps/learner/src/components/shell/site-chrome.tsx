@@ -11,8 +11,8 @@ const t = (k: string) => translate(messages, k);
 
 export function SiteNav({ links = true }: { links?: boolean }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-ink bg-surface-base/95 backdrop-blur">
-      <div className="mx-auto flex min-h-16 max-w-[1240px] flex-wrap items-center gap-x-2 gap-y-1 px-4 py-1 sm:flex-nowrap sm:gap-x-4 sm:px-8">
+    <header className="sticky top-0 z-30 bg-surface-base/95 backdrop-blur">
+      <div className="mx-auto flex min-h-16 max-w-[1560px] flex-wrap items-center gap-x-2 gap-y-1 px-4 py-1 sm:flex-nowrap sm:gap-x-4 sm:px-8">
         <Link href="/welcome" aria-label={t("shell.appName")} className="flex min-h-touch items-center">
           <Wordmark />
         </Link>
@@ -46,8 +46,8 @@ export function SiteNav({ links = true }: { links?: boolean }) {
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-ink">
-      <div className="mx-auto flex max-w-[1240px] flex-col gap-4 px-4 py-7 text-small sm:px-8 md:flex-row md:items-center md:justify-between">
+    <footer className="">
+      <div className="mx-auto flex max-w-[1560px] flex-col gap-4 px-4 py-7 text-small sm:px-8 md:flex-row md:items-center md:justify-between">
         <Link href="/welcome" aria-label={t("shell.appName")} className="flex min-h-touch items-center">
           <Wordmark />
         </Link>
