@@ -59,7 +59,7 @@ pnpm typecheck                               # any contract change that breaks t
 | Notifications: list, mark read | Connected, with the gap below |
 | Labs: start, status, end | Connected; terminal and checks are planned in the backend |
 | Mentor queue and review | Connected |
-| Billing (plans, paying, history) | **Hidden.** `GET /payments/plans`, `GET /payments/{id}` and `GET /me/payments` are still planned, and creating an intent only returns a job ID |
+| Billing (plans, paying, history) | Connected. Plans come from `GET /payments/plans` (admins set them in the Plan table). Paying creates an intent (its `job_id` is the intent ID), mobile money is charged with `POST /payments/intents/{id}/mobile-money` and asks for a one-time code when the network wants one, a card shows the link to Paystack's page once `GET /payments/intents/{id}` has it, and the page polls that until the verified webhook marks it paid. History is `GET /me/payments`. Needs the backend's `Idempotency-Key` CORS header, and a payment started in another tab can't be followed after a reload |
 | Staff sign-in | Connected: password, then an authenticator code (or a backup code). First-time two-factor setup with the setup token is built, but blocked by CORS (see gaps) |
 | Admin areas | Connected. See "Admin areas" below |
 | CMS | **Not connected yet** (next step). The backend's lesson, practice, lab and question builders work by revision |
@@ -90,7 +90,6 @@ To run the staff app against a local backend, add its origin to the backend's `C
 Each of these is a difference between what the screens need (spec section in brackets) and what the backend contract offers today.
 
 **Planned endpoints the screens need**
-- `GET /payments/plans`, `GET /payments/{id}`, `GET /me/payments`, and a way to get the intent ID from `POST /payments/intents` (it returns only `job_id`; `GET /jobs/{id}` is planned). Without these nobody can pay (§8.1).
 - `POST /me/onboarding` (§19.1), `POST /me/data-export` and `DELETE /me` (§15.4 data rights), `POST /units/{id}/hints/{n}` (§7.1), `GET /units/{id}/submissions`, `POST /labs/sessions/{id}/check` and `/terminal-token` (§3.3), `GET /me/attempts`, `GET /mentor/stats`, `GET /me/dashboard`.
 
 **Missing fields**
@@ -131,6 +130,7 @@ Backend at `main` (commit `25da242`) in Docker, with the flags above and the dev
 | Track map and module page, with inferred completed / in progress / locked | Works |
 | Lesson: wrong answer shows "Not quite", right answer completes it | Works; the backend then awards 10 XP and a 1-day streak through its worker |
 | Billing: access state and pause tokens; payments hidden with a notice | Works |
+| Billing against a local backend with its fake payment provider: plans from the server, history with plan names, mobile money up to the one-time code, card up to the Paystack link (4 Dec 2026) | Works. A paid result needs a real webhook, so it was not seen |
 | Leaderboard: opted out, then opted in (backend pseudonym shown) | Works |
 | Settings: authenticator QR code from the backend | Works (code entry not tested: needs a real authenticator) |
 | Module discussion: ask a question | Works |

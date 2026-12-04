@@ -46,6 +46,9 @@ import type {
   NextUnit,
   NotificationPreference,
   OtpSent,
+  Payment,
+  PaymentIntent,
+  Plan,
   Portfolio,
   ProgressStatus,
   Post,
@@ -87,7 +90,7 @@ export const DJANGO_CAPABILITIES: Capabilities = {
   demo: false,
   profileExtras: false,
   portfolioToggle: false,
-  billing: false,
+  billing: true,
   dataExport: false,
   accountDeletion: false,
   hints: false,
@@ -117,6 +120,66 @@ const isEmail = (contact: string) => contact.includes("@");
 async function toBlob(value: string | Blob): Promise<Blob> {
   if (typeof value !== "string") return value;
   return (await fetch(value)).blob();
+}
+
+/* ---------- Payment mapping (§8.1) ---------- */
+
+/** Plan prices come from the backend's Plan table; amounts stay integer pesewas. */
+function toPlan(p: W["PlanOutput"]): Plan {
+  const days = p.interval_days;
+  const description =
+    days === 30 ? "Full access for 30 days. Renew whenever you like." : days % 30 === 0 ? `Full access for ${days / 30} months.` : `Full access for ${days} days.`;
+  return { id: p.code, name: p.name, description, amount_pesewas: p.amount_pesewas, currency: "GHS", period: "month", interval_days: days };
+}
+
+const INTENT_MESSAGE = {
+  momo: "Approve the payment on your phone. Enter your MoMo PIN there, never on this website.",
+  momoCode: "Your network sent you a one-time code. Type it below to carry on.",
+  card: "Complete the payment on the secure card page.",
+  cardWaiting: "Opening the secure card page…",
+  failed: "The payment did not go through. Nothing was charged.",
+};
+
+/** The backend's intent states, folded into the three the screen shows. Only the verified webhook
+ * moves an intent to succeeded; a provider "success" on the charge stays pending (§8.1). */
+function toIntent(i: W["IntentStatusOutput"], planId = "", charge?: W["MobileMoneyChargeOutput"]): PaymentIntent {
+  const status: PaymentIntent["status"] = i.status === "succeeded" ? "succeeded" : i.status === "failed" || i.status === "abandoned" ? "failed" : "pending";
+  const channel = i.channel === "card" ? "card" : "momo";
+  const needsCode = status === "pending" && charge?.next_action === "send_otp";
+  const prompt = charge && typeof charge.action_data === "object" && charge.action_data ? String((charge.action_data as Record<string, unknown>).otp_prompt ?? "") : "";
+  const message =
+    status === "failed"
+      ? INTENT_MESSAGE.failed
+      : channel === "card"
+        ? i.authorization_url
+          ? INTENT_MESSAGE.card
+          : INTENT_MESSAGE.cardWaiting
+        : needsCode
+          ? prompt || INTENT_MESSAGE.momoCode
+          : INTENT_MESSAGE.momo;
+  return {
+    reference: i.reference,
+    status,
+    amount_pesewas: i.amount_pesewas,
+    currency: "GHS",
+    plan_id: planId,
+    channel,
+    message,
+    authorization_url: i.authorization_url ?? undefined,
+    needs_code: needsCode || undefined,
+  };
+}
+
+function toPayment(p: W["PaymentOutput"]): Payment {
+  return {
+    reference: p.reference,
+    plan_name: p.plan_name ?? "Cohort Learn access",
+    amount_pesewas: p.amount_pesewas,
+    currency: "GHS",
+    method: p.channel === "card" ? "Card" : p.channel === "mobile_money" ? "Mobile money" : "Sponsored",
+    status: p.status,
+    created_at: p.created_at,
+  };
 }
 
 /* ---------- Unit and block mapping ---------- */
@@ -254,6 +317,8 @@ function toBrief(brief: string, rubric: W["RubricOutput"] | undefined): ProjectB
 export function createDjangoClient(t: Transport): CohortApi {
   // Small caches so one screen doesn't refetch the same catalogue several times.
   let enrollmentsP: Promise<W["EnrollmentOutput"][]> | null = null;
+  /** Payment reference to intent ID: the screen tracks a payment by its reference, the API by its ID. */
+  const intentIds = new Map<string, string>();
   let tracksP: Promise<W["TrackOutput"][]> | null = null;
   const trackDetails = new Map<string, Promise<W["TrackDetailOutput"]>>();
   const outlines = new Map<string, Promise<W["OutlineOutput"]>>();
@@ -764,11 +829,36 @@ export function createDjangoClient(t: Transport): CohortApi {
     resume: async () => toAccess(await t<W["AccessSummary"]>("POST", "/me/access/resume", { body: { enrollment: (await requireEnrollment()).id } })),
     startComeback: async () => toAccess(await t<W["AccessSummary"]>("POST", "/me/access/comeback", { body: { enrollment: (await requireEnrollment()).id } })),
 
-    /* payments: plans, payment status and history are still planned */
-    plans: () => notAvailable("Plans"),
-    createPaymentIntent: () => notAvailable("Payments"),
-    getPayment: () => notAvailable("Payment status"),
-    myPayments: () => notAvailable("Payment history"),
+    /* payments (§8.1): paid only after the backend has verified the provider's webhook */
+    plans: async () => (await all<W["PlanOutput"]>("/payments/plans", 2)).map(toPlan),
+    createPaymentIntent: async (body, idempotencyKey) => {
+      const enr = await requireEnrollment();
+      if (body.channel === "momo" && !body.network) throw new ApiRequestError(400, "NETWORK_REQUIRED", "Choose your mobile money network.", { field: "network" });
+      const queued = await t<Ok<"payments_intent_create">>("POST", "/payments/intents", {
+        body: { enrollment_id: enr.id, plan_code: body.plan_id, channel: body.channel === "momo" ? "mobile_money" : "card", ...(body.phone ? { phone: body.phone } : {}) },
+        idempotencyKey,
+      });
+      const id = queued.job_id;
+      let intent = await t<W["IntentStatusOutput"]>("GET", `/payments/intents/${id}`);
+      intentIds.set(intent.reference, id);
+      if (body.channel !== "momo") return toIntent(intent, body.plan_id);
+      // The intent exists as soon as it is queued; the charge sends the prompt to the phone.
+      // Repeating the same intent replays the first charge, so a retry never charges twice.
+      const charge = await t<W["MobileMoneyChargeOutput"]>("POST", `/payments/intents/${id}/mobile-money`, { body: { phone: body.phone ?? "", provider: body.network } });
+      intent = { ...intent, status: charge.status };
+      return toIntent(intent, body.plan_id, charge);
+    },
+    getPayment: async (reference) => {
+      const id = intentIds.get(reference) ?? notAvailable("Status for a payment started in another tab");
+      return toIntent(await t<W["IntentStatusOutput"]>("GET", `/payments/intents/${id}`));
+    },
+    submitPaymentCode: async (reference, code) => {
+      const id = intentIds.get(reference) ?? notAvailable("Status for a payment started in another tab");
+      const result = await t<W["MobileMoneyChargeOutput"]>("POST", `/payments/intents/${id}/mobile-money/otp`, { body: { otp: code } });
+      const intent = await t<W["IntentStatusOutput"]>("GET", `/payments/intents/${id}`);
+      return toIntent(intent, undefined, result);
+    },
+    myPayments: async () => (await all<W["PaymentOutput"]>("/me/payments", 5)).map(toPayment),
 
     /* code runner (§14): run and submit are queued jobs, polled for their result */
     runnerHealth: async () => {
