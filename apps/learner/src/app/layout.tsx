@@ -23,10 +23,14 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
-      </head>
+      {/*
+        No <head> element here: Next adds its own head tags. When a page arrived in one piece (common
+        once the service worker is active), rendering our own <head> made React hydrate the body
+        against head tags and fail with error #418 about 1 load in 15. The theme script still runs
+        before any content paints as the first thing in <body>.
+      */}
       <body suppressHydrationWarning>
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
         <Providers>{children}</Providers>
       </body>
     </html>
