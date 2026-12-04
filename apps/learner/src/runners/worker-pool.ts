@@ -4,6 +4,18 @@
  * If code loops forever, the worker is terminated and recreated, so the page
  * never freezes. (Server grading on Judge0 enforces the real limits, §14.1.)
  */
+import type { WorkerLike } from "./isolated-worker";
+
+/** Makes the worker for a script. The default is a plain Blob worker on the app's origin. */
+export type WorkerFactory = (source: string) => WorkerLike;
+
+const blobWorker: WorkerFactory = (source) => {
+  const url = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
+  const w = new Worker(url);
+  URL.revokeObjectURL(url);
+  return w;
+};
+
 export interface WorkerResult {
   stdout: string;
   stderr: string;
@@ -12,19 +24,18 @@ export interface WorkerResult {
 }
 
 export class SandboxWorker {
-  private worker: Worker | null = null;
+  private worker: WorkerLike | null = null;
   private ready: Promise<void> | null = null;
   private seq = 0;
 
   constructor(
     private readonly source: () => string,
     private readonly wallMs = 5000,
+    private readonly makeWorker: WorkerFactory = blobWorker,
   ) {}
 
   private spawn(): Promise<void> {
-    const url = URL.createObjectURL(new Blob([this.source()], { type: "text/javascript" }));
-    const w = new Worker(url);
-    URL.revokeObjectURL(url);
+    const w = this.makeWorker(this.source());
     this.worker = w;
     this.ready = new Promise((resolve, reject) => {
       const onMsg = (e: MessageEvent) => {

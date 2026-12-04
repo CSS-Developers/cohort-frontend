@@ -99,6 +99,7 @@ jobs:
           python tools/smoke/e2e_flow.py
           python tools/smoke/e2e_accounts.py
           python tools/smoke/e2e_features.py
+          python tools/smoke/e2e_runner_isolation.py
           python tools/smoke/e2e_offline.py
       - name: Staff journeys
         if: steps.apps.outputs.admin == 'true'

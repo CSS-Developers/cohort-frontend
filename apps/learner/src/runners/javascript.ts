@@ -1,10 +1,13 @@
 "use client";
 /**
- * JavaScript "Run" in a Web Worker. Network APIs are removed before learner code
- * runs, and the worker is killed after the wall-clock limit.
+ * JavaScript "Run" in a Web Worker on an opaque origin with no network access (see IsolatedWorker).
+ * The worker is killed after the wall-clock limit.
  */
+import { IsolatedWorker } from "./isolated-worker";
 import { SandboxWorker } from "./worker-pool";
 
+// Hiding the network APIs here is only a convenience, so that a call fails at once with a clear error.
+// The frame's policy and its opaque origin are what actually block the network.
 const source = () => `
 self.fetch = undefined; self.XMLHttpRequest = undefined; self.WebSocket = undefined; self.importScripts = undefined;
 self.indexedDB = undefined; self.caches = undefined;
@@ -24,4 +27,4 @@ onmessage = (e) => {
 };
 `;
 
-export const jsRunner = new SandboxWorker(source, 5000);
+export const jsRunner = new SandboxWorker(source, 5000, (src) => new IsolatedWorker(src));
