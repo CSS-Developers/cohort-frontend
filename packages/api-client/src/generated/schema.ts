@@ -649,10 +649,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * List transactions
-         * @description PLANNED CONTRACT; no runtime endpoint. Source: Spec §9.3 p17. Admin role and mandatory two-factor; scope enforced; changes audited with actor and reason. Fields derived from workflows/models are representational proposals; review x-decisions and the README API contract guidance before implementation.
-         */
+        /** @description Every payment, newest first. Reads are audited like other admin reads. */
         get: operations["admin_payments_list"];
         put?: never;
         post?: never;
@@ -662,7 +659,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/admin/payments/{id}/refund": {
+    "/api/v1/admin/payments/{payment_id}/refund": {
         parameters: {
             query?: never;
             header?: never;
@@ -671,10 +668,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Queue audited refund
-         * @description PLANNED CONTRACT; no runtime endpoint. Source: Spec §8.1 p15. Admin role and mandatory two-factor; scope enforced; changes audited with actor and reason. Fields derived from workflows/models are representational proposals; review x-decisions and the README API contract guidance before implementation.
-         */
+        /** @description Queue an audited refund. The money moves in a worker, never in this request. */
         post: operations["admin_payment_refund"];
         delete?: never;
         options?: never;
@@ -900,10 +894,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Record sponsored access grant
-         * @description PLANNED CONTRACT; no runtime endpoint. Source: Spec §8.1 p15. Admin role and mandatory two-factor; scope enforced; changes audited with actor and reason. Fields derived from workflows/models are representational proposals; review x-decisions and the README API contract guidance before implementation.
-         */
+        /** @description Record sponsored access: a zero-amount payment naming the sponsor, audited. */
         post: operations["admin_sponsor_grant"];
         delete?: never;
         options?: never;
@@ -1250,7 +1241,7 @@ export interface paths {
         put?: never;
         /**
          * Begin 2FA setup
-         * @description Returns an `otpauth://` URI and a QR code PNG (base64 data URL) for scanning with any TOTP authenticator app. Call repeatedly until `/2fa/confirm` succeeds — a new TOTP device is created each time, discarding any previous unconfirmed device. Auth: `Authorization: Bearer <access>` for already-logged-in staff, **or** `X-Setup-Token: <token>` from the `MFA_SETUP_REQUIRED` 403 error (first-login flow).
+         * @description Returns an `otpauth://` URI and a QR code PNG (base64 data URL) for scanning with any TOTP authenticator app. Call repeatedly until `/2fa/confirm` succeeds — a new TOTP device is created each time, discarding any previous unconfirmed device. Auth: `Authorization: Bearer <access>` for already-logged-in staff, **or** `X-Setup-Token: <token>` from the `MFA_SETUP_REQUIRED` 403 error (first-login flow). If the account already has an authenticator, send `password` and a current `code` from it, or the call fails with `REAUTH_REQUIRED`.
          */
         post: operations["accounts_two_factor_setup"];
         delete?: never;
@@ -1338,7 +1329,7 @@ export interface paths {
         head?: never;
         /**
          * Update own profile
-         * @description Patch own name, timezone or Kobi quiet preference.
+         * @description Patch own name, nickname, timezone or Kobi quiet preference. `nickname` is 2-20 characters (letters, numbers, spaces, `.`, `_`, `-`, starting with a letter or number); send an empty string to clear it.
          */
         patch: operations["accounts_profile_update"];
         trace?: never;
@@ -2203,6 +2194,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exams/{blueprint_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One exam as a learner sees it, so a quiz or exam unit can open its blueprint. */
+        get: operations["exams_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/exams/{blueprint_id}/attempts": {
         parameters: {
             query?: never;
@@ -2808,10 +2816,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * List own payments
-         * @description PLANNED CONTRACT; no runtime endpoint. Source: Spec §13.2 p26. Authenticated; only the requesting learner's resources. Fields derived from workflows/models are representational proposals; review x-decisions and the README API contract guidance before implementation.
-         */
+        /** @description GET /me/payments: the caller's own payments, newest first. */
         get: operations["payments_list"];
         put?: never;
         post?: never;
@@ -3065,6 +3070,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/payments/intents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the state of a payment intent
+         * @description GET /payments/intents/{id}: where a payment stands, for its owner only.
+         *
+         *     After a card payment is queued, the app polls this for `authorization_url` (the hosted
+         *     checkout page), and again after the learner returns to learn the result. A paid status
+         *     appears only after the signed webhook has been re-checked with the provider.
+         */
+        get: operations["payments_intent_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payments/intents/{id}/mobile-money": {
         parameters: {
             query?: never;
@@ -3076,6 +3105,26 @@ export interface paths {
         put?: never;
         /** Charge payment intent via mobile money */
         post: operations["payments_intent_charge_mobile_money"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/intents/{id}/mobile-money/otp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit the one-time code for a mobile-money charge
+         * @description Send the one-time code a mobile-money network asked the learner for.
+         */
+        post: operations["payments_intent_submit_otp"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3681,13 +3730,6 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
-        AdminPaymentsListPage: {
-            /** Format: uri */
-            next: string | null;
-            /** Format: uri */
-            previous: string | null;
-            results: components["schemas"]["PaymentOutput"][];
-        };
         AdminProctorEvidencePage: {
             /** Format: uri */
             next: string | null;
@@ -3905,6 +3947,9 @@ export interface components {
             readonly id: string;
             /** Format: uuid */
             readonly track: string | null;
+            /** Format: uuid */
+            readonly unit: string | null;
+            readonly title: string;
             readonly exam_code: string;
             readonly kind: components["schemas"]["ExamKindEnum"];
             readonly length: number;
@@ -3929,6 +3974,12 @@ export interface components {
         BlueprintInputRequest: {
             /** Format: uuid */
             track?: string | null;
+            /**
+             * Format: uuid
+             * @description Quiz or exam unit that opens this exam.
+             */
+            unit?: string | null;
+            title?: string;
             exam_code: string;
             kind: components["schemas"]["ExamKindEnum"];
             length: number;
@@ -4211,6 +4262,9 @@ export interface components {
         ExamSummary: {
             /** Format: uuid */
             readonly id: string;
+            readonly title: string;
+            /** Format: uuid */
+            readonly unit_id: string | null;
             readonly exam_code: string;
             readonly kind: components["schemas"]["ExamKindEnum"];
             readonly length: number;
@@ -4302,6 +4356,10 @@ export interface components {
             plan_id: string;
             sponsor: string;
             reason: string;
+            /** Format: uuid */
+            enrollment_id: string;
+            /** @default false */
+            consent_to_report: boolean;
         };
         HealthChecksOutput: {
             database: string;
@@ -4402,6 +4460,17 @@ export interface components {
             plan_code: string;
             channel: components["schemas"]["IntentInputChannelEnum"];
             phone?: string;
+        };
+        IntentStatusOutput: {
+            /** Format: uuid */
+            intent_id: string;
+            reference: string;
+            status: string;
+            channel: string;
+            amount_pesewas: number;
+            currency: string;
+            /** Format: uri */
+            authorization_url: string | null;
         };
         /** @description Read-only model serializer. Subclasses must set `Meta.fields` explicitly. */
         InvitationOutput: {
@@ -4688,6 +4757,7 @@ export interface components {
             readonly email: string;
             readonly phone: string | null;
             readonly name: string;
+            readonly nickname: string;
             readonly timezone: string;
             readonly kobi_quiet: boolean;
             readonly status: components["schemas"]["UserStatusEnum"];
@@ -4777,6 +4847,10 @@ export interface components {
             status: string;
             next_action: string;
             action_data: unknown;
+        };
+        /** @description Request-body serializer that rejects unknown fields. */
+        MobileMoneyOtpInputRequest: {
+            otp: string;
         };
         MockHistory: {
             /** Format: uuid */
@@ -5283,6 +5357,19 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["OfficialResultStaff"][];
         };
+        PaginatedPaymentOutputList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous?: string | null;
+            results: components["schemas"]["PaymentOutput"][];
+        };
         PaginatedPracticeBuilderOutputList: {
             /**
              * Format: uri
@@ -5407,6 +5494,12 @@ export interface components {
         PatchedBlueprintUpdateInputRequest: {
             /** Format: uuid */
             track?: string | null;
+            /**
+             * Format: uuid
+             * @description Quiz or exam unit that opens this exam.
+             */
+            unit?: string | null;
+            title?: string;
             exam_code?: string;
             kind?: components["schemas"]["ExamKindEnum"];
             length?: number;
@@ -5428,6 +5521,8 @@ export interface components {
         /** @description Model serializer for write endpoints that rejects unknown fields. */
         PatchedMePatchRequest: {
             name?: string;
+            /** @description 2-20 characters: letters, numbers, spaces, '.', '_' or '-', starting with a letter or number. Empty string clears it. */
+            nickname?: string;
             timezone?: string;
             kobi_quiet?: boolean;
         };
@@ -5483,13 +5578,6 @@ export interface components {
          * @enum {string}
          */
         PaymentOutputStatusEnum: "pending" | "succeeded" | "failed" | "refunded";
-        PaymentsListPage: {
-            /** Format: uri */
-            next: string | null;
-            /** Format: uri */
-            previous: string | null;
-            results: components["schemas"]["PaymentOutput"][];
-        };
         PaymentsPlansPage: {
             /** Format: uri */
             next: string | null;
@@ -6157,6 +6245,15 @@ export interface components {
             phone: string | null;
             status: string;
         };
+        SponsorGrantOutput: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            payment_id: string;
+            reference: string;
+            sponsor: string;
+            amount_pesewas: number;
+        };
         StreakOutput: {
             daily: number;
             weekly: number;
@@ -6375,6 +6472,13 @@ export interface components {
             /** @description Current TOTP code */
             code: string;
         };
+        /** @description Request-body serializer that rejects unknown fields. */
+        TwoFASetupRequest: {
+            /** @description Needed only to replace an authenticator */
+            password?: string;
+            /** @description A current code from the existing authenticator (only to replace it) */
+            code?: string;
+        };
         TwoFASetupResponse: {
             /** @description otpauth:// URI — import directly into an authenticator app */
             uri: string;
@@ -6402,6 +6506,8 @@ export interface components {
             };
             estimated_data_bytes?: number;
             rubric?: components["schemas"]["RubricOutput"];
+            /** Format: uuid */
+            blueprint_id?: string | null;
         };
         UnitSummaryOutput: {
             /** Format: uuid */
@@ -8418,8 +8524,9 @@ export interface operations {
     admin_payments_list: {
         parameters: {
             query?: {
-                /** @description Opaque DRF cursor. */
+                /** @description The pagination cursor value. */
                 cursor?: string;
+                /** @description Number of results to return per page. */
                 limit?: number;
             };
             header?: never;
@@ -8433,61 +8540,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminPaymentsListPage"];
-                };
-            };
-            /** @description Validation error; no mutation. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Missing or invalid credentials. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Role, verification, scope, ownership or access denied. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Resource unavailable to this caller. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description State, version or idempotency conflict. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Rate limited; details.retry_after is seconds. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
+                    "application/json": components["schemas"]["PaginatedPaymentOutputList"];
                 };
             };
         };
@@ -8496,11 +8549,11 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Replay same key/payload; changed payload returns 409. */
+                /** @description Replay same key/payload to retrieve the original response. */
                 "Idempotency-Key": string;
             };
             path: {
-                id: string;
+                payment_id: string;
             };
             cookie?: never;
         };
@@ -8518,60 +8571,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobAccepted"];
-                };
-            };
-            /** @description Validation error; no mutation. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Missing or invalid credentials. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Role, verification, scope, ownership or access denied. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Resource unavailable to this caller. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description State, version or idempotency conflict. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Rate limited; details.retry_after is seconds. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
                 };
             };
         };
@@ -9130,7 +9129,7 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
-                /** @description Replay same key/payload; changed payload returns 409. */
+                /** @description Replay same key/payload to retrieve the original grant. */
                 "Idempotency-Key": string;
             };
             path?: never;
@@ -9149,61 +9148,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AcknowledgedOutput"];
-                };
-            };
-            /** @description Validation error; no mutation. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Missing or invalid credentials. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Role, verification, scope, ownership or access denied. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Resource unavailable to this caller. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description State, version or idempotency conflict. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Rate limited; details.retry_after is seconds. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
+                    "application/json": components["schemas"]["SponsorGrantOutput"];
                 };
             };
         };
@@ -10002,7 +9947,13 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TwoFASetupRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["TwoFASetupRequest"];
+                "multipart/form-data": components["schemas"]["TwoFASetupRequest"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -13792,6 +13743,35 @@ export interface operations {
             };
         };
     };
+    exams_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                blueprint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExamSummary"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+        };
+    };
     exams_attempt_start: {
         parameters: {
             query?: never;
@@ -15588,8 +15568,9 @@ export interface operations {
     payments_list: {
         parameters: {
             query?: {
-                /** @description Opaque DRF cursor. */
+                /** @description The pagination cursor value. */
                 cursor?: string;
+                /** @description Number of results to return per page. */
                 limit?: number;
             };
             header?: never;
@@ -15603,56 +15584,11 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaymentsListPage"];
-                };
-            };
-            /** @description Validation error; no mutation. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
+                    "application/json": components["schemas"]["PaginatedPaymentOutputList"];
                 };
             };
             /** @description Missing or invalid credentials. */
             401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Role, verification, scope, ownership or access denied. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Resource unavailable to this caller. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description State, version or idempotency conflict. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Rate limited; details.retry_after is seconds. */
-            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16644,6 +16580,55 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOutput"];
                 };
             };
+            /** @description PAYMENTS_UNAVAILABLE: no live provider yet. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+        };
+    };
+    payments_intent_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Intent state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntentStatusOutput"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Resource unavailable to this caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
         };
     };
     payments_intent_charge_mobile_money: {
@@ -16710,6 +16695,97 @@ export interface operations {
             };
             /** @description Intent not chargeable in current state. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description PAYMENTS_UNAVAILABLE: no live provider yet. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+        };
+    };
+    payments_intent_submit_otp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MobileMoneyOtpInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["MobileMoneyOtpInputRequest"];
+                "multipart/form-data": components["schemas"]["MobileMoneyOtpInputRequest"];
+            };
+        };
+        responses: {
+            /** @description Code sent to the provider */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileMoneyChargeOutput"];
+                };
+            };
+            /** @description Validation error; no mutation. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Resource unavailable to this caller. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description OTP_IN_PROGRESS: a code is being checked. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Not waiting for a code, or the code was refused. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description PAYMENTS_UNAVAILABLE: no live provider yet. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

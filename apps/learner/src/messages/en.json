@@ -960,6 +960,8 @@
     "alignedTo": "Aligned to the published {code} objectives.",
     "windows": "Scheduled windows: {list}",
     "cooldown": "You can try again after {date}.",
+    "notReady": "This quiz isn't ready yet",
+    "notReadyBody": "Its questions are still being set up. Carry on with the next unit and come back later.",
     "windowClosed": "This exam opens in its next scheduled window.",
     "rulesTitle": "Before you start",
     "rules": {
