@@ -86,6 +86,20 @@ export default function UnitPage() {
           <QuizFlow key={u.id} blueprintId={u.exam.blueprint_id} next={u.next_unit_id ? { href: `/units/${u.next_unit_id}`, label: t("common.next") } : undefined} />
         )}
         {u.type === "mock_exam" && u.exam && <ExamFlow key={u.id} blueprintId={u.exam.blueprint_id} next={{ href: "/readiness", label: t("exam.seeReadiness") }} />}
+        {(u.type === "quiz" || u.type === "mock_exam") && !u.exam && (
+          <div className="flex flex-1 items-center justify-center p-6">
+            <EmptyState
+              mascot="focused"
+              title={t("exam.notReady")}
+              body={t("exam.notReadyBody")}
+              action={
+                <Link href={u.next_unit_id ? `/units/${u.next_unit_id}` : "/"} className={buttonClasses("primary", "lg")}>
+                  {u.next_unit_id ? t("common.next") : t("module.lockedUnitAction")}
+                </Link>
+              }
+            />
+          </div>
+        )}
       </main>
     </div>
   );

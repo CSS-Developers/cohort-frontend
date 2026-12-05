@@ -413,8 +413,12 @@ export function createDjangoClient(t: Transport): CohortApi {
   }
 
   async function examSummary(blueprintId: string) {
-    const list = await all<W["ExamSummary"]>("/exams", 3);
-    return list.find((x) => x.id === blueprintId) ?? null;
+    try {
+      return await t<W["ExamSummary"]>("GET", `/exams/${blueprintId}`);
+    } catch (e) {
+      if (e instanceof ApiRequestError && e.status === 404) return null;
+      throw e;
+    }
   }
   const examTitle = (kind: string, code: string) => `${kind === "certification" ? "Certification exam" : kind === "mock" ? "Mock exam" : "Quiz"} · ${code}`;
 
@@ -727,6 +731,8 @@ export function createDjangoClient(t: Transport): CohortApi {
       }
       if (type === "lab") detail.lab = { kind: "terminal", instructions, time_limit_minutes: 60, estimated_data_mb: Math.round((u.estimated_data_bytes ?? 0) / 1e6) };
       if (type === "project") detail.project = toBrief(u.instructions ?? "", u.rubric);
+      // Quiz and exam units open the exam blueprint the backend links them to (§4).
+      if ((type === "quiz" || type === "mock_exam") && u.blueprint_id) detail.exam = { blueprint_id: u.blueprint_id };
       return detail;
     },
     completeUnit: async (unitId, body): Promise<CompleteUnitResult> => {
@@ -836,7 +842,7 @@ export function createDjangoClient(t: Transport): CohortApi {
       return {
         id: b.id,
         kind: b.kind,
-        title: examTitle(b.kind, b.exam_code),
+        title: b.title || examTitle(b.kind, b.exam_code),
         exam_code: b.exam_code,
         question_count: b.length,
         time_limit_minutes: b.time_limit ? Math.round(b.time_limit / 60) : null,

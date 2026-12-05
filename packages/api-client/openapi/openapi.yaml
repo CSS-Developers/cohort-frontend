@@ -2127,27 +2127,23 @@ paths:
   /api/v1/admin/payments:
     get:
       operationId: admin_payments_list
-      description: 'PLANNED CONTRACT; no runtime endpoint. Source: Spec §9.3 p17.
-        Admin role and mandatory two-factor; scope enforced; changes audited with
-        actor and reason. Fields derived from workflows/models are representational
-        proposals; review x-decisions and the README API contract guidance before
-        implementation.'
-      summary: List transactions
+      description: Every payment, newest first. Reads are audited like other admin
+        reads.
       parameters:
-      - in: query
-        name: cursor
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
         schema:
           type: string
-        description: Opaque DRF cursor.
-      - in: query
-        name: limit
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
         schema:
           type: integer
-          minimum: 1
-          maximum: 100
-          default: 50
       tags:
-      - M13-admin
+      - admin-payments
       security:
       - jwtAuth: []
       responses:
@@ -2155,77 +2151,36 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminPaymentsListPage'
+                $ref: '#/components/schemas/PaginatedPaymentOutputList'
           description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Validation error; no mutation.
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Role, verification, scope, ownership or access denied.
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Resource unavailable to this caller.
-        '409':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: State, version or idempotency conflict.
-        '429':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Rate limited; details.retry_after is seconds.
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Missing or invalid credentials.
-      x-implementation: planned
-      x-contract-status: provisional
+      x-implementation: implemented
+      x-contract-status: implemented
       x-path-origin: proposed
       x-source: Spec §9.3 p17
       x-owner: M13-admin
-      x-authorization: Admin role and mandatory two-factor; scope enforced; changes
-        audited with actor and reason.
+      x-authorization: See owning view permissions/services.
       x-decisions: []
-  /api/v1/admin/payments/{id}/refund:
+  /api/v1/admin/payments/{payment_id}/refund:
     post:
       operationId: admin_payment_refund
-      description: 'PLANNED CONTRACT; no runtime endpoint. Source: Spec §8.1 p15.
-        Admin role and mandatory two-factor; scope enforced; changes audited with
-        actor and reason. Fields derived from workflows/models are representational
-        proposals; review x-decisions and the README API contract guidance before
-        implementation.'
-      summary: Queue audited refund
+      description: Queue an audited refund. The money moves in a worker, never in
+        this request.
       parameters:
       - in: header
         name: Idempotency-Key
         schema:
           type: string
           maxLength: 128
-        description: Replay same key/payload; changed payload returns 409.
+        description: Replay same key/payload to retrieve the original response.
         required: true
       - in: path
-        name: id
+        name: payment_id
         schema:
           type: string
           format: uuid
         required: true
       tags:
-      - M13-admin
+      - admin-payments
       requestBody:
         content:
           application/json:
@@ -2247,49 +2202,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/JobAccepted'
           description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Validation error; no mutation.
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Role, verification, scope, ownership or access denied.
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Resource unavailable to this caller.
-        '409':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: State, version or idempotency conflict.
-        '429':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Rate limited; details.retry_after is seconds.
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Missing or invalid credentials.
-      x-implementation: planned
-      x-contract-status: provisional
+      x-implementation: implemented
+      x-contract-status: implemented
       x-path-origin: proposed
       x-source: Spec §8.1 p15
       x-owner: M13-admin
-      x-authorization: Admin role and mandatory two-factor; scope enforced; changes
-        audited with actor and reason.
+      x-authorization: See owning view permissions/services.
       x-decisions: []
   /api/v1/admin/projects/{id}/assign:
     post:
@@ -2904,22 +2822,18 @@ paths:
   /api/v1/admin/sponsor-grants:
     post:
       operationId: admin_sponsor_grant
-      description: 'PLANNED CONTRACT; no runtime endpoint. Source: Spec §8.1 p15.
-        Admin role and mandatory two-factor; scope enforced; changes audited with
-        actor and reason. Fields derived from workflows/models are representational
-        proposals; review x-decisions and the README API contract guidance before
-        implementation.'
-      summary: Record sponsored access grant
+      description: 'Record sponsored access: a zero-amount payment naming the sponsor,
+        audited.'
       parameters:
       - in: header
         name: Idempotency-Key
         schema:
           type: string
           maxLength: 128
-        description: Replay same key/payload; changed payload returns 409.
+        description: Replay same key/payload to retrieve the original grant.
         required: true
       tags:
-      - M13-admin
+      - admin-payments
       requestBody:
         content:
           application/json:
@@ -2939,51 +2853,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AcknowledgedOutput'
+                $ref: '#/components/schemas/SponsorGrantOutput'
           description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Validation error; no mutation.
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Role, verification, scope, ownership or access denied.
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Resource unavailable to this caller.
-        '409':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: State, version or idempotency conflict.
-        '429':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Rate limited; details.retry_after is seconds.
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Missing or invalid credentials.
-      x-implementation: planned
-      x-contract-status: provisional
+      x-implementation: implemented
+      x-contract-status: implemented
       x-path-origin: proposed
       x-source: Spec §8.1 p15
       x-owner: M13-admin
-      x-authorization: Admin role and mandatory two-factor; scope enforced; changes
-        audited with actor and reason.
+      x-authorization: See owning view permissions/services.
       x-decisions: []
   /api/v1/admin/threads/{id}/hide:
     post:
@@ -3949,10 +3826,22 @@ paths:
         succeeds — a new TOTP device is created each time, discarding any previous
         unconfirmed device. Auth: `Authorization: Bearer <access>` for already-logged-in
         staff, **or** `X-Setup-Token: <token>` from the `MFA_SETUP_REQUIRED` 403 error
-        (first-login flow).'
+        (first-login flow). If the account already has an authenticator, send `password`
+        and a current `code` from it, or the call fails with `REAUTH_REQUIRED`.'
       summary: Begin 2FA setup
       tags:
       - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TwoFASetupRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TwoFASetupRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TwoFASetupRequest'
       security:
       - jwtAuth: []
       responses:
@@ -4116,7 +4005,9 @@ paths:
       x-decisions: []
     patch:
       operationId: accounts_profile_update
-      description: Patch own name, timezone or Kobi quiet preference.
+      description: Patch own name, nickname, timezone or Kobi quiet preference. `nickname`
+        is 2-20 characters (letters, numbers, spaces, `.`, `_`, `-`, starting with
+        a letter or number); send an empty string to clear it.
       summary: Update own profile
       tags:
       - auth
@@ -8036,6 +7927,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedExamSummaryList'
           description: ''
+  /api/v1/exams/{blueprint_id}:
+    get:
+      operationId: exams_retrieve
+      description: One exam as a learner sees it, so a quiz or exam unit can open
+        its blueprint.
+      parameters:
+      - in: path
+        name: blueprint_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - exams
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExamSummary'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: ''
   /api/v1/exams/{blueprint_id}/attempts:
     post:
       operationId: exams_attempt_start
@@ -9886,24 +9806,20 @@ paths:
   /api/v1/me/payments:
     get:
       operationId: payments_list
-      description: 'PLANNED CONTRACT; no runtime endpoint. Source: Spec §13.2 p26.
-        Authenticated; only the requesting learner''s resources. Fields derived from
-        workflows/models are representational proposals; review x-decisions and the
-        README API contract guidance before implementation.'
-      summary: List own payments
+      description: 'GET /me/payments: the caller''s own payments, newest first.'
       parameters:
-      - in: query
-        name: cursor
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
         schema:
           type: string
-        description: Opaque DRF cursor.
-      - in: query
-        name: limit
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
         schema:
           type: integer
-          minimum: 1
-          maximum: 100
-          default: 50
       tags:
       - M11-payments
       security:
@@ -9913,50 +9829,20 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaymentsListPage'
+                $ref: '#/components/schemas/PaginatedPaymentOutputList'
           description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Validation error; no mutation.
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Role, verification, scope, ownership or access denied.
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Resource unavailable to this caller.
-        '409':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: State, version or idempotency conflict.
-        '429':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Rate limited; details.retry_after is seconds.
         '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorOutput'
           description: Missing or invalid credentials.
-      x-implementation: planned
-      x-contract-status: provisional
+      x-implementation: implemented
+      x-contract-status: implemented
       x-path-origin: documented
       x-source: Spec §13.2 p26
       x-owner: M11-payments
-      x-authorization: Authenticated; only the requesting learner's resources.
+      x-authorization: See owning view permissions/services.
       x-decisions: []
   /api/v1/me/portfolio:
     put:
@@ -10917,10 +10803,63 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorOutput'
           description: Rate limited; details.retry_after is seconds.
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: 'PAYMENTS_UNAVAILABLE: no live provider yet.'
       x-implementation: implemented
       x-contract-status: implemented
       x-path-origin: documented
       x-source: Spec §13.2 p26; Plan M11 p14
+      x-owner: M11-payments
+      x-authorization: See owning view permissions/services.
+      x-decisions: []
+  /api/v1/payments/intents/{id}:
+    get:
+      operationId: payments_intent_retrieve
+      description: |-
+        GET /payments/intents/{id}: where a payment stands, for its owner only.
+
+        After a card payment is queued, the app polls this for `authorization_url` (the hosted
+        checkout page), and again after the learner returns to learn the result. A paid status
+        appears only after the signed webhook has been re-checked with the provider.
+      summary: Read the state of a payment intent
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - M11-payments
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntentStatusOutput'
+          description: Intent state
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: Missing or invalid credentials.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: Resource unavailable to this caller.
+      x-implementation: implemented
+      x-contract-status: implemented
+      x-path-origin: proposed
+      x-source: Spec §8.1 p14
       x-owner: M11-payments
       x-authorization: See owning view permissions/services.
       x-decisions: []
@@ -10988,10 +10927,95 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorOutput'
           description: Intent not chargeable in current state.
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: 'PAYMENTS_UNAVAILABLE: no live provider yet.'
       x-implementation: implemented
       x-contract-status: implemented
       x-path-origin: documented
       x-source: Spec §13.2 p26; Plan M11 p14
+      x-owner: M11-payments
+      x-authorization: See owning view permissions/services.
+      x-decisions: []
+  /api/v1/payments/intents/{id}/mobile-money/otp:
+    post:
+      operationId: payments_intent_submit_otp
+      description: Send the one-time code a mobile-money network asked the learner
+        for.
+      summary: Submit the one-time code for a mobile-money charge
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - M11-payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MobileMoneyOtpInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MobileMoneyOtpInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MobileMoneyOtpInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileMoneyChargeOutput'
+          description: Code sent to the provider
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: Validation error; no mutation.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: Missing or invalid credentials.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: Resource unavailable to this caller.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: 'OTP_IN_PROGRESS: a code is being checked.'
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: Not waiting for a code, or the code was refused.
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: 'PAYMENTS_UNAVAILABLE: no live provider yet.'
+      x-implementation: implemented
+      x-contract-status: implemented
+      x-path-origin: proposed
+      x-source: Spec §8.1 p14
       x-owner: M11-payments
       x-authorization: See owning view permissions/services.
       x-decisions: []
@@ -12789,25 +12813,6 @@ components:
       - status
       - template
       - type
-    AdminPaymentsListPage:
-      type: object
-      properties:
-        next:
-          type: string
-          format: uri
-          nullable: true
-        previous:
-          type: string
-          format: uri
-          nullable: true
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/PaymentOutput'
-      required:
-      - next
-      - previous
-      - results
     AdminProctorEvidencePage:
       type: object
       properties:
@@ -13440,6 +13445,15 @@ components:
           format: uuid
           readOnly: true
           nullable: true
+        unit:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        title:
+          type: string
+          readOnly: true
+          maxLength: 200
         exam_code:
           type: string
           readOnly: true
@@ -13508,7 +13522,9 @@ components:
       - proctored
       - show_answers_after
       - time_limit
+      - title
       - track
+      - unit
     BlueprintDetail:
       type: object
       properties:
@@ -13529,6 +13545,14 @@ components:
           type: string
           format: uuid
           nullable: true
+        unit:
+          type: string
+          format: uuid
+          nullable: true
+          description: Quiz or exam unit that opens this exam.
+        title:
+          type: string
+          maxLength: 200
         exam_code:
           type: string
           minLength: 1
@@ -14222,6 +14246,14 @@ components:
           type: string
           format: uuid
           readOnly: true
+        title:
+          type: string
+          readOnly: true
+        unit_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
         exam_code:
           type: string
           readOnly: true
@@ -14273,6 +14305,8 @@ components:
       - pass_mark
       - proctored
       - time_limit
+      - title
+      - unit_id
     ExamWindow:
       type: object
       description: Read-only model serializer. Subclasses must set `Meta.fields` explicitly.
@@ -14459,7 +14493,14 @@ components:
           type: string
           minLength: 1
           maxLength: 255
+        enrollment_id:
+          type: string
+          format: uuid
+        consent_to_report:
+          type: boolean
+          default: false
       required:
+      - enrollment_id
       - plan_id
       - reason
       - sponsor
@@ -14709,6 +14750,34 @@ components:
       - enrollment_id
       - plan_code
       additionalProperties: false
+    IntentStatusOutput:
+      type: object
+      properties:
+        intent_id:
+          type: string
+          format: uuid
+        reference:
+          type: string
+        status:
+          type: string
+        channel:
+          type: string
+        amount_pesewas:
+          type: integer
+        currency:
+          type: string
+        authorization_url:
+          type: string
+          format: uri
+          nullable: true
+      required:
+      - amount_pesewas
+      - authorization_url
+      - channel
+      - currency
+      - intent_id
+      - reference
+      - status
     InvitationOutput:
       type: object
       description: Read-only model serializer. Subclasses must set `Meta.fields` explicitly.
@@ -15529,6 +15598,10 @@ components:
           type: string
           readOnly: true
           maxLength: 200
+        nickname:
+          type: string
+          readOnly: true
+          maxLength: 20
         timezone:
           type: string
           readOnly: true
@@ -15560,6 +15633,7 @@ components:
       - id
       - kobi_quiet
       - name
+      - nickname
       - phone
       - phone_verified
       - roles
@@ -15814,6 +15888,18 @@ components:
       - intent_id
       - next_action
       - status
+    MobileMoneyOtpInputRequest:
+      type: object
+      description: Request-body serializer that rejects unknown fields.
+      properties:
+        otp:
+          type: string
+          minLength: 1
+          maxLength: 8
+          pattern: ^[0-9]{4,8}$
+      required:
+      - otp
+      additionalProperties: false
     MockHistory:
       type: object
       properties:
@@ -16764,6 +16850,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OfficialResultStaff'
+    PaginatedPaymentOutputList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PaymentOutput'
     PaginatedPracticeBuilderOutputList:
       type: object
       required:
@@ -16971,6 +17076,14 @@ components:
           type: string
           format: uuid
           nullable: true
+        unit:
+          type: string
+          format: uuid
+          nullable: true
+          description: Quiz or exam unit that opens this exam.
+        title:
+          type: string
+          maxLength: 200
         exam_code:
           type: string
           minLength: 1
@@ -17020,6 +17133,11 @@ components:
         name:
           type: string
           maxLength: 200
+        nickname:
+          type: string
+          description: '2-20 characters: letters, numbers, spaces, ''.'', ''_'' or
+            ''-'', starting with a letter or number. Empty string clears it.'
+          maxLength: 20
         timezone:
           type: string
           minLength: 1
@@ -17144,25 +17262,6 @@ components:
         * `succeeded` - Succeeded
         * `failed` - Failed
         * `refunded` - Refunded
-    PaymentsListPage:
-      type: object
-      properties:
-        next:
-          type: string
-          format: uri
-          nullable: true
-        previous:
-          type: string
-          format: uri
-          nullable: true
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/PaymentOutput'
-      required:
-      - next
-      - previous
-      - results
     PaymentsPlansPage:
       type: object
       properties:
@@ -18958,6 +19057,27 @@ components:
       - id
       - phone
       - status
+    SponsorGrantOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        payment_id:
+          type: string
+          format: uuid
+        reference:
+          type: string
+        sponsor:
+          type: string
+        amount_pesewas:
+          type: integer
+      required:
+      - amount_pesewas
+      - id
+      - payment_id
+      - reference
+      - sponsor
     StreakOutput:
       type: object
       properties:
@@ -19531,9 +19651,9 @@ components:
       properties:
         code:
           type: string
-          minLength: 6
+          minLength: 1
           description: 6-digit TOTP code
-          maxLength: 6
+          pattern: ^\d{6}$
       required:
       - code
       additionalProperties: false
@@ -19547,12 +19667,28 @@ components:
           minLength: 1
         code:
           type: string
-          minLength: 6
+          minLength: 1
           description: Current TOTP code
-          maxLength: 6
+          pattern: ^\d{6}$
       required:
       - code
       - password
+      additionalProperties: false
+    TwoFASetupRequest:
+      type: object
+      description: Request-body serializer that rejects unknown fields.
+      properties:
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          description: Needed only to replace an authenticator
+        code:
+          type: string
+          minLength: 1
+          description: A current code from the existing authenticator (only to replace
+            it)
+          pattern: ^\d{6}$
       additionalProperties: false
     TwoFASetupResponse:
       type: object
@@ -19613,6 +19749,10 @@ components:
           minimum: 0
         rubric:
           $ref: '#/components/schemas/RubricOutput'
+        blueprint_id:
+          type: string
+          format: uuid
+          nullable: true
       required:
       - blocks
       - check_questions
