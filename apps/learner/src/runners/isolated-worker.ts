@@ -21,8 +21,9 @@
  */
 
 // The frame inherits the app's policy as well, and both policies must allow an action for it to happen.
-// 'unsafe-eval' is there because the JavaScript runner calls `new Function` on learner code.
-const FRAME_CSP = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:; connect-src 'none'";
+// 'unsafe-eval' is there because the JavaScript runner calls `new Function` on learner code, and
+// 'wasm-unsafe-eval' because the Python runner compiles Pyodide's WebAssembly. Neither allows a request.
+const FRAME_CSP = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src blob:; connect-src 'none'";
 
 const HOST = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${FRAME_CSP}"><script>
 (function () {

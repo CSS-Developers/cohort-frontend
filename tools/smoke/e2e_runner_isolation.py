@@ -27,11 +27,36 @@ for (const [name, f] of tries) {
 console.log("origin: " + globalThis.origin);
 """
 
-async def set_code(page, code):
+# Python reaches JavaScript through the `js` module, so it tries the same ways out, plus pyodide.http.
+# (The harness runs code with exec, so there's no top-level await for pyfetch; open_url is the sync path.)
+PY_ESCAPE_JS = """(probe) => {
+  const P = WorkerGlobalScope.prototype, out = [];
+  try { P.fetch.call(globalThis, probe, { credentials: "include" }).catch(() => {}); out.push("fetch: no error"); }
+  catch (e) { out.push("fetch: " + e.name); }
+  try { P.importScripts.call(globalThis, probe); out.push("importScripts: no error"); }
+  catch (e) { out.push("importScripts: " + e.name); }
+  out.push("origin: " + globalThis.origin);
+  return out.join(" | ");
+}"""
+
+PY_ESCAPE = """import js
+probe = %r
+print(js.eval(%r)(probe))
+try:
+    from pyodide.http import open_url
+    open_url(probe)
+    print("open_url: no error")
+except Exception as e:
+    print("open_url:", type(e).__name__)
+"""
+
+PY_GOOD = "import sys\ncounts = {}\nfor line in sys.stdin:\n    if 'Failed password' in line:\n        w = line.split()\n        ip = w[w.index('from') + 1]\n        counts[ip] = counts.get(ip, 0) + 1\nfor ip, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):\n    print(ip, n)\n"
+
+async def set_code(page, code, label="JavaScript editor"):
     if await page.evaluate("!!window.monaco"):
         await page.evaluate("c => window.monaco.editor.getModels()[0].setValue(c)", code)
     else:
-        await page.get_by_label("JavaScript editor").fill(code)
+        await page.get_by_label(label).fill(code)
 
 async def run(page):
     await page.get_by_role("button", name="Run", exact=True).click()
@@ -108,7 +133,47 @@ async def main():
         except Exception:
             failures.append("runner did not recover after the time limit")
 
-        if await page.locator("iframe[title='Code runner']").count() > 1:
+        # Python: the same checks. Its worker gets the runtime's bytes from the page, so it never needs the network.
+        await page.get_by_label("Language").select_option("python")
+        await page.wait_for_timeout(2000)
+        probes.clear()
+        await set_code(page, PY_ESCAPE % (BASE + PROBE, PY_ESCAPE_JS), "Python editor")
+        out = await run(page)
+        await page.wait_for_timeout(2000)
+        if probes:
+            failures.append(f"Python code reached the network: {probes}")
+        if "origin: null" not in out:
+            failures.append("Python worker is not on an opaque origin")
+        if "importScripts: NetworkError" not in out:
+            failures.append("importScripts from Python was not refused")
+        if "open_url: no error" in out:
+            failures.append("open_url from Python did not fail")
+        if failures:
+            print(out[out.find("$ cohort run"):][:3000])
+        print("python: no network from the runner" if not probes else "PYTHON LEAK", "| opaque origin:", "origin: null" in out)
+
+        await set_code(page, PY_GOOD, "Python editor")
+        await page.get_by_role("button", name="Run", exact=True).click()
+        try:
+            await page.get_by_text("All tests pass. Nice one!").wait_for(timeout=60000)
+            print("python plain code ok")
+        except Exception:
+            failures.append("a correct Python solution did not pass")
+
+        await set_code(page, "while True:\n    pass\n", "Python editor")
+        out = await run(page)
+        if "Time limit exceeded" not in out:
+            failures.append("endless Python loop was not stopped")
+        await set_code(page, PY_GOOD, "Python editor")
+        await page.get_by_role("button", name="Run", exact=True).click()
+        try:
+            await page.get_by_text("All tests pass. Nice one!").wait_for(timeout=60000)
+            print("python time limit ok, runner recovers")
+        except Exception:
+            failures.append("Python runner did not recover after the time limit")
+
+        # At most one frame per language (JavaScript and Python).
+        if await page.locator("iframe[title='Code runner']").count() > 2:
             failures.append("old runner frames were left behind")
         await b.close()
     if failures:
