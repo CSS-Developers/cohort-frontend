@@ -1465,7 +1465,7 @@ export interface paths {
         put?: never;
         /**
          * Register a new user
-         * @description Create an account with email or Ghana phone number (+233/0XX). Sends a verification OTP. Publishes `user.registered`.
+         * @description Create an account with email or Ghana phone number (+233/0XX). Sends a verification OTP. Publishes `user.registered`. `birth_year` is required: learners must be at least 10, and a learner under 18 must send `guardian` with their parent or guardian's name, contact and `consent: true` (§15.4), which is stored with the account.
          */
         post: operations["auth_signup"];
         delete?: never;
@@ -4417,6 +4417,14 @@ export interface components {
             /** @default false */
             consent_to_report: boolean;
         };
+        /** @description A parent or guardian's consent, required at sign-up for learners under 18 (§15.4). */
+        GuardianInputRequest: {
+            name: string;
+            /** @description Their email or Ghana phone number */
+            contact: string;
+            /** @description True when the guardian agrees; anything else is refused. */
+            consent: boolean;
+        };
         HealthChecksOutput: {
             database: string;
             redis: string;
@@ -4825,6 +4833,8 @@ export interface components {
             readonly phone: string | null;
             readonly name: string;
             readonly nickname: string;
+            readonly occupation: string;
+            readonly birth_year: number | null;
             readonly timezone: string;
             readonly kobi_quiet: boolean;
             readonly status: components["schemas"]["UserStatusEnum"];
@@ -5603,6 +5613,7 @@ export interface components {
             name?: string;
             /** @description 2-20 characters: letters, numbers, spaces, '.', '_' or '-', starting with a letter or number. Empty string clears it. */
             nickname?: string;
+            occupation?: string;
             timezone?: string;
             kobi_quiet?: boolean;
         };
@@ -6312,6 +6323,15 @@ export interface components {
             /** @default  */
             phone: string;
             password: string;
+            /** @description Year of birth. Learners must be at least 10; under 18 needs `guardian`. */
+            birth_year: number;
+            /**
+             * @description School or job
+             * @default
+             */
+            occupation: string;
+            /** @description Required when the learner is under 18; ignored otherwise. */
+            guardian?: components["schemas"]["GuardianInputRequest"];
         };
         SignupResponse: {
             /** Format: uuid */

@@ -4256,8 +4256,11 @@ paths:
   /api/v1/auth/signup:
     post:
       operationId: auth_signup
-      description: Create an account with email or Ghana phone number (+233/0XX).
-        Sends a verification OTP. Publishes `user.registered`.
+      description: 'Create an account with email or Ghana phone number (+233/0XX).
+        Sends a verification OTP. Publishes `user.registered`. `birth_year` is required:
+        learners must be at least 10, and a learner under 18 must send `guardian`
+        with their parent or guardian''s name, contact and `consent: true` (§15.4),
+        which is stored with the account.'
       summary: Register a new user
       tags:
       - auth
@@ -4271,12 +4274,26 @@ paths:
                 value:
                   email: kwame@example.com
                   password: StrongPass1!
+                  birth_year: 2001
+                  occupation: KNUST, Computer Science
                 summary: email signup
               PhoneSignup:
                 value:
                   phone: '0244123456'
                   password: StrongPass1!
+                  birth_year: 1998
                 summary: phone signup
+              LearnerUnder18:
+                value:
+                  email: efua@example.com
+                  password: StrongPass1!
+                  birth_year: 2011
+                  occupation: Achimota School
+                  guardian:
+                    name: Akosua Mensah
+                    contact: '0244123456'
+                    consent: true
+                summary: learner under 18
           application/x-www-form-urlencoded:
             schema:
               $ref: '#/components/schemas/SignupRequest'
@@ -14637,6 +14654,28 @@ components:
       - sponsor
       - user_id
       additionalProperties: false
+    GuardianInputRequest:
+      type: object
+      description: A parent or guardian's consent, required at sign-up for learners
+        under 18 (§15.4).
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        contact:
+          type: string
+          minLength: 1
+          description: Their email or Ghana phone number
+          maxLength: 254
+        consent:
+          type: boolean
+          description: True when the guardian agrees; anything else is refused.
+      required:
+      - consent
+      - contact
+      - name
+      additionalProperties: false
     HealthChecksOutput:
       type: object
       properties:
@@ -15769,6 +15808,16 @@ components:
           type: string
           readOnly: true
           maxLength: 20
+        occupation:
+          type: string
+          readOnly: true
+          maxLength: 120
+        birth_year:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          readOnly: true
+          nullable: true
         timezone:
           type: string
           readOnly: true
@@ -15795,12 +15844,14 @@ components:
             $ref: '#/components/schemas/Role'
           readOnly: true
       required:
+      - birth_year
       - email
       - email_verified
       - id
       - kobi_quiet
       - name
       - nickname
+      - occupation
       - phone
       - phone_verified
       - roles
@@ -17324,6 +17375,9 @@ components:
           description: '2-20 characters: letters, numbers, spaces, ''.'', ''_'' or
             ''-'', starting with a letter or number. Empty string clears it.'
           maxLength: 20
+        occupation:
+          type: string
+          maxLength: 120
         timezone:
           type: string
           minLength: 1
@@ -19210,7 +19264,21 @@ components:
           type: string
           writeOnly: true
           minLength: 10
+        birth_year:
+          type: integer
+          description: Year of birth. Learners must be at least 10; under 18 needs
+            `guardian`.
+        occupation:
+          type: string
+          default: ''
+          description: School or job
+          maxLength: 120
+        guardian:
+          allOf:
+          - $ref: '#/components/schemas/GuardianInputRequest'
+          description: Required when the learner is under 18; ignored otherwise.
       required:
+      - birth_year
       - password
       additionalProperties: false
     SignupResponse:

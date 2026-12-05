@@ -89,7 +89,7 @@ interface Paged<T> {
 
 export const DJANGO_CAPABILITIES: Capabilities = {
   demo: false,
-  profileExtras: false,
+  profileExtras: true,
   portfolioToggle: false,
   billing: true,
   dataExport: false,
@@ -121,6 +121,16 @@ const isEmail = (contact: string) => contact.includes("@");
 async function toBlob(value: string | Blob): Promise<Blob> {
   if (typeof value !== "string") return value;
   return (await fetch(value)).blob();
+}
+
+/** The API reports a guardian problem as `details.guardian.{name|contact|consent}`; point it at the form field. */
+function guardianFieldError(e: unknown): unknown {
+  const g = e instanceof ApiRequestError ? e.details?.guardian : undefined;
+  if (!(e instanceof ApiRequestError) || !g || typeof g !== "object" || Array.isArray(g)) return e;
+  const [key, msgs] = Object.entries(g as Record<string, unknown>)[0] ?? [];
+  const field = ({ name: "g-name", contact: "g-contact", consent: "g-consent" } as Record<string, string>)[key ?? ""];
+  const message = Array.isArray(msgs) && typeof msgs[0] === "string" ? msgs[0] : e.message;
+  return field ? new ApiRequestError(e.status, e.code, message, { ...e.details, field }) : e;
 }
 
 /* ---------- Payment mapping (§8.1) ---------- */
@@ -423,6 +433,7 @@ export function createDjangoClient(t: Transport): CohortApi {
       name: u.name || u.email || u.phone || "",
       // Needs a nickname field on the API's user profile; until then it stays empty and the UI falls back to the first name.
       nickname: (u as { nickname?: string }).nickname ?? "",
+      occupation: u.occupation ?? "",
       email: u.email,
       phone: u.phone ?? undefined,
       timezone: u.timezone,
@@ -553,10 +564,21 @@ export function createDjangoClient(t: Transport): CohortApi {
       return { verified: true };
     },
     signup: async (body) => {
-      await t<W["SignupResponse"]>("POST", "/auth/signup", {
-        body: body.channel === "email" ? { email: body.contact, password: body.password } : { phone: body.contact, password: body.password },
-        noRefresh: true,
-      });
+      // Birth year always, and a guardian's consent for a learner under 18 (§15.4): the API stores both.
+      const profile = {
+        password: body.password,
+        birth_year: body.birth_year,
+        occupation: body.occupation.trim(),
+        ...(body.guardian ? { guardian: { name: body.guardian.name.trim(), contact: body.guardian.contact.trim(), consent: body.guardian.consent } } : {}),
+      };
+      try {
+        await t<W["SignupResponse"]>("POST", "/auth/signup", {
+          body: body.channel === "email" ? { email: body.contact, ...profile } : { phone: body.contact, ...profile },
+          noRefresh: true,
+        });
+      } catch (e) {
+        throw guardianFieldError(e);
+      }
       return { sent: true, expires_in: 600 } satisfies OtpSent;
     },
     verifySignup: async (body) => {
@@ -598,6 +620,7 @@ export function createDjangoClient(t: Transport): CohortApi {
       const profile: Record<string, unknown> = {};
       if (patch.name !== undefined) profile.name = patch.name;
       if (patch.nickname !== undefined) profile.nickname = patch.nickname;
+      if (patch.occupation !== undefined) profile.occupation = patch.occupation.trim();
       if (patch.timezone !== undefined) profile.timezone = patch.timezone;
       if (patch.kobi_quiet !== undefined) profile.kobi_quiet = patch.kobi_quiet;
       if (Object.keys(profile).length) await t<W["Me"]>("PATCH", "/auth/me", { body: profile });
