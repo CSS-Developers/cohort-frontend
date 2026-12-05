@@ -1241,7 +1241,7 @@ export interface paths {
         put?: never;
         /**
          * Begin 2FA setup
-         * @description Returns an `otpauth://` URI and a QR code PNG (base64 data URL) for scanning with any TOTP authenticator app. Call repeatedly until `/2fa/confirm` succeeds — a new TOTP device is created each time, discarding any previous unconfirmed device. Auth: `Authorization: Bearer <access>` for already-logged-in staff, **or** `X-Setup-Token: <token>` from the `MFA_SETUP_REQUIRED` 403 error (first-login flow). If the account already has an authenticator, send `password` and a current `code` from it, or the call fails with `REAUTH_REQUIRED`.
+         * @description Returns an `otpauth://` URI and a QR code PNG (base64 data URL) for scanning with any TOTP authenticator app. Call repeatedly until `/2fa/confirm` succeeds — a new TOTP device is created each time, discarding any previous unconfirmed device. Auth: `Authorization: Bearer <access>` for already-logged-in staff, **or** `X-Setup-Token: <token>` from the `MFA_SETUP_REQUIRED` 403 error (first-login flow). With a Bearer token, always send `password`; if the account already has an authenticator, also send a current `code` from it. Otherwise the call fails with `REAUTH_REQUIRED`. The setup-token flow needs no password, since that token is only issued right after a password check (to replace a device it still needs both).
          */
         post: operations["accounts_two_factor_setup"];
         delete?: never;
@@ -1603,6 +1603,23 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["gamification_team_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cms/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Tracks the caller may author (draft tracks included), each with its lesson, practice and lab units and the draft already attached to each unit (a unit has at most one). Also lists exam objectives so editors can map codes to ids. Same author/admin, verification, staff 2FA and learning_authoring rules as the builders. No content bodies or secrets. */
+        get: operations["cms_catalogue"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3139,8 +3156,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List available plans
-         * @description PLANNED CONTRACT; no runtime endpoint. Source: Spec §8.1 p14. Authenticated; only the requesting learner's resources. Fields derived from workflows/models are representational proposals; review x-decisions and the README API contract guidance before implementation.
+         * @description GET /payments/plans: the plans a learner can pick before paying, cheapest first.
+         *
+         *     Prices are integer pesewas in GHS and come from the Plan table, which admins edit; the
+         *     same row sets the amount of any intent created with its code.
          */
         get: operations["payments_plans"];
         put?: never;
@@ -3917,6 +3936,10 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
+        AuthoringCatalogueOutput: {
+            tracks: components["schemas"]["CatalogueTrackOutput"][];
+            objectives: components["schemas"]["CatalogueObjectiveOutput"][];
+        };
         /** @description Request-body serializer that rejects unknown fields. */
         BadgeConditionInputRequest: {
             metric: components["schemas"]["MetricEnum"];
@@ -4020,8 +4043,12 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
             /** Format: uuid */
+            readonly objective: string | null;
+            /** Format: uuid */
             readonly version_id: string;
             readonly approved_version_id: string | null;
+            /** Format: date-time */
+            readonly updated_at: string;
         };
         /** @description Request-body serializer that rejects unknown fields. */
         CapacityInputRequest: {
@@ -4048,6 +4075,33 @@ export interface components {
             track_id: string;
             /** Format: uuid */
             cohort_id?: string | null;
+        };
+        CatalogueObjectiveOutput: {
+            /** Format: uuid */
+            id: string;
+            exam_code: string;
+            code: string;
+            domain: string;
+            description: string;
+        };
+        CatalogueTrackOutput: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            name: string;
+            status: string;
+            flagship_exam_code: string;
+            units: components["schemas"]["CatalogueUnitOutput"][];
+        };
+        CatalogueUnitOutput: {
+            /** Format: uuid */
+            id: string;
+            type: string;
+            title: string;
+            level: string;
+            module: string;
+            /** Format: uuid */
+            draft_id: string | null;
         };
         /**
          * @description * `level` - Level
@@ -4194,6 +4248,8 @@ export interface components {
         ContentBlockTypeEnum: "heading" | "text" | "code" | "image" | "callout" | "diagram" | "video";
         CoverageOutput: {
             objective_code: string;
+            domain: string;
+            description: string;
             lessons: number;
             tasks: number;
             questions: number;
@@ -4533,8 +4589,8 @@ export interface components {
             objective_ids: string[];
             image: string;
             instructions: string;
-            setup_script: string;
-            checker_script: string;
+            setup_script?: string;
+            checker_script?: string;
             time_limit_seconds: number;
             revision: number;
         };
@@ -4570,6 +4626,8 @@ export interface components {
             readonly approved_revision: number | null;
             /** Format: uuid */
             readonly published_version: string | null;
+            /** Format: date-time */
+            readonly updated_at: string;
             readonly instructions: string;
             readonly image: string;
             readonly time_limit_seconds: number;
@@ -4650,6 +4708,15 @@ export interface components {
             readonly approved_revision: number | null;
             /** Format: uuid */
             readonly published_version: string | null;
+            /** Format: date-time */
+            readonly updated_at: string;
+        };
+        /** @description Request-body serializer that rejects unknown fields. */
+        LessonCheckEditInputRequest: {
+            id: string;
+            prompt: string;
+            options: string[];
+            correct_answer?: string[];
         };
         /** @description Request-body serializer that rejects unknown fields. */
         LessonCheckInput: {
@@ -4671,7 +4738,7 @@ export interface components {
             title: string;
             blocks: components["schemas"]["ContentBlockRequest"][];
             objective_ids: string[];
-            check_questions: components["schemas"]["LessonCheckInputRequest"][];
+            check_questions: components["schemas"]["LessonCheckEditInputRequest"][];
             revision: number;
         };
         /** @description Request-body serializer that rejects unknown fields. */
@@ -5370,6 +5437,19 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["PaymentOutput"][];
         };
+        PaginatedPlanOutputList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous?: string | null;
+            results: components["schemas"]["PlanOutput"][];
+        };
         PaginatedPracticeBuilderOutputList: {
             /**
              * Format: uri
@@ -5567,6 +5647,7 @@ export interface components {
             readonly currency: string;
             readonly status: components["schemas"]["PaymentOutputStatusEnum"];
             readonly channel: string;
+            readonly plan_name: string | null;
             /** Format: date-time */
             readonly created_at: string;
         };
@@ -5578,13 +5659,6 @@ export interface components {
          * @enum {string}
          */
         PaymentOutputStatusEnum: "pending" | "succeeded" | "failed" | "refunded";
-        PaymentsPlansPage: {
-            /** Format: uri */
-            next: string | null;
-            /** Format: uri */
-            previous: string | null;
-            results: components["schemas"]["PlanOutput"][];
-        };
         /** @description Read-only model serializer. Subclasses must set `Meta.fields` explicitly. */
         PlanOutput: {
             readonly code: string;
@@ -5659,10 +5733,10 @@ export interface components {
             starter_code: {
                 [key: string]: string;
             };
-            solution: string;
+            solution?: string;
             language: components["schemas"]["LanguageEnum"];
             sample_tests: string[];
-            hidden_tests: string[];
+            hidden_tests?: string[];
             hints: string[];
             /** Format: double */
             cpu_seconds: number;
@@ -5708,6 +5782,8 @@ export interface components {
             readonly approved_revision: number | null;
             /** Format: uuid */
             readonly published_version: string | null;
+            /** Format: date-time */
+            readonly updated_at: string;
             readonly instructions: string;
             readonly starter_code: {
                 [key: string]: unknown;
@@ -6474,7 +6550,7 @@ export interface components {
         };
         /** @description Request-body serializer that rejects unknown fields. */
         TwoFASetupRequest: {
-            /** @description Needed only to replace an authenticator */
+            /** @description Your password. Needed with a Bearer token; not with the login setup token. */
             password?: string;
             /** @description A current code from the existing authenticator (only to replace it) */
             code?: string;
@@ -9970,6 +10046,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description REAUTH_REQUIRED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     auth_login: {
@@ -10998,6 +11081,77 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOutput"];
                 };
             };
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+        };
+    };
+    cms_catalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthoringCatalogueOutput"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Verification or learner role required. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Feature, record or enrollment unavailable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Rate limited. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -16798,8 +16952,9 @@ export interface operations {
     payments_plans: {
         parameters: {
             query?: {
-                /** @description Opaque DRF cursor. */
+                /** @description The pagination cursor value. */
                 cursor?: string;
+                /** @description Number of results to return per page. */
                 limit?: number;
             };
             header?: never;
@@ -16813,56 +16968,11 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaymentsPlansPage"];
-                };
-            };
-            /** @description Validation error; no mutation. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
+                    "application/json": components["schemas"]["PaginatedPlanOutputList"];
                 };
             };
             /** @description Missing or invalid credentials. */
             401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Role, verification, scope, ownership or access denied. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Resource unavailable to this caller. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description State, version or idempotency conflict. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Rate limited; details.retry_after is seconds. */
-            429: {
                 headers: {
                     [name: string]: unknown;
                 };

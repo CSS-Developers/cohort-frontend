@@ -3826,8 +3826,11 @@ paths:
         succeeds — a new TOTP device is created each time, discarding any previous
         unconfirmed device. Auth: `Authorization: Bearer <access>` for already-logged-in
         staff, **or** `X-Setup-Token: <token>` from the `MFA_SETUP_REQUIRED` 403 error
-        (first-login flow). If the account already has an authenticator, send `password`
-        and a current `code` from it, or the call fails with `REAUTH_REQUIRED`.'
+        (first-login flow). With a Bearer token, always send `password`; if the account
+        already has an authenticator, also send a current `code` from it. Otherwise
+        the call fails with `REAUTH_REQUIRED`. The setup-token flow needs no password,
+        since that token is only issued right after a password check (to replace a
+        device it still needs both).'
       summary: Begin 2FA setup
       tags:
       - auth
@@ -3853,6 +3856,8 @@ paths:
           description: ''
         '401':
           description: INVALID_SETUP_TOKEN, SETUP_TOKEN_EXPIRED, NOT_AUTHENTICATED
+        '403':
+          description: REAUTH_REQUIRED
       x-implementation: implemented
       x-contract-status: implemented
       x-path-origin: proposed
@@ -4966,6 +4971,61 @@ paths:
       x-owner: M10-gamification
       x-authorization: See owning view permissions/services.
       x-decisions: []
+  /api/v1/cms/catalogue:
+    get:
+      operationId: cms_catalogue
+      description: Tracks the caller may author (draft tracks included), each with
+        its lesson, practice and lab units and the draft already attached to each
+        unit (a unit has at most one). Also lists exam objectives so editors can map
+        codes to ids. Same author/admin, verification, staff 2FA and learning_authoring
+        rules as the builders. No content bodies or secrets.
+      tags:
+      - cms
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthoringCatalogueOutput'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: Missing or invalid credentials.
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: Verification or learner role required.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: Feature, record or enrollment unavailable.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: Rate limited.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: ''
   /api/v1/cms/coverage/{examCode}:
     get:
       operationId: cms_objective_coverage
@@ -11022,24 +11082,24 @@ paths:
   /api/v1/payments/plans:
     get:
       operationId: payments_plans
-      description: 'PLANNED CONTRACT; no runtime endpoint. Source: Spec §8.1 p14.
-        Authenticated; only the requesting learner''s resources. Fields derived from
-        workflows/models are representational proposals; review x-decisions and the
-        README API contract guidance before implementation.'
-      summary: List available plans
+      description: |-
+        GET /payments/plans: the plans a learner can pick before paying, cheapest first.
+
+        Prices are integer pesewas in GHS and come from the Plan table, which admins edit; the
+        same row sets the amount of any intent created with its code.
       parameters:
-      - in: query
-        name: cursor
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
         schema:
           type: string
-        description: Opaque DRF cursor.
-      - in: query
-        name: limit
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
         schema:
           type: integer
-          minimum: 1
-          maximum: 100
-          default: 50
       tags:
       - M11-payments
       security:
@@ -11049,50 +11109,20 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaymentsPlansPage'
+                $ref: '#/components/schemas/PaginatedPlanOutputList'
           description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Validation error; no mutation.
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Role, verification, scope, ownership or access denied.
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Resource unavailable to this caller.
-        '409':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: State, version or idempotency conflict.
-        '429':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Rate limited; details.retry_after is seconds.
         '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorOutput'
           description: Missing or invalid credentials.
-      x-implementation: planned
-      x-contract-status: provisional
+      x-implementation: implemented
+      x-contract-status: implemented
       x-path-origin: proposed
       x-source: Spec §8.1 p14
       x-owner: M11-payments
-      x-authorization: Authenticated; only the requesting learner's resources.
+      x-authorization: See owning view permissions/services.
       x-decisions: []
   /api/v1/portfolios/{slug}:
     get:
@@ -13363,6 +13393,20 @@ components:
       - reason
       - target_id
       - target_type
+    AuthoringCatalogueOutput:
+      type: object
+      properties:
+        tracks:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogueTrackOutput'
+        objectives:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogueObjectiveOutput'
+      required:
+      - objectives
+      - tracks
     BadgeConditionInputRequest:
       type: object
       description: Request-body serializer that rejects unknown fields.
@@ -13664,6 +13708,11 @@ components:
           type: string
           format: date-time
           readOnly: true
+        objective:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
         version_id:
           type: string
           format: uuid
@@ -13671,6 +13720,10 @@ components:
         approved_version_id:
           type: string
           nullable: true
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
           readOnly: true
       required:
       - approved_version_id
@@ -13680,6 +13733,7 @@ components:
       - exam_code
       - explanation
       - id
+      - objective
       - options
       - original_confirmed
       - parent
@@ -13688,6 +13742,7 @@ components:
       - stem
       - track
       - type
+      - updated_at
       - version
       - version_id
     CapacityInputRequest:
@@ -13755,6 +13810,76 @@ components:
       required:
       - track_id
       additionalProperties: false
+    CatalogueObjectiveOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        exam_code:
+          type: string
+        code:
+          type: string
+        domain:
+          type: string
+        description:
+          type: string
+      required:
+      - code
+      - description
+      - domain
+      - exam_code
+      - id
+    CatalogueTrackOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        slug:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+        flagship_exam_code:
+          type: string
+        units:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogueUnitOutput'
+      required:
+      - flagship_exam_code
+      - id
+      - name
+      - slug
+      - status
+      - units
+    CatalogueUnitOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+        title:
+          type: string
+        level:
+          type: string
+        module:
+          type: string
+        draft_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - draft_id
+      - id
+      - level
+      - module
+      - title
+      - type
     CertificateKindEnum:
       enum:
       - level
@@ -14087,6 +14212,10 @@ components:
       properties:
         objective_code:
           type: string
+        domain:
+          type: string
+        description:
+          type: string
         lessons:
           type: integer
           minimum: 0
@@ -14116,6 +14245,8 @@ components:
           items:
             type: string
       required:
+      - description
+      - domain
       - gap
       - labs
       - lessons
@@ -14947,12 +15078,10 @@ components:
           minimum: 1
       required:
       - blocks
-      - checker_script
       - image
       - instructions
       - objective_ids
       - revision
-      - setup_script
       - time_limit_seconds
       - title
       - unit_id
@@ -15066,6 +15195,10 @@ components:
           format: uuid
           readOnly: true
           nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
         instructions:
           type: string
           readOnly: true
@@ -15090,6 +15223,7 @@ components:
       - time_limit_seconds
       - title
       - unit_id
+      - updated_at
       - version
     LabSessionInputRequest:
       type: object
@@ -15279,6 +15413,10 @@ components:
           format: uuid
           readOnly: true
           nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
       required:
       - approved_at
       - approved_by
@@ -15292,7 +15430,36 @@ components:
       - status
       - title
       - unit_id
+      - updated_at
       - version
+    LessonCheckEditInputRequest:
+      type: object
+      description: Request-body serializer that rejects unknown fields.
+      properties:
+        id:
+          type: string
+          minLength: 1
+        prompt:
+          type: string
+          minLength: 1
+        options:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          minItems: 1
+        correct_answer:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          writeOnly: true
+          minItems: 1
+      required:
+      - id
+      - options
+      - prompt
+      additionalProperties: false
     LessonCheckInput:
       type: object
       description: Request-body serializer that rejects unknown fields.
@@ -15362,7 +15529,7 @@ components:
         check_questions:
           type: array
           items:
-            $ref: '#/components/schemas/LessonCheckInputRequest'
+            $ref: '#/components/schemas/LessonCheckEditInputRequest'
         revision:
           type: integer
           minimum: 1
@@ -16869,6 +17036,25 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PaymentOutput'
+    PaginatedPlanOutputList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanOutput'
     PaginatedPracticeBuilderOutputList:
       type: object
       required:
@@ -17238,6 +17424,10 @@ components:
           type: string
           readOnly: true
           maxLength: 24
+        plan_name:
+          type: string
+          readOnly: true
+          nullable: true
         created_at:
           type: string
           format: date-time
@@ -17248,6 +17438,7 @@ components:
       - created_at
       - currency
       - id
+      - plan_name
       - reference
       - status
     PaymentOutputStatusEnum:
@@ -17262,25 +17453,6 @@ components:
         * `succeeded` - Succeeded
         * `failed` - Failed
         * `refunded` - Refunded
-    PaymentsPlansPage:
-      type: object
-      properties:
-        next:
-          type: string
-          format: uri
-          nullable: true
-        previous:
-          type: string
-          format: uri
-          nullable: true
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/PlanOutput'
-      required:
-      - next
-      - previous
-      - results
     PlanOutput:
       type: object
       description: Read-only model serializer. Subclasses must set `Meta.fields` explicitly.
@@ -17543,7 +17715,6 @@ components:
       required:
       - blocks
       - cpu_seconds
-      - hidden_tests
       - hints
       - instructions
       - language
@@ -17551,7 +17722,6 @@ components:
       - objective_ids
       - revision
       - sample_tests
-      - solution
       - starter_code
       - title
       - unit_id
@@ -17694,6 +17864,10 @@ components:
           format: uuid
           readOnly: true
           nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
         instructions:
           type: string
           readOnly: true
@@ -17738,6 +17912,7 @@ components:
       - status
       - title
       - unit_id
+      - updated_at
       - version
     PractiseNext:
       type: object
@@ -19682,7 +19857,8 @@ components:
           type: string
           writeOnly: true
           minLength: 1
-          description: Needed only to replace an authenticator
+          description: Your password. Needed with a Bearer token; not with the login
+            setup token.
         code:
           type: string
           minLength: 1

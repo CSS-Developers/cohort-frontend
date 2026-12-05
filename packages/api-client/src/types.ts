@@ -560,6 +560,8 @@ export interface Plan {
   amount_pesewas: number;
   currency: "GHS";
   period: "month" | "level";
+  /** Days of paid access one payment buys, when the plan is time-based. */
+  interval_days?: number;
 }
 export type MomoNetwork = "mtn" | "telecel" | "airteltigo";
 export interface PaymentIntentBody {
@@ -578,6 +580,8 @@ export interface PaymentIntent {
   message?: string;
   /** Card payments: the provider's hosted card page. */
   authorization_url?: string;
+  /** Mobile money: the network sent the learner a one-time code to type in here. */
+  needs_code?: boolean;
 }
 export interface Payment {
   reference: string;

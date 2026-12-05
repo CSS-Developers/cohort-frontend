@@ -755,6 +755,12 @@ route("GET", "/payments/:reference", ({ reference }) => {
   const intent = x.intents[reference!] ?? fail(404, "PAYMENT_NOT_FOUND", "Payment not found.");
   return publicIntent(intent);
 });
+// Demo numbers never ask for a one-time code, so there is nothing waiting for one here.
+route("POST", "/payments/:reference/otp", ({ reference }) => {
+  account();
+  x.intents[reference!] ?? fail(404, "PAYMENT_NOT_FOUND", "Payment not found.");
+  return fail(422, "OTP_NOT_EXPECTED", "This payment is not waiting for a one-time code.");
+});
 route("GET", "/me/payments", () => {
   account();
   Object.keys(x.intents).forEach(settle);

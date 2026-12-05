@@ -164,6 +164,8 @@ export function createClient(t: Transport) {
     createPaymentIntent: (body: PaymentIntentBody, idempotencyKey: string) =>
       t<PaymentIntent>("POST", "/payments/intents", { body, idempotencyKey }),
     getPayment: (reference: string) => t<PaymentIntent>("GET", `/payments/${reference}`),
+    submitPaymentCode: (reference: string, code: string) =>
+      t<PaymentIntent>("POST", `/payments/${reference}/otp`, { body: { otp: code } }),
     myPayments: () => t<Payment[]>("GET", "/me/payments"),
 
     /* code (§14) */

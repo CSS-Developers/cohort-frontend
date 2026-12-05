@@ -133,17 +133,36 @@ function PayCard() {
     }
   }, [me.data?.phone, phone]);
 
+  // Plan codes come from the server, so start on its first plan when the default isn't one.
+  React.useEffect(() => {
+    if (plans.data?.length && !plans.data.some((p) => p.id === planId)) setPlanId(plans.data[0]!.id);
+  }, [plans.data, planId]);
+
   const pay = useMutation({
     mutationFn: () => api.createPaymentIntent({ plan_id: planId, channel, network: network || undefined, phone: channel === "momo" ? phone : undefined }, keyRef.current),
     onSuccess: setIntent,
+    // A corrected form is a new attempt, so it gets a new key instead of an idempotency conflict.
+    onError: () => {
+      keyRef.current = newIdempotencyKey();
+    },
+  });
+  const [code, setCode] = React.useState("");
+  const sendCode = useMutation({
+    mutationFn: () => api.submitPaymentCode(intent!.reference, code.trim()),
+    onSuccess: (next) => {
+      setCode("");
+      setIntent(next);
+    },
   });
   const status = useQuery({
-    queryKey: ["payment", intent?.reference],
+    queryKey: ["payment", intent?.reference, intent?.needs_code],
     queryFn: () => api.getPayment(intent!.reference),
     enabled: !!intent && intent.status === "pending",
     refetchInterval: (q) => (q.state.data && q.state.data.status !== "pending" ? false : 2000),
   });
-  const live = status.data ?? intent;
+  // Polling reads the payment's state; whether the network asked for a code comes from the charge.
+  const askingForCode = status.data?.status === "pending" && intent?.needs_code;
+  const live = status.data ? { ...status.data, needs_code: askingForCode || undefined, message: askingForCode ? intent?.message : status.data.message } : intent;
   React.useEffect(() => {
     if (live?.status === "succeeded") {
       void qc.invalidateQueries({ queryKey: qk.access });
@@ -163,9 +182,31 @@ function PayCard() {
     return (
       <Card role="status" className="flex flex-col items-start gap-3 p-5">
         <h2 className="flex items-center gap-2 text-h2">
-          <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> {t("billing.waiting")}
+          <Loader2 className="h-5 w-5 animate-spin" aria-hidden /> {t(live.channel === "card" ? "billing.waitingCard" : "billing.waiting")}
         </h2>
         <p className="text-body">{live.message}</p>
+        {live.channel === "card" && live.authorization_url?.startsWith("https://") && (
+          <a href={live.authorization_url} className="inline-flex min-h-touch items-center gap-2 rounded-input bg-brand-primary px-4 text-small font-semibold text-brand-on">
+            <CreditCard className="h-4 w-4" aria-hidden /> {t("billing.goToCard")}
+          </a>
+        )}
+        {live.needs_code && (
+          <form
+            className="flex flex-wrap items-end gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              sendCode.mutate();
+            }}
+            noValidate
+          >
+            <Field id="momo-code" label={t("billing.codeLabel")} error={sendCode.error ? errorMessage(sendCode.error) : undefined}>
+              {(p) => <Input {...p} inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} className="!w-40" />}
+            </Field>
+            <Button type="submit" loading={sendCode.isPending} disabled={code.trim().length < 4}>
+              {t("billing.sendCode")}
+            </Button>
+          </form>
+        )}
         <p className="text-small text-fg-muted">{t("billing.reference", { ref: live.reference })}</p>
       </Card>
     );
@@ -188,8 +229,12 @@ function PayCard() {
           <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-status-danger" aria-hidden /> {live.message}
         </p>
       )}
-      {!plans.data ? (
+      {plans.isError ? (
+        <ErrorState mascot="concerned" message={errorMessage(plans.error)} onRetry={() => plans.refetch()} />
+      ) : !plans.data ? (
         <SkeletonRows rows={2} />
+      ) : plans.data.length === 0 ? (
+        <p className="text-small text-fg-muted">{t("billing.noPlans")}</p>
       ) : (
         <div role="radiogroup" aria-label={t("billing.plansTitle")} className="grid gap-2 sm:grid-cols-2">
           {plans.data.map((p) => (
