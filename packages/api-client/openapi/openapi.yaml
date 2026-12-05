@@ -11079,6 +11079,112 @@ paths:
       x-owner: M11-payments
       x-authorization: See owning view permissions/services.
       x-decisions: []
+  /api/v1/payments/intents/{id}/verify:
+    post:
+      operationId: payments_intent_verify
+      description: |-
+        POST /payments/intents/{id}/verify: ask the server to check a payment with the provider now.
+
+        The learner's return from the card page grants nothing by itself (spec §8.1). This only queues
+        the same server-side re-check the webhook queues, so a learner whose webhook is slow or lost
+        still sees the result. The worker records the payment only if the provider confirms the exact
+        amount, currency and reference. Rate-limited per learner.
+      summary: Re-check an own payment with the provider
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - M11-payments
+      security:
+      - jwtAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntentStatusOutput'
+          description: Check queued; the intent as it stands now
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntentStatusOutput'
+          description: Already settled; nothing queued
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: Missing or invalid credentials.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: Resource unavailable to this caller.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: Rate limited; details.retry_after is seconds.
+      x-implementation: implemented
+      x-contract-status: implemented
+      x-path-origin: proposed
+      x-source: Spec §8.1 p14
+      x-owner: M11-payments
+      x-authorization: See owning view permissions/services.
+      x-decisions: []
+  /api/v1/payments/intents/by-reference/{reference}:
+    get:
+      operationId: payments_intent_by_reference
+      description: |-
+        GET /payments/intents/by-reference/{reference}: the learner's own payment, found by its
+        reference.
+
+        Paystack sends the learner back from its card page with only `?reference=` in the address, so
+        the return page finds the payment this way, and a reload of that page loses nothing.
+      summary: Find an own payment intent by its reference
+      parameters:
+      - in: path
+        name: reference
+        schema:
+          type: string
+        required: true
+      tags:
+      - M11-payments
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntentStatusOutput'
+          description: Intent state
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: Missing or invalid credentials.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: Resource unavailable to this caller.
+      x-implementation: implemented
+      x-contract-status: implemented
+      x-path-origin: proposed
+      x-source: Spec §8.1 p14
+      x-owner: M11-payments
+      x-authorization: See owning view permissions/services.
+      x-decisions: []
   /api/v1/payments/plans:
     get:
       operationId: payments_plans

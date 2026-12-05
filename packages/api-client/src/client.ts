@@ -166,6 +166,9 @@ export function createClient(t: Transport) {
     createPaymentIntent: (body: PaymentIntentBody, idempotencyKey: string) =>
       t<PaymentIntent>("POST", "/payments/intents", { body, idempotencyKey }),
     getPayment: (reference: string) => t<PaymentIntent>("GET", `/payments/${reference}`),
+    /** Ask the server to re-check a payment with the provider now, e.g. on return from the card
+     * page. Grants nothing by itself: only the server's verification does (§8.1). */
+    checkPayment: (reference: string) => t<PaymentIntent>("POST", `/payments/${reference}/verify`),
     submitPaymentCode: (reference: string, code: string) =>
       t<PaymentIntent>("POST", `/payments/${reference}/otp`, { body: { otp: code } }),
     myPayments: () => t<Payment[]>("GET", "/me/payments"),

@@ -320,6 +320,14 @@ export function createDjangoClient(t: Transport): CohortApi {
   let enrollmentsP: Promise<W["EnrollmentOutput"][]> | null = null;
   /** Payment reference to intent ID: the screen tracks a payment by its reference, the API by its ID. */
   const intentIds = new Map<string, string>();
+  /** After a reload, or on return from the card page, only the reference is known: look it up. */
+  const intentId = async (reference: string): Promise<string> => {
+    const known = intentIds.get(reference);
+    if (known) return known;
+    const intent = await t<W["IntentStatusOutput"]>("GET", `/payments/intents/by-reference/${encodeURIComponent(reference)}`);
+    intentIds.set(reference, intent.intent_id);
+    return intent.intent_id;
+  };
   let tracksP: Promise<W["TrackOutput"][]> | null = null;
   const trackDetails = new Map<string, Promise<W["TrackDetailOutput"]>>();
   const outlines = new Map<string, Promise<W["OutlineOutput"]>>();
@@ -850,12 +858,10 @@ export function createDjangoClient(t: Transport): CohortApi {
       intent = { ...intent, status: charge.status };
       return toIntent(intent, body.plan_id, charge);
     },
-    getPayment: async (reference) => {
-      const id = intentIds.get(reference) ?? notAvailable("Status for a payment started in another tab");
-      return toIntent(await t<W["IntentStatusOutput"]>("GET", `/payments/intents/${id}`));
-    },
+    getPayment: async (reference) => toIntent(await t<W["IntentStatusOutput"]>("GET", `/payments/intents/${await intentId(reference)}`)),
+    checkPayment: async (reference) => toIntent(await t<W["IntentStatusOutput"]>("POST", `/payments/intents/${await intentId(reference)}/verify`)),
     submitPaymentCode: async (reference, code) => {
-      const id = intentIds.get(reference) ?? notAvailable("Status for a payment started in another tab");
+      const id = await intentId(reference);
       const result = await t<W["MobileMoneyChargeOutput"]>("POST", `/payments/intents/${id}/mobile-money/otp`, { body: { otp: code } });
       const intent = await t<W["IntentStatusOutput"]>("GET", `/payments/intents/${id}`);
       return toIntent(intent, undefined, result);

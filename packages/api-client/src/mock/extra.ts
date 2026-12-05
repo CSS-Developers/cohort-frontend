@@ -755,6 +755,13 @@ route("GET", "/payments/:reference", ({ reference }) => {
   const intent = x.intents[reference!] ?? fail(404, "PAYMENT_NOT_FOUND", "Payment not found.");
   return publicIntent(intent);
 });
+route("POST", "/payments/:reference/verify", ({ reference }) => {
+  account();
+  settle(reference!);
+  save();
+  const intent = x.intents[reference!] ?? fail(404, "PAYMENT_NOT_FOUND", "Payment not found.");
+  return publicIntent(intent);
+});
 // Demo numbers never ask for a one-time code, so there is nothing waiting for one here.
 route("POST", "/payments/:reference/otp", ({ reference }) => {
   account();

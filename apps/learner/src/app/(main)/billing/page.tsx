@@ -2,7 +2,8 @@
 /*
  * Billing and access (§6, §8.1, §19.1). No Kobi here: money moments stay serious (§20.3).
  * Paid access is shown only after the server has verified the payment (§8.1); the page
- * polls the payment reference and never trusts a redirect.
+ * polls the payment reference and never trusts a redirect. Card payments come back to
+ * /billing/return. A payment in progress survives a reload (see lib/pending-payment).
  */
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -13,6 +14,7 @@ import { PageRail } from "@/components/shell/app-shell";
 import { api, errorMessage, fieldError, newIdempotencyKey, qk, USE_MOCK } from "@/lib/api";
 import { useMe } from "@/lib/session";
 import { formatDate, formatGhs } from "@/lib/format";
+import { forgetPayment, pendingPayment, rememberPayment } from "@/lib/pending-payment";
 
 
 const fmt = (iso: string | null) => formatDate(iso);
@@ -140,12 +142,32 @@ function PayCard() {
 
   const pay = useMutation({
     mutationFn: () => api.createPaymentIntent({ plan_id: planId, channel, network: network || undefined, phone: channel === "momo" ? phone : undefined }, keyRef.current),
-    onSuccess: setIntent,
+    onSuccess: (next) => {
+      if (next.status === "pending") rememberPayment(next.reference);
+      setIntent(next);
+    },
     // A corrected form is a new attempt, so it gets a new key instead of an idempotency conflict.
     onError: () => {
       keyRef.current = newIdempotencyKey();
     },
   });
+  // A reload mid-payment picks the payment up again from the server, by its reference.
+  React.useEffect(() => {
+    const reference = pendingPayment();
+    if (!reference) return;
+    let live = true;
+    api.getPayment(reference).then(
+      (found) => {
+        if (!live) return;
+        if (found.status === "pending") setIntent((cur) => cur ?? found);
+        else forgetPayment(reference);
+      },
+      () => forgetPayment(reference),
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
   const [code, setCode] = React.useState("");
   const sendCode = useMutation({
     mutationFn: () => api.submitPaymentCode(intent!.reference, code.trim()),
@@ -163,17 +185,21 @@ function PayCard() {
   // Polling reads the payment's state; whether the network asked for a code comes from the charge.
   const askingForCode = status.data?.status === "pending" && intent?.needs_code;
   const live = status.data ? { ...status.data, needs_code: askingForCode || undefined, message: askingForCode ? intent?.message : status.data.message } : intent;
+  const liveStatus = live?.status;
+  const liveReference = live?.reference;
   React.useEffect(() => {
-    if (live?.status === "succeeded") {
+    if (liveStatus === "succeeded") {
       void qc.invalidateQueries({ queryKey: qk.access });
       void qc.invalidateQueries({ queryKey: qk.payments });
     }
-  }, [live?.status, qc]);
+    if (liveReference && liveStatus !== "pending") forgetPayment(liveReference);
+  }, [liveStatus, liveReference, qc]);
 
   const plan = plans.data?.find((p) => p.id === planId);
   const err = pay.error ? fieldError(pay.error) : null;
   const startOver = () => {
     keyRef.current = newIdempotencyKey(); // a new attempt gets a new key
+    if (intent) forgetPayment(intent.reference);
     setIntent(null);
     pay.reset();
   };
