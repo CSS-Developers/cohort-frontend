@@ -92,8 +92,8 @@ export const DJANGO_CAPABILITIES: Capabilities = {
   profileExtras: false,
   portfolioToggle: false,
   billing: true,
-  dataExport: false,
-  accountDeletion: false,
+  dataExport: true,
+  accountDeletion: true,
   hints: false,
   submissionHistory: false,
   labCheck: false,
@@ -613,8 +613,12 @@ export function createDjangoClient(t: Transport): CohortApi {
       if (patch.portfolio_opt_in !== undefined) notAvailable("Changing your portfolio from Settings");
       return me();
     },
-    exportMyData: () => notAvailable("Downloading your data"),
-    deleteAccount: () => notAvailable("Deleting your account from the app"),
+    /* own data (§15.4): a JSON download, and deletion that keeps only anonymised records */
+    exportMyData: () => t<Record<string, unknown>>("GET", "/me/data-export"),
+    deleteAccount: async (_confirm, password) => {
+      await t<void>("POST", "/me/delete", { body: { password } });
+      return { ok: true as const };
+    },
     startTwoFactor: async (_contact, password) => {
       // The API asks for the password again before it adds an authenticator, so a stolen session can't add one.
       const r = await t<W["TwoFASetupResponse"]>("POST", "/auth/2fa/setup", { body: { password } });

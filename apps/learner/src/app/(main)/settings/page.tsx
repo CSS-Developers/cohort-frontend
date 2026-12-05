@@ -318,6 +318,7 @@ function YourData() {
   const signOut = useSignOut();
   const [open, setOpen] = React.useState(false);
   const [confirm, setConfirm] = React.useState("");
+  const [password, setPassword] = React.useState("");
   const exportData = useMutation({
     mutationFn: api.exportMyData,
     onSuccess: (data) => {
@@ -329,7 +330,13 @@ function YourData() {
       URL.revokeObjectURL(url);
     },
   });
-  const del = useMutation({ mutationFn: () => api.deleteAccount(confirm), onSuccess: () => void signOut() });
+  const del = useMutation({ mutationFn: () => api.deleteAccount(confirm, password), onSuccess: () => void signOut() });
+  const delErr = del.error ? fieldError(del.error) : null;
+  const close = () => {
+    setOpen(false);
+    setPassword("");
+    del.reset();
+  };
   return (
     <Section title={t("settings.data")} id="s-data">
       <p className="text-small">{t("settings.dataHint")}</p>
@@ -349,14 +356,14 @@ function YourData() {
       {exportData.isError && <p role="alert" className="text-small text-status-danger">{errorMessage(exportData.error)}</p>}
       <Dialog
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={close}
         title={t("settings.deleteTitle")}
         footer={
           <>
-            <Button variant="secondary" onClick={() => setOpen(false)}>
+            <Button variant="secondary" onClick={close}>
               {t("common.cancel")}
             </Button>
-            <Button variant="danger" disabled={confirm !== "DELETE"} loading={del.isPending} onClick={() => del.mutate()}>
+            <Button variant="danger" disabled={confirm !== "DELETE" || !password} loading={del.isPending} onClick={() => del.mutate()}>
               {t("settings.deleteConfirm")}
             </Button>
           </>
@@ -367,7 +374,8 @@ function YourData() {
           <Field id="del-confirm" label={t("settings.deleteType")}>
             {(p) => <Input {...p} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" placeholder="DELETE" />}
           </Field>
-          {del.isError && <p role="alert" className="text-status-danger">{errorMessage(del.error)}</p>}
+          <PasswordField id="del-pass" label={t("settings.deletePassword")} autoComplete="current-password" placeholder={t("placeholders.password")} value={password} onChange={setPassword} error={delErr?.field === "password" ? delErr.message : undefined} />
+          {delErr && delErr.field !== "password" && <p role="alert" className="text-status-danger">{delErr.message}</p>}
         </div>
       </Dialog>
     </Section>

@@ -2402,26 +2402,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Queue account deletion/anonymization
-         * @description PLANNED CONTRACT; no runtime endpoint. Source: Spec §15.4 p30. Own account; reauthentication and guardian policy need approval. Fields derived from workflows/models are representational proposals; review x-decisions and the README API contract guidance before implementation.
-         */
-        delete: operations["accounts_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/me/access": {
         parameters: {
             query?: never;
@@ -2598,13 +2578,33 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * Download own data
+         * @description Everything the service holds about the caller, as one JSON document (§15.4). Never includes secrets: no password or code hashes, tokens, authenticator keys, private storage keys or answer keys. Sections may grow; `format_version` changes only when existing fields change meaning.
+         */
+        get: operations["accounts_data_export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
         get?: never;
         put?: never;
         /**
-         * Queue own data export
-         * @description PLANNED CONTRACT; no runtime endpoint. Source: Spec §15.4 p30. Authenticated; only the requesting learner's resources. Fields derived from workflows/models are representational proposals; review x-decisions and the README API contract guidance before implementation.
+         * Delete own account
+         * @description Removes the caller's personal data and closes the account for good (§15.4). Needs the current password. Anonymised records needed for certificates, payments and statistics stay, no longer linked to the person: an issued certificate still verifies, without the name. Sessions end at once. Staff accounts get `STAFF_ACCOUNT` (409): an admin removes their staff roles first.
          */
-        post: operations["accounts_data_export"];
+        post: operations["accounts_delete"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3718,6 +3718,10 @@ export interface components {
             user_id: string;
             extra_time_seconds: number;
             reason: string;
+        };
+        /** @description POST /me/delete: the current password, so a stolen session alone can't delete an account. */
+        AccountDeleteInputRequest: {
+            password: string;
         };
         AcknowledgedOutput: {
             status: string;
@@ -14499,79 +14503,6 @@ export interface operations {
             };
         };
     };
-    accounts_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JobAccepted"];
-                };
-            };
-            /** @description Validation error; no mutation. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Missing or invalid credentials. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Role, verification, scope, ownership or access denied. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Resource unavailable to this caller. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description State, version or idempotency conflict. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Rate limited; details.retry_after is seconds. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-        };
-    };
     access_retrieve: {
         parameters: {
             query?: {
@@ -15095,15 +15026,60 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            202: {
+            /** @description The learner's data (sent as a file download) */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["JobAccepted"];
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
-            /** @description Validation error; no mutation. */
+            /** @description Missing or invalid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+            /** @description Rate limited; details.retry_after is seconds. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+        };
+    };
+    accounts_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountDeleteInputRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AccountDeleteInputRequest"];
+                "multipart/form-data": components["schemas"]["AccountDeleteInputRequest"];
+            };
+        };
+        responses: {
+            /** @description Account deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description WRONG_PASSWORD or validation error. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -15121,25 +15097,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOutput"];
                 };
             };
-            /** @description Role, verification, scope, ownership or access denied. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Resource unavailable to this caller. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description State, version or idempotency conflict. */
+            /** @description STAFF_ACCOUNT */
             409: {
                 headers: {
                     [name: string]: unknown;

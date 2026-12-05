@@ -8556,68 +8556,6 @@ paths:
       x-owner: M02-learning
       x-authorization: See owning view permissions/services.
       x-decisions: []
-  /api/v1/me:
-    delete:
-      operationId: accounts_delete
-      description: 'PLANNED CONTRACT; no runtime endpoint. Source: Spec §15.4 p30.
-        Own account; reauthentication and guardian policy need approval. Fields derived
-        from workflows/models are representational proposals; review x-decisions and
-        the README API contract guidance before implementation.'
-      summary: Queue account deletion/anonymization
-      tags:
-      - M01-auth
-      security:
-      - jwtAuth: []
-      responses:
-        '202':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/JobAccepted'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Validation error; no mutation.
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Role, verification, scope, ownership or access denied.
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Resource unavailable to this caller.
-        '409':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: State, version or idempotency conflict.
-        '429':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Rate limited; details.retry_after is seconds.
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Missing or invalid credentials.
-      x-implementation: planned
-      x-contract-status: provisional
-      x-path-origin: proposed
-      x-source: Spec §15.4 p30
-      x-owner: M01-auth
-      x-authorization: Own account; reauthentication and guardian policy need approval.
-      x-decisions: []
   /api/v1/me/access:
     get:
       operationId: access_retrieve
@@ -9150,66 +9088,102 @@ paths:
       x-authorization: Authenticated; only the requesting learner's resources.
       x-decisions: []
   /api/v1/me/data-export:
-    post:
+    get:
       operationId: accounts_data_export
-      description: 'PLANNED CONTRACT; no runtime endpoint. Source: Spec §15.4 p30.
-        Authenticated; only the requesting learner''s resources. Fields derived from
-        workflows/models are representational proposals; review x-decisions and the
-        README API contract guidance before implementation.'
-      summary: Queue own data export
+      description: 'Everything the service holds about the caller, as one JSON document
+        (§15.4). Never includes secrets: no password or code hashes, tokens, authenticator
+        keys, private storage keys or answer keys. Sections may grow; `format_version`
+        changes only when existing fields change meaning.'
+      summary: Download own data
       tags:
       - M01-auth
       security:
       - jwtAuth: []
       responses:
-        '202':
+        '200':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/JobAccepted'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Validation error; no mutation.
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Role, verification, scope, ownership or access denied.
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Resource unavailable to this caller.
-        '409':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: State, version or idempotency conflict.
-        '429':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Rate limited; details.retry_after is seconds.
+                type: object
+                additionalProperties: {}
+          description: The learner's data (sent as a file download)
         '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorOutput'
           description: Missing or invalid credentials.
-      x-implementation: planned
-      x-contract-status: provisional
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: Rate limited; details.retry_after is seconds.
+      x-implementation: implemented
+      x-contract-status: implemented
       x-path-origin: proposed
       x-source: Spec §15.4 p30
       x-owner: M01-auth
-      x-authorization: Authenticated; only the requesting learner's resources.
+      x-authorization: See owning view permissions/services.
+      x-decisions: []
+  /api/v1/me/delete:
+    post:
+      operationId: accounts_delete
+      description: 'Removes the caller''s personal data and closes the account for
+        good (§15.4). Needs the current password. Anonymised records needed for certificates,
+        payments and statistics stay, no longer linked to the person: an issued certificate
+        still verifies, without the name. Sessions end at once. Staff accounts get
+        `STAFF_ACCOUNT` (409): an admin removes their staff roles first.'
+      summary: Delete own account
+      tags:
+      - M01-auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountDeleteInputRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AccountDeleteInputRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AccountDeleteInputRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: Account deleted.
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: WRONG_PASSWORD or validation error.
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: Missing or invalid credentials.
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: STAFF_ACCOUNT
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: Rate limited; details.retry_after is seconds.
+      x-implementation: implemented
+      x-contract-status: implemented
+      x-path-origin: proposed
+      x-source: Spec §15.4 p30
+      x-owner: M01-auth
+      x-authorization: See owning view permissions/services.
       x-decisions: []
   /api/v1/me/enrollments:
     get:
@@ -12735,6 +12709,19 @@ components:
       - extra_time_seconds
       - reason
       - user_id
+      additionalProperties: false
+    AccountDeleteInputRequest:
+      type: object
+      description: 'POST /me/delete: the current password, so a stolen session alone
+        can''t delete an account.'
+      properties:
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+      required:
+      - password
       additionalProperties: false
     AcknowledgedOutput:
       type: object

@@ -115,7 +115,8 @@ export function createClient(t: Transport) {
     me: () => t<Me>("GET", "/me"),
     updateMe: (body: MePatch) => t<Me>("PATCH", "/me", { body }),
     exportMyData: () => t<Record<string, unknown>>("GET", "/me/export"),
-    deleteAccount: (confirm: string) => t<{ ok: true }>("POST", "/me/delete", { body: { confirm } }),
+    /** `password` is the API's re-auth: a stolen session alone can't delete an account (§15.4). */
+    deleteAccount: (confirm: string, password: string) => t<{ ok: true }>("POST", "/me/delete", { body: { confirm, password } }),
     /** `password` is needed to set up an authenticator app (the API's re-auth); the SMS flow ignores it. */
     startTwoFactor: async (contact: string, _password?: string): Promise<TwoFactorStart> => {
       const r = await t<OtpSent>("POST", "/auth/otp/send", { body: { channel: "sms", contact, purpose: "two_factor" } });
