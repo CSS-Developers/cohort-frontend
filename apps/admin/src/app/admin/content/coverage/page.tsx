@@ -12,6 +12,12 @@ export default function CoveragePage() {
   const t = useT();
   const [exam, setExam] = React.useState("SY0-701");
   const q = useQuery({ queryKey: ["coverage", exam], queryFn: () => api.cmsCoverage(exam) });
+  // The exams the author's tracks and objectives cover; the fixed list until that loads.
+  const catalogue = useQuery({ queryKey: ["cms-catalogue"], queryFn: () => api.cmsCatalogue() });
+  const exams = catalogue.data?.exam_codes.length ? catalogue.data.exam_codes : EXAMS;
+  React.useEffect(() => {
+    if (catalogue.data?.exam_codes.length && !catalogue.data.exam_codes.includes(exam)) setExam(catalogue.data.tracks[0]?.exam_code || catalogue.data.exam_codes[0]!);
+  }, [catalogue.data, exam]);
 
   const level = (r: CoverageRow) => (r.lessons === 0 || r.questions === 0 ? "gap" : r.questions < 3 || r.tasks === 0 ? "thin" : "covered");
   const count = (n: number) => <span className={n === 0 ? "font-semibold text-status-danger" : undefined}>{n}</span>;
@@ -55,7 +61,7 @@ export default function CoveragePage() {
           <p className="text-small text-fg-muted">{t("cms.coverageIntro")}</p>
         </div>
         <Select aria-label={t("cms.examCode")} value={exam} onChange={(e) => setExam(e.target.value)} className="!w-40">
-          {EXAMS.map((e) => (
+          {exams.map((e) => (
             <option key={e}>{e}</option>
           ))}
         </Select>

@@ -92,7 +92,7 @@ The admin screens can act on these but can't list them, so staff have to paste I
 
 | # | Change | Owner | Priority | Why | How to fix |
 |---|---|---|---|---|---|
-| F1 | Connect the CMS screens to the backend's lesson, practice, lab and question builders | Maurus | P1 | Agreed next step; CMS screens still run on the mock | Revision-based drafts, review, approve, publish, as in `cohort-backend` README |
+| F1 | Connect the CMS screens to the backend's lesson, practice, lab and question builders | Maurus | P1 | Done: CMS screens use the real builders (needs backend `/cms/catalogue`) | Revision-based drafts, review, approve, publish, as in `cohort-backend` README |
 | F2 | Remove `'unsafe-inline'` from the script policy | Maurus, Kekeli | P2 | §15.3 CSP. Next.js needs inline scripts unless each request gets a nonce | Add middleware that sets a per-request nonce. This makes pages dynamic, so measure the speed cost first |
 | F3 | Render lessons on the server as HTML | Maurus | P1 | §21.3: "lessons rendered on the server as HTML". Lessons are built in the browser today | Server component for the lesson body; keep check questions and the workspace as client components |
 | F4 | Server-render the public certificate check and portfolio | Maurus | P2 | Speed and link previews (§5.2, §19.1) | Fetch on the server with the public endpoints |

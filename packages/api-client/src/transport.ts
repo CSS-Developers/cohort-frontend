@@ -52,6 +52,8 @@ export function hasAccessToken() {
 function normaliseError(status: number, body: ApiError | null, fallback: string): ApiRequestError {
   const err = body?.error;
   const details: Record<string, unknown> = { ...(err?.details ?? {}) };
+  // Some endpoints answer an error status with their own body (CSV import row errors); keep it.
+  if (!err && body) details.body = body;
   let message = err?.message ?? fallback;
   if (err?.code === "VALIDATION_ERROR") {
     const first = Object.entries(details).find(([, v]) => Array.isArray(v) && typeof v[0] === "string");

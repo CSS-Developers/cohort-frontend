@@ -12,6 +12,7 @@
 import type { components, operations } from "./generated/schema";
 import type { CohortApi } from "./client";
 import { createAdminAdapter } from "./django-admin";
+import { createCmsAdapter } from "./django-cms";
 import { ApiRequestError, setAccessToken, type Transport, type WithStatus } from "./transport";
 import type {
   AccessState,
@@ -465,6 +466,7 @@ export function createDjangoClient(t: Transport): CohortApi {
   };
 
   const admin = createAdminAdapter(t, all);
+  const cms = createCmsAdapter(t, all);
 
   const client: CohortApi = {
     capabilities: DJANGO_CAPABILITIES,
@@ -1152,15 +1154,8 @@ export function createDjangoClient(t: Transport): CohortApi {
     setupTwoFactorWithToken: admin.setupTwoFactorWithToken,
     confirmTwoFactorWithToken: admin.confirmTwoFactorWithToken,
 
-    /* CMS (§9.1): the backend uses separate lesson, practice, lab and question builders with revisions */
-    cmsList: () => notAvailable("The content list"),
-    cmsGet: () => notAvailable("The content editor"),
-    cmsCreate: () => notAvailable("Creating content"),
-    cmsSave: () => notAvailable("Saving content"),
-    cmsTransition: () => notAvailable("Content review"),
-    cmsRunSolution: () => notAvailable("Running the reference solution"),
-    cmsCoverage: () => notAvailable("The coverage report"),
-    cmsImportCsv: () => notAvailable("CSV import"),
+    /* CMS (§9.1): separate lesson, practice, lab and question builders; see django-cms.ts */
+    ...cms,
   };
   return client;
 }

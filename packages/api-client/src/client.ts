@@ -16,6 +16,8 @@ import type {
   CompleteUnitBody,
   CompleteUnitResult,
   ContactChannel,
+  CmsCatalogue,
+  CmsTarget,
   ContentItem,
   ContentKind,
   CoverageReport,
@@ -252,14 +254,15 @@ export function createClient(t: Transport) {
     /* CMS (§9.1) */
     cmsList: (kind?: ContentKind) => t<ContentItem[]>("GET", "/cms/items", { query: { kind } }),
     cmsGet: (id: string) => t<ContentItem>("GET", `/cms/items/${id}`),
-    cmsCreate: (kind: ContentKind, title: string) => t<ContentItem>("POST", "/cms/items", { body: { kind, title } }),
+    cmsCatalogue: () => t<CmsCatalogue>("GET", "/cms/catalogue"),
+    cmsCreate: (kind: ContentKind, title: string, target?: CmsTarget) => t<ContentItem>("POST", "/cms/items", { body: { kind, title, ...target } }),
     cmsSave: (id: string, body: Pick<ContentItem, "title" | "objective_tags" | "body">) =>
       t<ContentItem>("PUT", `/cms/items/${id}`, { body }),
     cmsTransition: (id: string, to: "in_review" | "approved" | "published" | "draft", note?: string) =>
       t<ContentItem>("POST", `/cms/items/${id}/transition`, { body: { to, note } }),
     cmsRunSolution: (id: string) => t<SolutionCheck>("POST", `/cms/items/${id}/run-solution`),
     cmsCoverage: (examCode: string) => t<CoverageReport>("GET", `/cms/coverage/${examCode}`),
-    cmsImportCsv: (csv: string) => t<CsvImportResult>("POST", "/cms/questions/import", { body: { csv } }),
+    cmsImportCsv: (csv: string, trackId?: string) => t<CsvImportResult>("POST", "/cms/questions/import", { body: { csv, track_id: trackId } }),
   };
 }
 
