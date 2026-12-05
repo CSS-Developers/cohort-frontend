@@ -530,6 +530,7 @@ route("GET", "/me/export", () => {
 route("POST", "/me/delete", (_p, o) => {
   account();
   if ((o.body as { confirm?: string })?.confirm !== "DELETE") fail(400, "CONFIRM_REQUIRED", "Type DELETE to confirm.", { field: "confirm" });
+  if (!(o.body as { password?: string })?.password) fail(400, "WRONG_PASSWORD", "That password isn't right.", { field: "password" });
   // Personal data goes; anonymised records for certificates and statistics stay (§15.4).
   x = { ...demoState(), signedIn: false, account: null, enrollment: null };
   save();
