@@ -593,6 +593,25 @@ route("POST", "/admin/:area/:row/actions/:action", ({ area, row, action }, o) =>
 
 /* CMS */
 const CMS_USER = "Fiifi Ankrah";
+route("GET", "/cms/catalogue", () => ({
+  tracks: [
+    {
+      id: TRACK.id,
+      slug: TRACK.slug,
+      name: TRACK.name,
+      exam_code: TRACK.flagship_exam_code,
+      units: UNITS.filter((u) => u.type === "lesson" || u.type === "practice" || u.type === "lab").map((u) => ({
+        id: u.id,
+        kind: u.type as "lesson" | "practice" | "lab",
+        title: u.title,
+        level: LEVELS.find((l) => MODULES.some((m) => m.id === u.module_id && m.level_id === l.id))?.name ?? "",
+        module: MODULES.find((m) => m.id === u.module_id)?.title ?? "",
+        draft_id: null,
+      })),
+    },
+  ],
+  exam_codes: ["SY0-701", "CCST", "CKA", "AZ-900", "PL-300"],
+}));
 route("GET", "/cms/items", (_p, o) => {
   const kind = o.query?.kind as ContentKind | undefined;
   return state.cms.filter((i) => !kind || i.kind === kind);

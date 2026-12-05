@@ -19,9 +19,15 @@ export default function ContentListPage() {
   const [open, setOpen] = React.useState(false);
   const [kind, setKind] = React.useState<ContentKind>("lesson");
   const [title, setTitle] = React.useState("");
+  const [target, setTarget] = React.useState("");
+  const catalogue = useQuery({ queryKey: ["cms-catalogue"], queryFn: () => api.cmsCatalogue(), enabled: open });
+  const isQuestion = kind === "question";
+  const units = (catalogue.data?.tracks ?? []).flatMap((tr) => tr.units.filter((u) => u.kind === kind).map((u) => ({ ...u, track: tr.name })));
+  const tracks = catalogue.data?.tracks ?? [];
+  const unit = units.find((u) => u.id === target);
   const create = useMutation({
-    mutationFn: () => api.cmsCreate(kind, title),
-    onSuccess: (item) => router.push(`/admin/content/${item.id}`),
+    mutationFn: () => api.cmsCreate(kind, title.trim() || unit?.title || "", isQuestion ? { track_id: target } : { unit_id: target }),
+    onSuccess: (item) => router.push(`/admin/content/${encodeURIComponent(item.id)}`),
   });
 
   const columns: Column<ContentItem>[] = [
@@ -29,7 +35,7 @@ export default function ContentListPage() {
       key: "title",
       header: t("cms.titleField"),
       value: (r) => r.title,
-      render: (r) => <Link href={`/admin/content/${r.id}`} className="font-semibold text-brand-primary underline-offset-2 hover:underline">{r.title}</Link>,
+      render: (r) => <Link href={`/admin/content/${encodeURIComponent(r.id)}`} className="font-semibold text-brand-primary underline-offset-2 hover:underline">{r.title}</Link>,
     },
     { key: "kind", header: t("cms.kind"), value: (r) => r.kind, render: (r) => t(`cms.kinds.${r.kind}`) },
     { key: "status", header: "Status", value: (r) => r.status, render: (r) => <ContentStatusChip status={r.status} /> },
@@ -76,7 +82,7 @@ export default function ContentListPage() {
             loading={q.isLoading}
             columns={columns}
             rowKey={(r) => r.id}
-            onRowClick={(r) => router.push(`/admin/content/${r.id}`)}
+            onRowClick={(r) => router.push(`/admin/content/${encodeURIComponent(r.id)}`)}
             filterPlaceholder={t("common.search")}
           />
         )}
@@ -90,7 +96,7 @@ export default function ContentListPage() {
             <Button variant="secondary" onClick={() => setOpen(false)}>
               {t("common.cancel")}
             </Button>
-            <Button loading={create.isPending} disabled={!title.trim()} onClick={() => create.mutate()}>
+            <Button loading={create.isPending} disabled={!target || (isQuestion && !title.trim())} onClick={() => create.mutate()}>
               {t("common.create")}
             </Button>
           </>
@@ -99,7 +105,14 @@ export default function ContentListPage() {
         <div className="flex flex-col gap-3">
           <Field id="new-kind" label={t("cms.kind")}>
             {(p) => (
-              <Select {...p} value={kind} onChange={(e) => setKind(e.target.value as ContentKind)}>
+              <Select
+                {...p}
+                value={kind}
+                onChange={(e) => {
+                  setKind(e.target.value as ContentKind);
+                  setTarget("");
+                }}
+              >
                 {(["lesson", "practice", "lab", "question"] as const).map((k) => (
                   <option key={k} value={k}>
                     {t(`cms.kinds.${k}`)}
@@ -108,9 +121,50 @@ export default function ContentListPage() {
               </Select>
             )}
           </Field>
-          <Field id="new-title" label={t("cms.titleField")} error={errorField(create.error) === "title" ? errorMessage(create.error) : undefined}>
-            {(p) => <Input {...p} value={title} onChange={(e) => setTitle(e.target.value)} />}
-          </Field>
+          {catalogue.isError ? (
+            <p role="alert" className="text-small text-status-danger">
+              {errorMessage(catalogue.error)}
+            </p>
+          ) : isQuestion ? (
+            <Field id="new-target" label={t("cms.track")}>
+              {(p) => (
+                <Select {...p} value={target} onChange={(e) => setTarget(e.target.value)} disabled={catalogue.isLoading}>
+                  <option value="">{t("cms.pickTrack")}</option>
+                  {tracks.map((tr) => (
+                    <option key={tr.id} value={tr.id}>
+                      {tr.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          ) : (
+            <Field id="new-target" label={t("cms.unit")} hint={!catalogue.isLoading && units.length === 0 ? t("cms.noUnits", { kind: t(`cms.kinds.${kind}`).toLowerCase() }) : undefined}>
+              {(p) => (
+                <Select {...p} value={target} onChange={(e) => setTarget(e.target.value)} disabled={catalogue.isLoading || units.length === 0}>
+                  <option value="">{t("cms.pickUnit")}</option>
+                  {units.map((u) => {
+                    const label = `${u.track} · ${u.module} · ${u.title}`;
+                    return (
+                      <option key={u.id} value={u.id}>
+                        {u.draft_id ? t("cms.hasDraft", { title: label }) : label}
+                      </option>
+                    );
+                  })}
+                </Select>
+              )}
+            </Field>
+          )}
+          {!unit?.draft_id && (
+            <Field id="new-title" label={isQuestion ? t("cms.questionField") : t("cms.titleField")} error={errorField(create.error) === "title" ? errorMessage(create.error) : undefined}>
+              {(p) => <Input {...p} value={title} placeholder={unit?.title} onChange={(e) => setTitle(e.target.value)} />}
+            </Field>
+          )}
+          {create.isError && errorField(create.error) !== "title" && (
+            <p role="alert" className="text-small text-status-danger">
+              {errorMessage(create.error)}
+            </p>
+          )}
         </div>
       </Dialog>
     </div>

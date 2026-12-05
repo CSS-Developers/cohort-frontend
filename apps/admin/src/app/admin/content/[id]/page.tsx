@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Save } from "lucide-react";
 import { Button, ErrorState, Field, Input, Skeleton, useT } from "@cohort/ui";
@@ -22,7 +22,9 @@ const NEXT: Record<ContentStatus, Array<"in_review" | "approved" | "published" |
 export default function ContentEditorPage() {
   const t = useT();
   const qc = useQueryClient();
-  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const { id: rawId } = useParams<{ id: string }>();
+  const id = decodeURIComponent(rawId);
   const q = useQuery({ queryKey: ["cms-item", id], queryFn: () => api.cmsGet(id) });
   const [draft, setDraft] = React.useState<ContentItem | null>(null);
   const [tags, setTags] = React.useState("");
@@ -32,6 +34,8 @@ export default function ContentEditorPage() {
     if (q.data && !dirty) {
       setDraft(q.data);
       setTags(q.data.objective_tags.join(", "));
+      // Not created yet: the first save creates it, so start with Save on.
+      if (q.data.unsaved) setDirty(true);
     }
   }, [q.data, dirty]);
 
@@ -58,6 +62,10 @@ export default function ContentEditorPage() {
     onSuccess: (item) => {
       setDirty(false);
       refresh(item);
+      if (item.id !== id) {
+        qc.setQueryData(["cms-item", item.id], item);
+        router.replace(`/admin/content/${encodeURIComponent(item.id)}`);
+      }
     },
   });
   const move = useMutation({ mutationFn: (to: "in_review" | "approved" | "published" | "draft") => api.cmsTransition(id, to), onSuccess: refresh });
@@ -87,6 +95,8 @@ export default function ContentEditorPage() {
         </span>
       </div>
       {q.data!.status === "published" && <p className="text-small text-fg-muted">{t("cms.publishedNote")}</p>}
+      {q.data!.unsaved && <p className="text-small text-fg-muted">{t("cms.notSaved")}</p>}
+      {q.data!.secrets_hidden && <p className="text-small text-fg-muted">{t("cms.secretsHidden")}</p>}
 
       <div className="grid gap-3 rounded-card bg-surface-raised p-4 shadow-card sm:grid-cols-2">
         <Field id="title" label={t("cms.titleField")}>
@@ -125,7 +135,7 @@ export default function ContentEditorPage() {
           <Button variant="secondary" icon={<Save className="h-4 w-4" aria-hidden />} onClick={() => save.mutate()} loading={save.isPending} disabled={!dirty}>
             {t("common.save")}
           </Button>
-          {NEXT[q.data!.status].map((to) => (
+          {(q.data!.unsaved ? [] : NEXT[q.data!.status]).map((to) => (
             <Button key={to} variant={to === "draft" ? "ghost" : "primary"} disabled={dirty} loading={move.isPending && move.variables === to} onClick={() => move.mutate(to)}>
               {t(`cms.workflow.${to}`)}
             </Button>

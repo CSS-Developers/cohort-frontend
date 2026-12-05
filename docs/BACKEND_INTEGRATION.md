@@ -62,7 +62,20 @@ pnpm typecheck                               # any contract change that breaks t
 | Billing (plans, paying, history) | Connected. Plans come from `GET /payments/plans` (admins set them in the Plan table). Paying creates an intent (its `job_id` is the intent ID), mobile money is charged with `POST /payments/intents/{id}/mobile-money` and asks for a one-time code when the network wants one, a card shows the link to Paystack's page once `GET /payments/intents/{id}` has it, and the page polls that until the verified webhook marks it paid. History is `GET /me/payments`. Needs the backend's `Idempotency-Key` CORS header, and a payment started in another tab can't be followed after a reload |
 | Staff sign-in | Connected: password, then an authenticator code (or a backup code). First-time two-factor setup with the setup token is built, but blocked by CORS (see gaps) |
 | Admin areas | Connected. See "Admin areas" below |
-| CMS | **Not connected yet** (next step). The backend's lesson, practice, lab and question builders work by revision |
+| CMS | Connected (needs backend PR #67 for `/cms/catalogue`). See "CMS" below |
+
+## CMS
+
+`packages/api-client/src/django-cms.ts` maps the one content editor onto the backend's four builders (`/cms/units`, `/cms/practice-tasks`, `/cms/labs`, `/cms/questions`). Behind the `learning_authoring` flag, for verified authors with staff two-factor.
+
+- **Ids** carry the builder: `lesson.<uuid>`, `question.<uuid>`. Saves and workflow steps send the exact `revision` (lessons, tasks, labs) or `version_id` (questions) last read.
+- **New content** belongs to a unit (lessons, tasks, labs) or a track (questions), picked from `GET /cms/catalogue`. The builders only accept complete content, so nothing is sent until the first save (`new.<kind>.<unit or track id>`); a unit that already has a draft opens it.
+- **Write-only fields.** Check answers, solutions, hidden tests, lab scripts and question answer keys are never returned. The editor shows them empty and says so; leaving them empty keeps the saved value, filling them in replaces it. Changing the text of a check question's correct option needs the answer picked again.
+- **Workflow.** Draft → review → independent approval → publish. "Back to draft" re-saves unchanged (lessons, tasks, labs) or uses the question bank's own transition route (questions; needs that route's staff role). Question statuses: `in_review` with the current version approved shows as Approved; piloting, live and retired show as Published.
+- **Objective tags** are written `SY0-701 4.1`; a bare `4.1` means the track's own exam.
+- **Not available yet in the backend:** running the reference solution and publishing practice tasks or labs (503 until runner and lab validation exist; the screens say so). Matching questions have no backend type. Question type, exam, domain and objective are fixed after creation. Heading levels, callout kinds and inline SVG diagrams have no field in the backend's block format and are dropped. Author and reviewer names aren't returned, so those columns show a dash.
+- **CSV import** uses the backend's columns (the template on the page matches them; demo mode keeps its simpler format). The file is all or nothing: any row error imports nothing and lists every problem.
+- Wire fields added by backend PR #67 are typed in `django-cms.ts` until `openapi.yaml` is refreshed.
 
 ## Admin areas
 

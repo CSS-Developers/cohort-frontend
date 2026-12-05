@@ -459,6 +459,40 @@ export interface ContentItem {
   updated_at: ISODate;
   objective_tags: string[];
   body: LessonDraft | PracticeDraft | LabDraft | QuestionDraft;
+  /**
+   * The API never sends back correct answers, solutions, hidden tests or lab scripts once saved.
+   * Editors show those fields empty; leaving them empty keeps the saved value.
+   */
+  secrets_hidden?: boolean;
+  /** Not saved yet: the first save creates it. */
+  unsaved?: boolean;
+}
+
+/** Where new content can go: tracks the author may write for and their units (§9.1). */
+export interface CmsCatalogueUnit {
+  id: UUID;
+  kind: "lesson" | "practice" | "lab";
+  title: string;
+  level: string;
+  module: string;
+  /** A unit has at most one draft; set when one exists. */
+  draft_id: string | null;
+}
+export interface CmsCatalogueTrack {
+  id: UUID;
+  slug: string;
+  name: string;
+  exam_code: string;
+  units: CmsCatalogueUnit[];
+}
+export interface CmsCatalogue {
+  tracks: CmsCatalogueTrack[];
+  exam_codes: string[];
+}
+/** Lessons, practice tasks and labs belong to a unit; questions belong to a track. */
+export interface CmsTarget {
+  unit_id?: UUID;
+  track_id?: UUID;
 }
 
 export interface LessonDraft {

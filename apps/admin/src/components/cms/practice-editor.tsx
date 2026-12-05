@@ -75,10 +75,10 @@ export function PracticeEditor({ itemId, body, onChange, dirty }: { itemId: stri
       <Section title={`${t("cms.cpu")} / ${t("cms.memory")}`}>
         <div className="grid max-w-md grid-cols-2 gap-3">
           <Field id="cpu" label={t("cms.cpu")}>
-            {(p) => <Input {...p} type="number" min={1} max={10} value={body.cpu_seconds} onChange={(e) => set("cpu_seconds", Number(e.target.value))} />}
+            {(p) => <Input {...p} type="number" min={0.1} max={2} step={0.1} value={body.cpu_seconds} onChange={(e) => set("cpu_seconds", Number(e.target.value))} />}
           </Field>
           <Field id="mem" label={t("cms.memory")}>
-            {(p) => <Input {...p} type="number" min={64} max={1024} step={64} value={body.memory_mb} onChange={(e) => set("memory_mb", Number(e.target.value))} />}
+            {(p) => <Input {...p} type="number" min={16} max={256} step={16} value={body.memory_mb} onChange={(e) => set("memory_mb", Number(e.target.value))} />}
           </Field>
         </div>
       </Section>
