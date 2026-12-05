@@ -536,8 +536,9 @@ export function createDjangoClient(t: Transport): CohortApi {
     },
     exportMyData: () => notAvailable("Downloading your data"),
     deleteAccount: () => notAvailable("Deleting your account from the app"),
-    startTwoFactor: async () => {
-      const r = await t<W["TwoFASetupResponse"]>("POST", "/auth/2fa/setup");
+    startTwoFactor: async (_contact, password) => {
+      // The API asks for the password again before it adds an authenticator, so a stolen session can't add one.
+      const r = await t<W["TwoFASetupResponse"]>("POST", "/auth/2fa/setup", { body: { password } });
       return { method: "totp", uri: r.uri, qr: r.qr };
     },
     enableTwoFactor: async (code) => {

@@ -212,7 +212,15 @@ function Security() {
   const [setup, setSetup] = React.useState<TwoFactorStart | null>(null);
   const [backup, setBackup] = React.useState<string[]>([]);
   const [turningOff, setTurningOff] = React.useState(false);
-  const start = useMutation({ mutationFn: () => api.startTwoFactor(me.data!.phone || me.data!.email), onSuccess: setSetup });
+  const [turningOn, setTurningOn] = React.useState(false);
+  const start = useMutation({
+    mutationFn: () => api.startTwoFactor(me.data!.phone || me.data!.email, app ? password : undefined),
+    onSuccess: (s) => {
+      setSetup(s);
+      setTurningOn(false);
+      setPassword("");
+    },
+  });
   const enable = useMutation({
     mutationFn: () => api.enableTwoFactor(code),
     onSuccess: (r) => {
@@ -262,9 +270,19 @@ function Security() {
           </Button>
         )
       ) : !setup ? (
-        <Button variant="secondary" className="self-start" loading={start.isPending} onClick={() => start.mutate()} disabled={!app && !me.data.phone}>
-          {t("settings.twoFactorEnable")}
-        </Button>
+        turningOn && app ? (
+          <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); start.mutate(); }}>
+            <p className="text-small">{t("settings.twoFactorEnablePassword")}</p>
+            <PasswordField id="tf-on-pass" label={t("auth.password")} autoComplete="current-password" placeholder={t("placeholders.password")} value={password} onChange={setPassword} />
+            <Button type="submit" variant="secondary" className="self-start" loading={start.isPending} disabled={!password}>
+              {t("settings.twoFactorContinue")}
+            </Button>
+          </form>
+        ) : (
+          <Button variant="secondary" className="self-start" loading={start.isPending} onClick={() => (app ? setTurningOn(true) : start.mutate())} disabled={!app && !me.data.phone}>
+            {t("settings.twoFactorEnable")}
+          </Button>
+        )
       ) : (
         <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); enable.mutate(); }}>
           {setup.method === "totp" ? (

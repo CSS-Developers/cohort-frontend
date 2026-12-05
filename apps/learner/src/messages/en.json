@@ -1250,6 +1250,8 @@
     "backupCodesBody": "Each code works once if you lose your phone. They won't be shown again, so write them down or store them somewhere safe.",
     "dataByRequest": "To download your data or delete your account, contact support for now. In-app requests are coming.",
     "twoFactorEnable": "Turn on two-factor login",
+    "twoFactorEnablePassword": "Enter your password to start setting up your authenticator app.",
+    "twoFactorContinue": "Continue",
     "twoFactorConfirm": "Confirm and turn on",
     "twoFactorDisable": "Turn off two-factor login",
     "twoFactorNeedsPhone": "Two-factor login needs a phone number on your account.",
