@@ -2,7 +2,7 @@
 import * as React from "react";
 import "@xterm/xterm/css/xterm.css";
 import { Skeleton, useT } from "@cohort/ui";
-import { USE_MOCK } from "@/lib/api";
+import { api, errorMessage, USE_MOCK } from "@/lib/api";
 
 /**
  * Browser terminal (xterm.js). In production it connects to the Django Channels
@@ -100,7 +100,24 @@ export function LabTerminal({ sessionId, url, token, prompt = "learner@lab:~$ " 
           term.dispose();
         };
       } else {
-        const ws = new WebSocket(`${url}${url.includes("?") ? "&" : "?"}token=${encodeURIComponent(token ?? "")}`);
+        // Each connection needs a fresh one-time token, so ask for one right before connecting.
+        let conn: { url: string; token: string };
+        try {
+          conn = token && url ? { url, token } : await api.openLabTerminal(sessionId);
+        } catch (e) {
+          term.writeln(`\r\n${errorMessage(e)}`);
+          cleanup = () => {
+            window.removeEventListener("resize", onResize);
+            term.dispose();
+          };
+          return;
+        }
+        if (disposed) {
+          window.removeEventListener("resize", onResize);
+          term.dispose();
+          return;
+        }
+        const ws = new WebSocket(`${conn.url}${conn.url.includes("?") ? "&" : "?"}token=${encodeURIComponent(conn.token)}`);
         ws.binaryType = "arraybuffer";
         ws.onmessage = (e) => term.write(typeof e.data === "string" ? e.data : new Uint8Array(e.data as ArrayBuffer));
         ws.onclose = () => term.writeln("\r\n[connection closed]");

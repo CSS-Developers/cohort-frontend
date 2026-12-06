@@ -37,6 +37,7 @@ import type {
   IdCheckStatus,
   ItemResponse,
   JobStatus,
+  LabCheck,
   LabSession,
   Language,
   Leaderboard,
@@ -96,7 +97,7 @@ export const DJANGO_CAPABILITIES: Capabilities = {
   accountDeletion: true,
   hints: false,
   submissionHistory: false,
-  labCheck: false,
+  labCheck: true,
   authorNames: false,
   twoFactor: "totp",
 };
@@ -542,9 +543,19 @@ export function createDjangoClient(t: Transport): CohortApi {
     };
   }
 
+  const labStatus = (s: string): LabSession["status"] => (s === "pending" ? "starting" : s === "running" ? "running" : "ended");
   function toLab(s: W["LabSessionOutput"], labId: string): LabSession {
-    const status: LabSession["status"] = s.status === "pending" ? "starting" : s.status === "running" ? "running" : "ended";
-    return { id: s.session_id, lab_id: labId, status };
+    return { id: s.session_id, lab_id: labId, status: labStatus(s.status) };
+  }
+  function toLabDetail(s: W["LabSessionDetailOutput"]): LabSession {
+    return { id: s.id, lab_id: s.lab_id, status: labStatus(s.status), expires_at: s.expires_at ?? undefined, queue_position: s.queue_position ?? undefined };
+  }
+  /** The checker's output becomes one line of the console-style result. */
+  function toLabCheck(c: W["LabCheckOutput"]): LabCheck {
+    const message =
+      c.output.trim() ||
+      (c.status === "passed" ? "Your environment is in the expected state." : c.status === "error" ? "Your work couldn't be checked. Try again." : "Not yet. Read the task again and try once more.");
+    return { passed: c.status === "passed", checks: [{ name: c.status === "error" ? "Lab check (could not run)" : "Lab check", passed: c.status === "passed", message }] };
   }
 
   const toPost = (p: W["ThreadOutput"]): Post => ({ id: p.id, author: "A learner", body: p.body, created_at: p.created_at, helpful: p.helpful_count > 0, mine: false });
@@ -831,7 +842,13 @@ export function createDjangoClient(t: Transport): CohortApi {
           limits: { cpu_seconds: 2, memory_mb: 256 },
         };
       }
-      if (type === "lab") detail.lab = { kind: "terminal", instructions, time_limit_minutes: 60, estimated_data_mb: Math.round((u.estimated_data_bytes ?? 0) / 1e6) };
+      if (type === "lab")
+        detail.lab = {
+          kind: u.lab_type === "sql" ? "sql" : "terminal",
+          instructions,
+          time_limit_minutes: Math.round((u.time_limit_seconds ?? 3600) / 60),
+          estimated_data_mb: Math.round((u.estimated_data_bytes ?? 0) / 1e6),
+        };
       if (type === "project") detail.project = toBrief(u.instructions ?? "", u.rubric);
       // Quiz and exam units open the exam blueprint the backend links them to (§4).
       if ((type === "quiz" || type === "mock_exam") && u.blueprint_id) detail.exam = { blueprint_id: u.blueprint_id };
@@ -1228,14 +1245,31 @@ export function createDjangoClient(t: Transport): CohortApi {
       return list.map((p) => toProject(p, titles.get(p.unit_id) ?? ""));
     },
 
-    /* labs (§3.3): sessions start and stop; terminal tokens and checks are still planned */
+    /* labs (§3.3): start, terminal, Check my work (runs on the lab host, polled), end */
     startLab: async (labId) => {
       const [enr, u] = await Promise.all([requireEnrollment(), unit(labId)]);
       const s = await t<W["LabSessionOutput"]>("POST", `/labs/${labId}/sessions`, { body: { enrollment_id: enr.id, unit_version_id: u.unit_version_id } });
       return toLab(s, labId);
     },
-    getLabSession: async (sessionId) => toLab(await t<W["LabSessionOutput"]>("GET", `/labs/sessions/${sessionId}`), ""),
-    checkLab: () => notAvailable("Checking lab work"),
+    getLabSession: async (sessionId) => toLabDetail(await t<W["LabSessionDetailOutput"]>("GET", `/labs/sessions/${sessionId}`)),
+    checkLab: async (sessionId) => {
+      const job = await t<W["LabCheckAcceptedOutput"]>("POST", `/labs/sessions/${sessionId}/check`);
+      // The checker runs on the lab host; poll the session until this check has a result.
+      for (let i = 0; i < 90; i++) {
+        await new Promise((r) => setTimeout(r, i < 5 ? 600 : 1500));
+        const s = await t<W["LabSessionDetailOutput"]>("GET", `/labs/sessions/${sessionId}`);
+        const c = s.last_check;
+        if (c && c.id === job.job_id && c.status !== "queued" && c.status !== "running") {
+          if (c.status === "passed") units.clear();
+          return toLabCheck(c);
+        }
+      }
+      throw new ApiRequestError(504, "LAB_CHECK_TIMEOUT", "Checking took too long. Try again.");
+    },
+    openLabTerminal: async (sessionId) => {
+      const r = await t<W["TerminalTokenOutput"]>("POST", `/labs/sessions/${sessionId}/terminal-token`);
+      return { url: r.websocket_url, token: r.session_token };
+    },
     endLab: async (sessionId) => {
       await t<void>("DELETE", `/labs/sessions/${sessionId}`);
     },

@@ -2292,29 +2292,9 @@ export interface paths {
         put?: never;
         /**
          * Start a lab session
-         * @description Start a sandboxed lab environment for a unit.
+         * @description The environment (terminal or SQL), image and time limit come from the published lab version; `lab_type` in the body is ignored and kept only for older clients.
          */
         post: operations["labs_session_start"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/labs/sessions/{id}/check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Queue authoritative lab check
-         * @description PLANNED CONTRACT; no runtime endpoint. Source: Spec §13.2 p25; Plan M07 p12. Verified learner; ownership through enrollment; only permitted, unlocked units. Access engine must permit submissions; client results never prove completion. Own live session; checker runs on server. Fields derived from workflows/models are representational proposals; review x-decisions and the README API contract guidance before implementation.
-         */
-        post: operations["labs_session_check"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2341,6 +2321,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/labs/sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get lab session status
+         * @description `last_check` is the latest Check my work run, polled until it finishes.
+         */
+        get: operations["labs_session_retrieve"];
+        put?: never;
+        post?: never;
+        /**
+         * End a lab session
+         * @description Retrieve or end a lab session.
+         */
+        delete: operations["labs_session_end"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labs/sessions/{id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check my work
+         * @description Queues the lab's checker on the lab host. Poll GET /labs/sessions/{id} until `last_check.status` is passed, failed or error. A pass completes the unit. One check runs at a time per session.
+         */
+        post: operations["labs_session_check"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/labs/sessions/{id}/terminal-token": {
         parameters: {
             query?: never;
@@ -2351,35 +2375,11 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Issue one-time terminal connection
-         * @description PLANNED CONTRACT; no runtime endpoint. Source: Spec §14.3 p28; Plan M07 p12. Verified learner; ownership through enrollment; only permitted, unlocked units. Access engine must permit submissions; client results never prove completion. Token bound to session; one use, short expiry; never log it. Fields derived from workflows/models are representational proposals; review x-decisions and the README API contract guidance before implementation.
+         * Open the lab terminal
+         * @description Returns the WebSocket address and a token that works once, within 60 seconds. Connect to `websocket_url?token=...`. Send keystrokes as text or binary frames, and `{"type": "resize", "cols": 80, "rows": 24}` as a text frame when the terminal changes size.
          */
         post: operations["labs_terminal_token"];
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/labs/sessions/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get lab session status
-         * @description Retrieve or end a lab session.
-         */
-        get: operations["labs_session_retrieve"];
-        put?: never;
-        post?: never;
-        /**
-         * End a lab session
-         * @description Retrieve or end a lab session.
-         */
-        delete: operations["labs_session_end"];
         options?: never;
         head?: never;
         patch?: never;
@@ -4649,6 +4649,8 @@ export interface components {
             blocks: components["schemas"]["ContentBlockRequest"][];
             objective_ids: string[];
             image: string;
+            /** @default terminal */
+            lab_type: components["schemas"]["LabTypeEnum"];
             instructions: string;
             setup_script?: string;
             checker_script?: string;
@@ -4663,6 +4665,8 @@ export interface components {
             blocks: components["schemas"]["ContentBlockRequest"][];
             objective_ids: string[];
             image: string;
+            /** @default terminal */
+            lab_type: components["schemas"]["LabTypeEnum"];
             instructions: string;
             setup_script: string;
             checker_script: string;
@@ -4691,7 +4695,51 @@ export interface components {
             readonly updated_at: string;
             readonly instructions: string;
             readonly image: string;
+            /** @default terminal */
+            readonly lab_type: string;
             readonly time_limit_seconds: number;
+        };
+        LabCheckAcceptedOutput: {
+            /**
+             * Format: uuid
+             * @description The check's ID; its result appears as last_check.
+             */
+            job_id: string;
+            status: components["schemas"]["LabCheckStatusEnum"];
+        };
+        LabCheckOutput: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["LabCheckStatusEnum"];
+            passed: boolean;
+            /** @description The checker's feedback, trimmed to the last 4 KB. */
+            output: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            finished_at: string | null;
+        };
+        /**
+         * @description * `queued` - Queued
+         *     * `running` - Running
+         *     * `passed` - Passed
+         *     * `failed` - Not yet
+         *     * `error` - Could not check
+         * @enum {string}
+         */
+        LabCheckStatusEnum: "queued" | "running" | "passed" | "failed" | "error";
+        LabSessionDetailOutput: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            lab_id: string;
+            lab_type: components["schemas"]["LabTypeEnum"];
+            status: components["schemas"]["LabSessionOutputStatusEnum"];
+            time_limit_seconds: number;
+            /** Format: date-time */
+            expires_at: string | null;
+            queue_position: number | null;
+            last_check: components["schemas"]["LabCheckOutput"] | null;
         };
         /** @description Request-body serializer that rejects unknown fields. */
         LabSessionInputRequest: {
@@ -4716,8 +4764,8 @@ export interface components {
          */
         LabSessionOutputStatusEnum: "pending" | "running" | "stopped" | "failed";
         /**
-         * @description * `terminal` - terminal
-         *     * `sql` - sql
+         * @description * `terminal` - Terminal
+         *     * `sql` - SQL
          * @enum {string}
          */
         LabTypeEnum: "terminal" | "sql";
@@ -6504,8 +6552,7 @@ export interface components {
             repo_url: string;
             writeup?: string;
         };
-        TerminalOutput: {
-            /** Format: uri */
+        TerminalTokenOutput: {
             websocket_url: string;
             session_token: string;
             /** Format: date-time */
@@ -6657,6 +6704,8 @@ export interface components {
             rubric?: components["schemas"]["RubricOutput"];
             /** Format: uuid */
             blueprint_id?: string | null;
+            lab_type?: components["schemas"]["LabTypeEnum"];
+            time_limit_seconds?: number;
         };
         UnitSummaryOutput: {
             /** Format: uuid */
@@ -14176,87 +14225,19 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Not a lab, or not a published version of it */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Labs unavailable (flag off) */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    labs_session_check: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["JobAccepted"];
-                };
-            };
-            /** @description Validation error; no mutation. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Missing or invalid credentials. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Role, verification, scope, ownership or access denied. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Resource unavailable to this caller. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description State, version or idempotency conflict. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Rate limited; details.retry_after is seconds. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
             };
         };
     };
@@ -14335,81 +14316,6 @@ export interface operations {
             };
         };
     };
-    labs_terminal_token: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TerminalOutput"];
-                };
-            };
-            /** @description Validation error; no mutation. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Missing or invalid credentials. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Role, verification, scope, ownership or access denied. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Resource unavailable to this caller. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description State, version or idempotency conflict. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Rate limited; details.retry_after is seconds. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-        };
-    };
     labs_session_retrieve: {
         parameters: {
             query?: never;
@@ -14427,7 +14333,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LabSessionOutput"];
+                    "application/json": components["schemas"]["LabSessionDetailOutput"];
                 };
             };
             /** @description Session not found */
@@ -14459,6 +14365,97 @@ export interface operations {
             };
             /** @description Session not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    labs_session_check: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabCheckAcceptedOutput"];
+                };
+            };
+            /** @description Access is read-only */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Session not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not running, expired, or a check is running */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Labs unavailable (flag off) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    labs_terminal_token: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TerminalTokenOutput"];
+                };
+            };
+            /** @description Session not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The environment isn't running */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Labs unavailable (flag off) */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

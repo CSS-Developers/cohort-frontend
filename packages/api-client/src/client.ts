@@ -237,6 +237,8 @@ export function createClient(t: Transport) {
     startLab: (labId: string) => t<LabSession>("POST", `/labs/${labId}/sessions`),
     getLabSession: (sessionId: string) => t<LabSession>("GET", `/labs/sessions/${sessionId}`),
     checkLab: (sessionId: string) => t<LabCheck>("POST", `/labs/sessions/${sessionId}/check`),
+    /** A fresh one-time terminal connection; each WebSocket needs its own token (§14.3). */
+    openLabTerminal: (sessionId: string) => t<{ url: string; token: string }>("POST", `/labs/sessions/${sessionId}/terminal-token`),
     endLab: (sessionId: string) => t<void>("DELETE", `/labs/sessions/${sessionId}`),
 
     /* mentor */

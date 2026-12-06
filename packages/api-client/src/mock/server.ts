@@ -472,6 +472,11 @@ route("POST", "/labs/sessions/:id/check", ({ id }) => {
   }
   return { passed, checks };
 });
+route("POST", "/labs/sessions/:id/terminal-token", ({ id }) => {
+  const s = labSessions.get(id!) ?? fail(404, "LAB_SESSION_NOT_FOUND", "Session ended.");
+  if (s.status !== "running") fail(409, "LAB_NOT_RUNNING", "This lab environment isn't running.");
+  return { url: `mock://lab/${s.id}`, token: uid("tok") };
+});
 route("DELETE", "/labs/sessions/:id", ({ id }) => {
   labSessions.delete(id!);
   resetMockLab(id!);
