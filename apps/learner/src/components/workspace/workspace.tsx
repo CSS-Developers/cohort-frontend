@@ -57,7 +57,8 @@ export function Workspace({ unit }: { unit: UnitDetail }) {
   const [ready, setReady] = React.useState(false);
   const [tab, setTab] = React.useState<"task" | "code" | "output">("task");
   const [runState, setRunState] = React.useState<RunState>({ kind: "idle" });
-  const [hints, setHints] = React.useState<string[]>([]);
+  // Hints already revealed come back with the unit, so they survive a reload (§3.2).
+  const [hints, setHints] = React.useState<string[]>(task.revealed_hints ?? []);
   const [resetOpen, setResetOpen] = React.useState(false);
   const [historyOpen, setHistoryOpen] = React.useState(false);
   const [pendingSub, setPendingSub] = React.useState<string | null>(null);
@@ -150,9 +151,23 @@ export function Workspace({ unit }: { unit: UnitDetail }) {
     onError: (e) => setRunState({ kind: "error", message: errorCode(e) === "RUNNER_UNAVAILABLE" ? t("workspace.runnerDown") : errorMessage(e) }),
   });
 
+  React.useEffect(() => {
+    const revealed = task.revealed_hints ?? [];
+    setHints((prev) => (revealed.length > prev.length ? revealed : prev));
+  }, [task.revealed_hints]);
+
   const hint = useMutation({
     mutationFn: () => api.revealHint(unit.id, hints.length + 1),
-    onSuccess: (h) => setHints((prev) => [...prev, h.text]),
+    onSuccess: (h) =>
+      setHints((prev) => {
+        const next = [...prev];
+        next[h.n - 1] = h.text;
+        return next;
+      }),
+    // Another tab may have revealed one already: reload the unit to catch up.
+    onError: (e) => {
+      if (errorCode(e) === "HINT_OUT_OF_ORDER") void qc.invalidateQueries({ queryKey: qk.unit(unit.id) });
+    },
   });
 
   function loadSubmission(s: Submission) {
@@ -232,6 +247,11 @@ export function Workspace({ unit }: { unit: UnitDetail }) {
               {hints.length >= task.hint_count ? t("workspace.noMoreHints") : t("workspace.showHint")}
             </Button>
             {hints.length === 0 && <p className="text-caption text-fg-muted">{t("workspace.hintCost")}</p>}
+            {hint.isError && errorCode(hint.error) !== "HINT_OUT_OF_ORDER" && (
+              <p role="alert" className="text-caption text-status-danger">
+                {errorMessage(hint.error)}
+              </p>
+            )}
           </div>
         )}
       </section>

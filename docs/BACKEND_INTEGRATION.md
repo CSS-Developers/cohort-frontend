@@ -103,7 +103,7 @@ To run the staff app against a local backend, add its origin to the backend's `C
 Each of these is a difference between what the screens need (spec section in brackets) and what the backend contract offers today.
 
 **Planned endpoints the screens need**
-- `POST /me/onboarding` (§19.1), `POST /me/data-export` and `DELETE /me` (§15.4 data rights), `POST /units/{id}/hints/{n}` (§7.1), `GET /units/{id}/submissions`, `POST /labs/sessions/{id}/check` and `/terminal-token` (§3.3), `GET /me/attempts`, `GET /mentor/stats`, `GET /me/dashboard`.
+- `POST /me/onboarding` (§19.1), `POST /me/data-export` and `DELETE /me` (§15.4 data rights), `GET /units/{id}/submissions`, `POST /labs/sessions/{id}/check` and `/terminal-token` (§3.3), `GET /me/attempts`, `GET /mentor/stats`, `GET /me/dashboard`.
 
 **Missing fields**
 - Level outline units have no progress status (§19.1). The adapter infers it from the lock rule (a unit unlocks only when every earlier unit is complete), which is exact for curriculum order but can't show progress on units that are unlocked yet unfinished out of order. Unit minutes aren't in the API either.
