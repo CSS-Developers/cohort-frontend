@@ -115,11 +115,17 @@ function ActionDialog({
               f.type === "select" ? (
                 <Select {...p} value={fields[f.name] ?? ""} onChange={(e) => setFields((s) => ({ ...s, [f.name]: e.target.value }))}>
                   <option value="">—</option>
-                  {f.options?.map((o) => (
-                    <option key={o} value={o}>
-                      {humanise(o)}
-                    </option>
-                  ))}
+                  {f.options?.map((o) =>
+                    typeof o === "string" ? (
+                      <option key={o} value={o}>
+                        {humanise(o)}
+                      </option>
+                    ) : (
+                      <option key={o.value} value={o.value}>
+                        {o.label}
+                      </option>
+                    ),
+                  )}
                 </Select>
               ) : (
                 <Input {...p} type={f.type} value={fields[f.name] ?? ""} onChange={(e) => setFields((s) => ({ ...s, [f.name]: e.target.value }))} />

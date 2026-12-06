@@ -4,18 +4,19 @@
  * action calls. The backend declares no actions itself, so they are defined here, with a reason
  * wherever the backend requires one (it audits every admin change).
  *
- * Areas the backend can act on but not list (access, certificates, gamification) get page-level
- * tools and a notice. Areas with no backend routes yet say so.
+ * Fields that name a record (a mentor, a cohort, a track) are selects filled from the backend's
+ * admin lists, so staff pick by name instead of pasting IDs. Areas with no backend routes yet say so.
  */
 import type { components, operations } from "./generated/schema";
 import { ApiRequestError, type Transport } from "./transport";
-import type { AdminAction, AdminArea, AdminResource, AdminRow, AuditEntry } from "./types";
+import type { AdminAction, AdminArea, AdminOption, AdminResource, AdminRow, AuditEntry } from "./types";
 
 type W = components["schemas"];
 type Revenue = operations["reports_revenue"]["responses"][200]["content"]["application/json"];
 
 const ROLES = ["learner", "mentor", "author", "reviewer", "support", "admin"];
-const ACCESS_STATES = ["active", "at_risk", "paused", "lapsed", "comeback", "paid"];
+// The states an admin may move an enrollment to (pause and comeback are the learner's own steps).
+const ACCESS_STATES = ["active", "at_risk", "lapsed", "paid"];
 
 /** "2026-11-17T14:03:22Z" → "2026-11-17 14:03" (UTC; staff tables are dense). */
 const when = (iso: string | null | undefined) => (iso ? iso.slice(0, 16).replace("T", " ") : "");
@@ -31,12 +32,31 @@ const newKey = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `k-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 const reasonOnly = (id: string, label: string, danger = false): AdminAction => ({ id, label, requires_reason: true, danger });
+const day = (iso: string | null | undefined) => (iso ? iso.slice(0, 10) : "");
+const mentorLabel = (m: W["AdminMentor"]) => `${m.name || m.email}${m.name && m.email ? ` · ${m.email}` : ""}`;
+const cohortLabel = (c: W["AdminCohort"]) => `${c.name} · ${c.track_name} (${c.start_date})`;
 
 export function createAdminAdapter(t: Transport, all: <T>(path: string, max?: number) => Promise<T[]>) {
   const page = async <T>(path: string) => (await t<{ results: T[] }>("GET", path, { query: { limit: 100 } })).results;
+  /** Track names by ID from the catalogue. Empty when the catalogue is off: callers fall back to IDs. */
+  const trackNames = async () => new Map((await all<W["TrackOutput"]>("/tracks", 2).catch(() => [] as W["TrackOutput"][])).map((tr) => [tr.id, tr.name]));
+  const mentors = () => all<W["AdminMentor"]>("/admin/mentors", 5);
+  const cohorts = () => all<W["AdminCohort"]>("/admin/cohorts", 5);
+  const enrollmentRow = (e: W["AdminEnrollment"]): AdminRow => ({
+    id: e.id,
+    learner: e.user_name || e.user_email,
+    email: e.user_email,
+    track: e.track_name,
+    cohort: e.cohort_name ?? "",
+    state: e.access_state,
+    status: e.status,
+    started: day(e.started_at),
+  });
 
   const AREAS: Partial<Record<AdminArea, () => Promise<Omit<AdminResource, "area">>>> = {
-    users: async () => ({
+    users: async () => {
+      const tracks = await trackNames();
+      return {
       rows: (await all<W["AdminUser"]>("/admin/users", 5)).map((u) => ({
         id: u.id,
         name: u.name,
@@ -55,7 +75,9 @@ export function createAdminAdapter(t: Transport, all: <T>(path: string, max?: nu
           requires_reason: true,
           fields: [
             { name: "role", label: "Role", type: "select", options: ROLES },
-            { name: "track_id", label: "Track ID (leave empty for all tracks)", type: "text", optional: true },
+            tracks.size
+              ? { name: "track_id", label: "Track (leave empty for all tracks)", type: "select", options: [...tracks].map(([value, label]) => ({ value, label })), optional: true }
+              : { name: "track_id", label: "Track ID (leave empty for all tracks)", type: "text", optional: true },
           ],
         },
         { id: "remove_role", label: "Remove role", requires_reason: true, fields: [{ name: "role", label: "Role", type: "select", options: ROLES }] },
@@ -88,24 +110,35 @@ export function createAdminAdapter(t: Transport, all: <T>(path: string, max?: nu
               sent: when(n.sent_at ?? n.created_at),
             })),
         },
+        {
+          title: "Enrollments",
+          load: async (id) => (await page<W["AdminEnrollment"]>(`/admin/enrollments?user_id=${encodeURIComponent(id)}`)).map(enrollmentRow),
+        },
       ],
-    }),
+      };
+    },
 
     access: async () => ({
-      rows: [],
-      actions: [],
-      notice: "The API can't list enrollments yet. Find a learner's enrollment ID under Users, in their learning progress.",
-      tools: [
+      rows: (await all<W["AdminEnrollment"]>("/admin/enrollments", 5)).map(enrollmentRow),
+      actions: [
+        { id: "transition", label: "Change access state", requires_reason: true, fields: [{ name: "to_state", label: "New state", type: "select", options: ACCESS_STATES }] },
+        reasonOnly("grant_pause", "Grant a pause token"),
+      ],
+      related: [
         {
-          id: "transition",
-          label: "Change access state",
-          requires_reason: true,
-          fields: [
-            { name: "enrollment_id", label: "Enrollment ID", type: "text" },
-            { name: "to_state", label: "New state", type: "select", options: ACCESS_STATES },
-          ],
+          title: "Access history",
+          load: async (id) =>
+            (await page<W["AdminAccessEvent"]>(`/admin/access/${id}/events`)).map((e) => ({
+              id: e.id,
+              from: e.from_state,
+              to: e.to_state,
+              transition: e.transition,
+              reason: e.reason,
+              at: when(e.at),
+            })),
         },
-        { id: "grant_pause", label: "Grant a pause token", requires_reason: true, fields: [{ name: "enrollment_id", label: "Enrollment ID", type: "text" }] },
+      ],
+      tools: [
         {
           id: "freeze",
           label: "Schedule a freeze period",
@@ -116,6 +149,28 @@ export function createAdminAdapter(t: Transport, all: <T>(path: string, max?: nu
           ],
         },
       ],
+    }),
+
+    cohorts: async () => ({
+      rows: (await cohorts()).map((c) => ({
+        id: c.id,
+        name: c.name,
+        track: c.track_name,
+        phase: c.phase,
+        starts: c.start_date,
+        ends: c.end_date,
+        enrolled: c.enrollment_count,
+        active: c.active_enrollment_count,
+        leaderboard_timezone: c.leaderboard_timezone,
+      })),
+      actions: [],
+      related: [
+        {
+          title: "Enrollments",
+          load: async (id) => (await page<W["AdminEnrollment"]>(`/admin/enrollments?cohort_id=${encodeURIComponent(id)}`)).map(enrollmentRow),
+        },
+      ],
+      notice: "Creating cohorts, changing schedules and moving learners between cohorts aren't in the API yet.",
     }),
 
     exams: async () => ({
@@ -192,13 +247,20 @@ export function createAdminAdapter(t: Transport, all: <T>(path: string, max?: nu
     }),
 
     certificates: async () => ({
-      rows: [],
-      actions: [],
-      notice: "The API can't list certificates yet, so revoke or reissue one by its certificate ID.",
-      tools: [
-        { id: "revoke", label: "Revoke a certificate", requires_reason: true, danger: true, fields: [{ name: "certificate_id", label: "Certificate ID", type: "text" }] },
-        { id: "reissue", label: "Reissue a certificate", requires_reason: true, fields: [{ name: "certificate_id", label: "Certificate ID", type: "text" }] },
-      ],
+      rows: (await all<W["AdminCertificate"]>("/admin/certificates", 5)).map((c) => ({
+        id: c.id,
+        certificate: c.public_id,
+        holder: c.holder_name,
+        email: c.user_email,
+        kind: c.kind,
+        for: c.track_name || c.level_name || c.exam_code || "",
+        status: c.status,
+        issued: day(c.issued_at),
+        revoked_reason: c.revoked_reason,
+        replaced_by: c.replaced_by_id ?? "",
+        replaces: c.replaces_id ?? "",
+      })),
+      actions: [reasonOnly("revoke", "Revoke", true), reasonOnly("reissue", "Reissue")],
     }),
 
     payments: async () => {
@@ -213,48 +275,75 @@ export function createAdminAdapter(t: Transport, all: <T>(path: string, max?: nu
       };
     },
 
-    mentors: async () => ({
-      rows: (await all<W["AdminProjectQueueOutput"]>("/admin/projects/review-queue", 3)).map((p) => ({
-        id: p.id,
-        repository: p.repo_url,
-        attempt: p.attempt,
-        status: p.status,
-        repo_check: p.validation_status,
-        mentor_id: p.assigned_mentor_id,
-        second_mentor_id: p.assigned_second_mentor_id,
-        over_5_days: p.waiting_over_five_days,
-        disagreement: p.disagreement,
-        submitted: when(p.created_at),
-      })),
-      actions: [
-        {
-          id: "assign",
-          label: "Assign mentor",
-          requires_reason: true,
-          fields: [
-            { name: "mentor_id", label: "Mentor user ID", type: "text" },
-            { name: "second", label: "Second review", type: "select", options: ["no", "yes"], optional: true },
-          ],
-        },
-        { id: "resolve", label: "Resolve disagreement", requires_reason: true, fields: [{ name: "outcome", label: "Outcome", type: "select", options: ["approved", "changes_requested"] }] },
-      ],
-      tools: [
-        {
-          id: "capacity",
-          label: "Set mentor capacity",
-          requires_reason: false,
-          fields: [
-            { name: "mentor_id", label: "Mentor user ID", type: "text" },
-            { name: "active_review_limit", label: "Open reviews at once", type: "number" },
-            { name: "weekly_capacity", label: "New reviews per week (empty for no limit)", type: "number", optional: true },
-            { name: "approved", label: "Approved to review", type: "select", options: ["yes", "no"] },
-          ],
-        },
-      ],
-      notice: "This is the project review queue. A list of mentors isn't in the API yet; use their user ID from Users.",
-    }),
+    mentors: async () => {
+      const tracks = await trackNames();
+      return {
+        rows: (await mentors()).map((m) => ({
+          id: m.id,
+          name: m.name,
+          email: m.email,
+          approved: m.approved,
+          open_reviews: m.open_reviews,
+          open_review_limit: m.active_review_limit,
+          weekly_capacity: m.weekly_capacity ?? "No limit",
+          assigned_this_week: m.assigned_this_week,
+          tracks: m.track_ids.length ? m.track_ids.map((id) => tracks.get(id) ?? id).join(", ") : "All tracks",
+          status: m.status,
+        })),
+        actions: [
+          {
+            id: "capacity",
+            label: "Set capacity",
+            requires_reason: false,
+            fields: [
+              { name: "active_review_limit", label: "Open reviews at once", type: "number" },
+              { name: "weekly_capacity", label: "New reviews per week (empty for no limit)", type: "number", optional: true },
+              { name: "approved", label: "Approved to review", type: "select", options: ["yes", "no"] },
+            ],
+          },
+        ],
+        notice: "To make someone a mentor, add the mentor role under Users. Project reviews waiting for a mentor are under Project reviews.",
+      };
+    },
 
-    gamification: async () => ({
+    projects: async () => {
+      const [queue, staff] = await Promise.all([all<W["AdminProjectQueueOutput"]>("/admin/projects/review-queue", 3), mentors()]);
+      const names = new Map(staff.map((m) => [m.id, mentorLabel(m)]));
+      const options: AdminOption[] = staff
+        .filter((m) => m.approved)
+        .map((m) => ({ value: m.id, label: `${mentorLabel(m)} (${m.open_reviews}/${m.active_review_limit} open)` }));
+      return {
+        rows: queue.map((p) => ({
+          id: p.id,
+          repository: p.repo_url,
+          attempt: p.attempt,
+          status: p.status,
+          repo_check: p.validation_status,
+          mentor: p.assigned_mentor_id ? (names.get(p.assigned_mentor_id) ?? p.assigned_mentor_id) : "",
+          second_mentor: p.assigned_second_mentor_id ? (names.get(p.assigned_second_mentor_id) ?? p.assigned_second_mentor_id) : "",
+          over_5_days: p.waiting_over_five_days,
+          disagreement: p.disagreement,
+          submitted: when(p.created_at),
+        })),
+        actions: [
+          {
+            id: "assign",
+            label: "Assign mentor",
+            requires_reason: true,
+            fields: [
+              { name: "mentor_id", label: "Mentor", type: "select", options },
+              { name: "second", label: "Second review", type: "select", options: ["no", "yes"], optional: true },
+            ],
+          },
+          { id: "resolve", label: "Resolve disagreement", requires_reason: true, fields: [{ name: "outcome", label: "Outcome", type: "select", options: ["approved", "changes_requested"] }] },
+        ],
+        notice: options.length ? undefined : "No mentor is approved to review yet. Approve one under Mentors first.",
+      };
+    },
+
+    gamification: async () => {
+      const options: AdminOption[] = (await cohorts().catch(() => [] as W["AdminCohort"][])).filter((c) => c.phase !== "ended").map((c) => ({ value: c.id, label: cohortLabel(c) }));
+      return {
       rows: [],
       actions: [],
       notice: "XP rules and badge rules can't be edited through the API yet.",
@@ -264,7 +353,7 @@ export function createAdminAdapter(t: Transport, all: <T>(path: string, max?: nu
           label: "Create a team challenge",
           requires_reason: false,
           fields: [
-            { name: "cohort_id", label: "Cohort ID", type: "text" },
+            options.length ? { name: "cohort_id", label: "Cohort", type: "select", options } : { name: "cohort_id", label: "Cohort ID", type: "text" },
             { name: "name", label: "Name", type: "text" },
             { name: "starts_at", label: "Starts", type: "datetime-local" },
             { name: "ends_at", label: "Ends", type: "datetime-local" },
@@ -273,7 +362,8 @@ export function createAdminAdapter(t: Transport, all: <T>(path: string, max?: nu
         },
         { id: "hide_thread", label: "Hide a discussion post", requires_reason: true, danger: true, fields: [{ name: "thread_id", label: "Post ID", type: "text" }] },
       ],
-    }),
+      };
+    },
 
     support: async () => ({
       rows: [],
@@ -343,10 +433,10 @@ export function createAdminAdapter(t: Transport, all: <T>(path: string, max?: nu
         await post(`/admin/users/${id}/deactivate`, { reason });
         break;
       case "access.transition":
-        await post("/admin/access/transitions", { reason, enrollment_id: required(f, "enrollment_id", "Enrollment ID"), to_state: required(f, "to_state", "New state") });
+        await post("/admin/access/transitions", { reason, enrollment_id: id, to_state: required(f, "to_state", "New state") });
         break;
       case "access.grant_pause":
-        await post("/admin/access/pause-tokens", { reason, enrollment_id: required(f, "enrollment_id", "Enrollment ID") });
+        await post("/admin/access/pause-tokens", { reason, enrollment_id: id });
         break;
       case "access.freeze":
         await post("/admin/freeze-periods", { reason, starts_on: required(f, "starts_on", "Start date"), ends_on: required(f, "ends_on", "End date") });
@@ -382,20 +472,20 @@ export function createAdminAdapter(t: Transport, all: <T>(path: string, max?: nu
         await post(`/admin/official-results/${id}/verify`, { decision: "reject", reason });
         break;
       case "certificates.revoke":
-        await post(`/admin/certificates/${required(f, "certificate_id", "Certificate ID")}/revoke`, { reason });
+        await post(`/admin/certificates/${id}/revoke`, { reason });
         break;
       case "certificates.reissue":
-        await post(`/admin/certificates/${required(f, "certificate_id", "Certificate ID")}/reissue`, { reason }, newKey());
+        await post(`/admin/certificates/${id}/reissue`, { reason }, newKey());
         break;
-      case "mentors.assign":
-        await post(`/admin/projects/${id}/assign`, { mentor_id: required(f, "mentor_id", "Mentor user ID"), reason, is_second_review: f?.second === "yes" });
+      case "projects.assign":
+        await post(`/admin/projects/${id}/assign`, { mentor_id: required(f, "mentor_id", "Mentor"), reason, is_second_review: f?.second === "yes" });
         break;
-      case "mentors.resolve":
+      case "projects.resolve":
         await post(`/admin/projects/${id}/resolve`, { outcome: required(f, "outcome", "Outcome"), reason });
         break;
       case "mentors.capacity": {
         const weekly = (f?.weekly_capacity ?? "").trim();
-        await t<unknown>("PUT", `/admin/mentors/${required(f, "mentor_id", "Mentor user ID")}/capacity`, {
+        await t<unknown>("PUT", `/admin/mentors/${id}/capacity`, {
           body: { active_review_limit: Number(required(f, "active_review_limit", "Open reviews at once")), weekly_capacity: weekly ? Number(weekly) : null, approved: f?.approved !== "no" },
         });
         break;

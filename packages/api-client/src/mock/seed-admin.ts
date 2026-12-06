@@ -155,6 +155,26 @@ export const ADMIN_ACTIONS: Record<AdminArea, { actions: AdminAction[]; create?:
       { id: "reassign", label: "Reassign open reviews", requires_reason: reason, fields: [{ name: "to", label: "To mentor email", type: "text" }] },
     ],
   },
+  projects: {
+    actions: [
+      {
+        id: "assign",
+        label: "Assign mentor",
+        requires_reason: reason,
+        fields: [
+          {
+            name: "mentor_id",
+            label: "Mentor",
+            type: "select",
+            options: [
+              { value: "mtr-1", label: "Ama Mensah (2/5 open)" },
+              { value: "mtr-2", label: "Dr. Kweku Amoah (1/8 open)" },
+            ],
+          },
+        ],
+      },
+    ],
+  },
   gamification: {
     actions: [{ id: "edit_xp", label: "Edit XP value", requires_reason: false, fields: [{ name: "xp", label: "XP", type: "number" }] }],
     create: {
@@ -232,6 +252,14 @@ export const ADMIN_ROWS: Record<AdminArea, AdminRow[]> = {
     { id: "mtr-2", name: "Dr. Kweku Amoah", track: "Cybersecurity", approved: true, capacity: 8, open: 1, avg_review_hours: 46, agreement: "88%" },
     { id: "mtr-3", name: "Naa Lamptey", track: "Cloud & DevOps", approved: false, capacity: 4, open: 0, avg_review_hours: 0, agreement: "—" },
   ],
+  projects: PROJECT_SUBMISSIONS.map((p) => ({
+    id: p.id,
+    learner: p.learner_name ?? "",
+    repository: p.repo_url,
+    attempt: p.attempt,
+    status: p.status,
+    submitted: p.submitted_at.slice(0, 16).replace("T", " "),
+  })),
   gamification: [
     { id: "xp-lesson", action: "Complete a lesson", xp: 10, note: "Once per lesson" },
     { id: "xp-task", action: "Pass a practice task", xp: 20, note: "Minus 5 per hint, minimum 5" },

@@ -584,6 +584,7 @@ route("POST", "/admin/:area/:row/actions/:action", ({ area, row, action }, o) =>
   if (a === "exams" && action === "withhold" && target) target.status = "withheld";
   if (a === "mentors" && action === "approve" && target) target.approved = true;
   if (a === "mentors" && action === "capacity" && target) target.capacity = Number(b.fields!.capacity);
+  if (a === "projects" && action === "assign" && target) target.mentor = b.fields!.mentor_id!;
   if (a === "gamification" && action === "edit_xp" && target) target.xp = Number(b.fields!.xp);
   if (a === "cohorts" && action === "create") rows.unshift({ id: uid("coh"), name: b.fields!.name!, track: b.fields!.track!, start_date: b.fields!.start_date!, end_date: "", learners: 0, weekly_active: "—" });
   state.audit.unshift({ id: uid("aud"), actor: "you@cohort", action: `${a}.${action}`, target: row === "_" ? "—" : row!, reason: b.reason?.trim() || null, at: now(), ip: "127.0.0.1" });

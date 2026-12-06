@@ -398,6 +398,7 @@ export type AdminArea =
   | "certificates"
   | "payments"
   | "mentors"
+  | "projects"
   | "gamification"
   | "support"
   | "identity"
@@ -407,13 +408,24 @@ export type AdminArea =
 
 export type AdminRow = Record<string, string | number | boolean | null>;
 
+/** A select option: a plain value (shown humanised) or a record to pick by name, such as a mentor. */
+export type AdminOption = string | { value: string; label: string };
+
+export interface AdminActionField {
+  name: string;
+  label: string;
+  type: "text" | "number" | "date" | "datetime-local" | "select";
+  options?: AdminOption[];
+  optional?: boolean;
+}
+
 export interface AdminAction {
   id: string;
   label: string;
   /** Changes access, grades or certificates: reason is mandatory (§2, §9.3). */
   requires_reason: boolean;
   danger?: boolean;
-  fields?: Array<{ name: string; label: string; type: "text" | "number" | "date" | "datetime-local" | "select"; options?: string[]; optional?: boolean }>;
+  fields?: AdminActionField[];
 }
 
 export interface AdminResource {

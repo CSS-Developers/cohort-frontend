@@ -621,27 +621,51 @@ paths:
   /api/v1/admin/certificates:
     get:
       operationId: admin_certificates_list
-      description: 'PLANNED CONTRACT; no runtime endpoint. Source: Spec §9.3 p17.
-        Admin role and mandatory two-factor; scope enforced; changes audited with
-        actor and reason. Fields derived from workflows/models are representational
-        proposals; review x-decisions and the README API contract guidance before
-        implementation.'
-      summary: List certificates
+      description: Every issued certificate, newest first. A reissued one points at
+        its replacement.
       parameters:
-      - in: query
-        name: cursor
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
         schema:
           type: string
-        description: Opaque DRF cursor.
       - in: query
-        name: limit
+        name: kind
+        schema:
+          type: string
+          enum:
+          - exam
+          - level
+          - track
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
         schema:
           type: integer
-          minimum: 1
-          maximum: 100
-          default: 50
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Certificate ID, name or email
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - revoked
+          - valid
+      - in: query
+        name: track_id
+        schema:
+          type: string
+      - in: query
+        name: user_id
+        schema:
+          type: string
       tags:
-      - M13-admin
+      - admin-lists
       security:
       - jwtAuth: []
       responses:
@@ -649,51 +673,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminCertificatesListPage'
+                $ref: '#/components/schemas/PaginatedAdminCertificateList'
           description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Validation error; no mutation.
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Role, verification, scope, ownership or access denied.
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Resource unavailable to this caller.
-        '409':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: State, version or idempotency conflict.
-        '429':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Rate limited; details.retry_after is seconds.
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Missing or invalid credentials.
-      x-implementation: planned
-      x-contract-status: provisional
+      x-implementation: implemented
+      x-contract-status: implemented
       x-path-origin: proposed
       x-source: Spec §9.3 p17
       x-owner: M13-admin
-      x-authorization: Admin role and mandatory two-factor; scope enforced; changes
-        audited with actor and reason.
+      x-authorization: See owning view permissions/services.
       x-decisions: []
   /api/v1/admin/certificates/{id}/reissue:
     post:
@@ -988,27 +975,32 @@ paths:
   /api/v1/admin/cohorts:
     get:
       operationId: admin_cohorts_list
-      description: 'PLANNED CONTRACT; no runtime endpoint. Source: Spec §9.3 p17.
-        Admin role and mandatory two-factor; scope enforced; changes audited with
-        actor and reason. Fields derived from workflows/models are representational
-        proposals; review x-decisions and the README API contract guidance before
-        implementation.'
-      summary: List cohort schedules
+      description: Every cohort (deleted ones left out), newest first, with how many
+        are enrolled.
       parameters:
-      - in: query
-        name: cursor
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
         schema:
           type: string
-        description: Opaque DRF cursor.
-      - in: query
-        name: limit
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
         schema:
           type: integer
-          minimum: 1
-          maximum: 100
-          default: 50
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Cohort or track name
+      - in: query
+        name: track_id
+        schema:
+          type: string
       tags:
-      - M13-admin
+      - admin-lists
       security:
       - jwtAuth: []
       responses:
@@ -1016,51 +1008,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminCohortsListPage'
+                $ref: '#/components/schemas/PaginatedAdminCohortList'
           description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Validation error; no mutation.
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Role, verification, scope, ownership or access denied.
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Resource unavailable to this caller.
-        '409':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: State, version or idempotency conflict.
-        '429':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Rate limited; details.retry_after is seconds.
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Missing or invalid credentials.
-      x-implementation: planned
-      x-contract-status: provisional
+      x-implementation: implemented
+      x-contract-status: implemented
       x-path-origin: proposed
       x-source: Spec §9.3 p17
       x-owner: M13-admin
-      x-authorization: Admin role and mandatory two-factor; scope enforced; changes
-        audited with actor and reason.
+      x-authorization: See owning view permissions/services.
       x-decisions: []
     post:
       operationId: admin_cohort_create
@@ -1297,6 +1252,70 @@ paths:
         audited with actor and reason.
       x-decisions: []
   /api/v1/admin/enrollments:
+    get:
+      operationId: admin_enrollments_list
+      description: Every enrollment, newest first, with the learner, track, cohort
+        and access state.
+      parameters:
+      - in: query
+        name: access_state
+        schema:
+          type: string
+          enum:
+          - active
+          - at_risk
+          - comeback
+          - lapsed
+          - paid
+          - paused
+      - in: query
+        name: cohort_id
+        schema:
+          type: string
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Name, email or phone
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - active
+          - completed
+          - withdrawn
+      - in: query
+        name: track_id
+        schema:
+          type: string
+      - in: query
+        name: user_id
+        schema:
+          type: string
+      tags:
+      - admin-lists
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAdminEnrollmentList'
+          description: ''
     post:
       operationId: admin_enroll
       description: 'PLANNED CONTRACT; no runtime endpoint. Source: Spec §9.3 p17.
@@ -1905,27 +1924,40 @@ paths:
   /api/v1/admin/mentors:
     get:
       operationId: admin_mentors_list
-      description: 'PLANNED CONTRACT; no runtime endpoint. Source: Spec §9.3 p17.
-        Admin role and mandatory two-factor; scope enforced; changes audited with
-        actor and reason. Fields derived from workflows/models are representational
-        proposals; review x-decisions and the README API contract guidance before
-        implementation.'
-      summary: List mentors
+      description: Everyone holding the mentor role, with their review capacity and
+        open reviews.
       parameters:
       - in: query
-        name: cursor
+        name: approved
         schema:
           type: string
-        description: Opaque DRF cursor.
-      - in: query
-        name: limit
+          enum:
+          - 'false'
+          - 'true'
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - name: limit
+        required: false
+        in: query
+        description: Number of results to return per page.
         schema:
           type: integer
-          minimum: 1
-          maximum: 100
-          default: 50
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Name or email
+      - in: query
+        name: track_id
+        schema:
+          type: string
+        description: Mentors who can review this track
       tags:
-      - M13-admin
+      - admin-lists
       security:
       - jwtAuth: []
       responses:
@@ -1933,51 +1965,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminMentorsListPage'
+                $ref: '#/components/schemas/PaginatedAdminMentorList'
           description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Validation error; no mutation.
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Role, verification, scope, ownership or access denied.
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Resource unavailable to this caller.
-        '409':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: State, version or idempotency conflict.
-        '429':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Rate limited; details.retry_after is seconds.
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Missing or invalid credentials.
-      x-implementation: planned
-      x-contract-status: provisional
+      x-implementation: implemented
+      x-contract-status: implemented
       x-path-origin: proposed
       x-source: Spec §9.3 p17
       x-owner: M13-admin
-      x-authorization: Admin role and mandatory two-factor; scope enforced; changes
-        audited with actor and reason.
+      x-authorization: See owning view permissions/services.
       x-decisions: []
   /api/v1/admin/mentors/{id}/capacity:
     put:
@@ -12809,44 +12804,152 @@ components:
       - reason
       - to_state
       - transition
-    AdminCertificatesListPage:
+    AdminCertificate:
       type: object
       properties:
-        next:
+        id:
           type: string
-          format: uri
-          nullable: true
-        previous:
+          format: uuid
+        public_id:
           type: string
-          format: uri
+        user_id:
+          type: string
+          format: uuid
+        holder_name:
+          type: string
+          readOnly: true
+        user_email:
+          type: string
           nullable: true
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/CertificateOutput'
+        kind:
+          $ref: '#/components/schemas/CertificateKindEnum'
+        track_name:
+          type: string
+          nullable: true
+        level_name:
+          type: string
+          nullable: true
+        exam_code:
+          type: string
+        status:
+          $ref: '#/components/schemas/CertificateOutputStatusEnum'
+        revoked_reason:
+          type: string
+          readOnly: true
+        issued_at:
+          type: string
+          format: date-time
+        replaces_id:
+          type: string
+          format: uuid
+          nullable: true
+        replaced_by_id:
+          type: string
+          nullable: true
+          readOnly: true
       required:
-      - next
-      - previous
-      - results
-    AdminCohortsListPage:
+      - exam_code
+      - holder_name
+      - id
+      - issued_at
+      - kind
+      - public_id
+      - replaced_by_id
+      - replaces_id
+      - revoked_reason
+      - status
+      - user_email
+      - user_id
+    AdminCohort:
       type: object
       properties:
-        next:
+        id:
           type: string
-          format: uri
-          nullable: true
-        previous:
+          format: uuid
+        name:
           type: string
-          format: uri
-          nullable: true
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/CohortOutput'
+        track_id:
+          type: string
+          format: uuid
+        track_name:
+          type: string
+        start_date:
+          type: string
+          format: date
+        end_date:
+          type: string
+          format: date
+        phase:
+          $ref: '#/components/schemas/PhaseEnum'
+        leaderboard_timezone:
+          type: string
+        enrollment_count:
+          type: integer
+        active_enrollment_count:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
       required:
-      - next
-      - previous
-      - results
+      - active_enrollment_count
+      - created_at
+      - end_date
+      - enrollment_count
+      - id
+      - leaderboard_timezone
+      - name
+      - phase
+      - start_date
+      - track_id
+      - track_name
+    AdminEnrollment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        user_name:
+          type: string
+        user_email:
+          type: string
+          nullable: true
+        track_id:
+          type: string
+          format: uuid
+        track_name:
+          type: string
+        cohort_id:
+          type: string
+          format: uuid
+          nullable: true
+        cohort_name:
+          type: string
+          nullable: true
+        status:
+          $ref: '#/components/schemas/EnrollmentOutputStatusEnum'
+        access_state:
+          $ref: '#/components/schemas/AccessStateEnum'
+        started_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - access_state
+      - cohort_id
+      - created_at
+      - id
+      - started_at
+      - status
+      - track_id
+      - track_name
+      - user_email
+      - user_id
+      - user_name
     AdminEnrollmentInputRequest:
       type: object
       description: Request-body serializer that rejects unknown fields.
@@ -12869,25 +12972,56 @@ components:
       - track_id
       - user_id
       additionalProperties: false
-    AdminMentorsListPage:
+    AdminMentor:
       type: object
       properties:
-        next:
+        id:
           type: string
-          format: uri
-          nullable: true
-        previous:
+          format: uuid
+        name:
           type: string
-          format: uri
+        email:
+          type: string
           nullable: true
-        results:
+        status:
+          type: string
+        track_ids:
           type: array
           items:
-            $ref: '#/components/schemas/UserOutput'
+            type: string
+          readOnly: true
+          description: Tracks the mentor role is limited to; empty means every track.
+        approved:
+          type: boolean
+          readOnly: true
+        active_review_limit:
+          type: integer
+          readOnly: true
+        weekly_capacity:
+          type: integer
+          nullable: true
+          readOnly: true
+        assigned_this_week:
+          type: integer
+          readOnly: true
+        open_reviews:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
       required:
-      - next
-      - previous
-      - results
+      - active_review_limit
+      - approved
+      - assigned_this_week
+      - created_at
+      - email
+      - id
+      - name
+      - open_reviews
+      - status
+      - track_ids
+      - weekly_capacity
     AdminMoveInputRequest:
       type: object
       description: Request-body serializer that rejects unknown fields.
@@ -16724,6 +16858,82 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AdminAccessEvent'
+    PaginatedAdminCertificateList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminCertificate'
+    PaginatedAdminCohortList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminCohort'
+    PaginatedAdminEnrollmentList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminEnrollment'
+    PaginatedAdminMentorList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminMentor'
     PaginatedAdminNotificationList:
       type: object
       required:
@@ -17600,6 +17810,16 @@ components:
         * `succeeded` - Succeeded
         * `failed` - Failed
         * `refunded` - Refunded
+    PhaseEnum:
+      enum:
+      - upcoming
+      - running
+      - ended
+      type: string
+      description: |-
+        * `upcoming` - upcoming
+        * `running` - running
+        * `ended` - ended
     PlanOutput:
       type: object
       description: Read-only model serializer. Subclasses must set `Meta.fields` explicitly.
@@ -20132,47 +20352,6 @@ components:
       - order
       - title
       - type
-    UserOutput:
-      type: object
-      description: Read-only model serializer. Subclasses must set `Meta.fields` explicitly.
-      properties:
-        id:
-          type: string
-          format: uuid
-          readOnly: true
-        email:
-          type: string
-          format: email
-          readOnly: true
-          maxLength: 254
-        phone:
-          type: string
-          readOnly: true
-          nullable: true
-          maxLength: 20
-        name:
-          type: string
-          readOnly: true
-          maxLength: 200
-        timezone:
-          type: string
-          readOnly: true
-          maxLength: 64
-        status:
-          allOf:
-          - $ref: '#/components/schemas/UserStatusEnum'
-          readOnly: true
-        two_factor_enabled:
-          type: boolean
-          readOnly: true
-      required:
-      - email
-      - id
-      - name
-      - phone
-      - status
-      - timezone
-      - two_factor_enabled
     UserStatusEnum:
       enum:
       - pending
