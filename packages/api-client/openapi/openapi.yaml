@@ -8188,7 +8188,9 @@ paths:
   /api/v1/labs/{id}/sessions:
     post:
       operationId: labs_session_start
-      description: Start a sandboxed lab environment for a unit.
+      description: The environment (terminal or SQL), image and time limit come from
+        the published lab version; `lab_type` in the body is ignored and kept only
+        for older clients.
       summary: Start a lab session
       parameters:
       - in: path
@@ -8224,6 +8226,8 @@ paths:
           description: Not enrolled or access is read-only
         '404':
           description: Unit not found
+        '409':
+          description: Not a lab, or not a published version of it
         '503':
           description: Labs unavailable (flag off)
       x-implementation: implemented
@@ -8232,79 +8236,6 @@ paths:
       x-source: Spec §13.2 p25; Plan M07 p12
       x-owner: M07-labs
       x-authorization: See owning view permissions/services.
-      x-decisions: []
-  /api/v1/labs/sessions/{id}/check:
-    post:
-      operationId: labs_session_check
-      description: 'PLANNED CONTRACT; no runtime endpoint. Source: Spec §13.2 p25;
-        Plan M07 p12. Verified learner; ownership through enrollment; only permitted,
-        unlocked units. Access engine must permit submissions; client results never
-        prove completion. Own live session; checker runs on server. Fields derived
-        from workflows/models are representational proposals; review x-decisions and
-        the README API contract guidance before implementation.'
-      summary: Queue authoritative lab check
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - M07-labs
-      security:
-      - jwtAuth: []
-      responses:
-        '202':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/JobAccepted'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Validation error; no mutation.
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Role, verification, scope, ownership or access denied.
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Resource unavailable to this caller.
-        '409':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: State, version or idempotency conflict.
-        '429':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Rate limited; details.retry_after is seconds.
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Missing or invalid credentials.
-      x-implementation: planned
-      x-contract-status: provisional
-      x-path-origin: documented
-      x-source: Spec §13.2 p25; Plan M07 p12
-      x-owner: M07-labs
-      x-authorization: Verified learner; ownership through enrollment; only permitted,
-        unlocked units. Access engine must permit submissions; client results never
-        prove completion. Own live session; checker runs on server.
       x-decisions: []
   /api/v1/labs/sessions/{id}/reset:
     post:
@@ -8378,84 +8309,11 @@ paths:
         unlocked units. Access engine must permit submissions; client results never
         prove completion.
       x-decisions: []
-  /api/v1/labs/sessions/{id}/terminal-token:
-    post:
-      operationId: labs_terminal_token
-      description: 'PLANNED CONTRACT; no runtime endpoint. Source: Spec §14.3 p28;
-        Plan M07 p12. Verified learner; ownership through enrollment; only permitted,
-        unlocked units. Access engine must permit submissions; client results never
-        prove completion. Token bound to session; one use, short expiry; never log
-        it. Fields derived from workflows/models are representational proposals; review
-        x-decisions and the README API contract guidance before implementation.'
-      summary: Issue one-time terminal connection
-      parameters:
-      - in: path
-        name: id
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - M07-labs
-      security:
-      - jwtAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TerminalOutput'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Validation error; no mutation.
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Role, verification, scope, ownership or access denied.
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Resource unavailable to this caller.
-        '409':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: State, version or idempotency conflict.
-        '429':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Rate limited; details.retry_after is seconds.
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Missing or invalid credentials.
-      x-implementation: planned
-      x-contract-status: provisional
-      x-path-origin: proposed
-      x-source: Spec §14.3 p28; Plan M07 p12
-      x-owner: M07-labs
-      x-authorization: Verified learner; ownership through enrollment; only permitted,
-        unlocked units. Access engine must permit submissions; client results never
-        prove completion. Token bound to session; one use, short expiry; never log
-        it.
-      x-decisions: []
   /api/v1/labs/sessions/{id}:
     get:
       operationId: labs_session_retrieve
-      description: Retrieve or end a lab session.
+      description: '`last_check` is the latest Check my work run, polled until it
+        finishes.'
       summary: Get lab session status
       parameters:
       - in: path
@@ -8473,7 +8331,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/LabSessionOutput'
+                $ref: '#/components/schemas/LabSessionDetailOutput'
           description: Session status
         '404':
           description: Session not found
@@ -8508,6 +8366,85 @@ paths:
       x-contract-status: implemented
       x-path-origin: documented
       x-source: Spec §13.2 p25; Plan M07 p12
+      x-owner: M07-labs
+      x-authorization: See owning view permissions/services.
+      x-decisions: []
+  /api/v1/labs/sessions/{id}/check:
+    post:
+      operationId: labs_session_check
+      description: Queues the lab's checker on the lab host. Poll GET /labs/sessions/{id}
+        until `last_check.status` is passed, failed or error. A pass completes the
+        unit. One check runs at a time per session.
+      summary: Check my work
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - labs
+      security:
+      - jwtAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LabCheckAcceptedOutput'
+          description: ''
+        '403':
+          description: Access is read-only
+        '404':
+          description: Session not found
+        '409':
+          description: Not running, expired, or a check is running
+        '503':
+          description: Labs unavailable (flag off)
+      x-implementation: implemented
+      x-contract-status: implemented
+      x-path-origin: documented
+      x-source: Spec §13.2 p25; Plan M07 p12
+      x-owner: M07-labs
+      x-authorization: See owning view permissions/services.
+      x-decisions: []
+  /api/v1/labs/sessions/{id}/terminal-token:
+    post:
+      operationId: labs_terminal_token
+      description: 'Returns the WebSocket address and a token that works once, within
+        60 seconds. Connect to `websocket_url?token=...`. Send keystrokes as text
+        or binary frames, and `{"type": "resize", "cols": 80, "rows": 24}` as a text
+        frame when the terminal changes size.'
+      summary: Open the lab terminal
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - labs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TerminalTokenOutput'
+          description: ''
+        '404':
+          description: Session not found
+        '409':
+          description: The environment isn't running
+        '503':
+          description: Labs unavailable (flag off)
+      x-implementation: implemented
+      x-contract-status: implemented
+      x-path-origin: proposed
+      x-source: Spec §14.3 p28; Plan M07 p12
       x-owner: M07-labs
       x-authorization: See owning view permissions/services.
       x-decisions: []
@@ -15325,6 +15262,10 @@ components:
           type: string
           minLength: 1
           maxLength: 255
+        lab_type:
+          allOf:
+          - $ref: '#/components/schemas/LabTypeEnum'
+          default: terminal
         instructions:
           type: string
           minLength: 1
@@ -15376,6 +15317,10 @@ components:
           type: string
           minLength: 1
           maxLength: 255
+        lab_type:
+          allOf:
+          - $ref: '#/components/schemas/LabTypeEnum'
+          default: terminal
         instructions:
           type: string
           minLength: 1
@@ -15471,6 +15416,10 @@ components:
         image:
           type: string
           readOnly: true
+        lab_type:
+          type: string
+          readOnly: true
+          default: terminal
         time_limit_seconds:
           type: integer
           readOnly: true
@@ -15482,6 +15431,7 @@ components:
       - id
       - image
       - instructions
+      - lab_type
       - objective_ids
       - published_version
       - revision
@@ -15491,6 +15441,94 @@ components:
       - unit_id
       - updated_at
       - version
+    LabCheckAcceptedOutput:
+      type: object
+      properties:
+        job_id:
+          type: string
+          format: uuid
+          description: The check's ID; its result appears as last_check.
+        status:
+          $ref: '#/components/schemas/LabCheckStatusEnum'
+      required:
+      - job_id
+      - status
+    LabCheckOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/LabCheckStatusEnum'
+        passed:
+          type: boolean
+        output:
+          type: string
+          description: The checker's feedback, trimmed to the last 4 KB.
+        created_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - created_at
+      - finished_at
+      - id
+      - output
+      - passed
+      - status
+    LabCheckStatusEnum:
+      enum:
+      - queued
+      - running
+      - passed
+      - failed
+      - error
+      type: string
+      description: |-
+        * `queued` - Queued
+        * `running` - Running
+        * `passed` - Passed
+        * `failed` - Not yet
+        * `error` - Could not check
+    LabSessionDetailOutput:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        lab_id:
+          type: string
+          format: uuid
+        lab_type:
+          $ref: '#/components/schemas/LabTypeEnum'
+        status:
+          $ref: '#/components/schemas/LabSessionOutputStatusEnum'
+        time_limit_seconds:
+          type: integer
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+        queue_position:
+          type: integer
+          nullable: true
+        last_check:
+          allOf:
+          - $ref: '#/components/schemas/LabCheckOutput'
+          nullable: true
+      required:
+      - expires_at
+      - id
+      - lab_id
+      - lab_type
+      - last_check
+      - queue_position
+      - status
+      - time_limit_seconds
     LabSessionInputRequest:
       type: object
       description: Request-body serializer that rejects unknown fields.
@@ -15538,8 +15576,8 @@ components:
       - sql
       type: string
       description: |-
-        * `terminal` - terminal
-        * `sql` - sql
+        * `terminal` - Terminal
+        * `sql` - SQL
     LanguageEnum:
       enum:
       - python
@@ -19898,12 +19936,11 @@ components:
       required:
       - repo_url
       additionalProperties: false
-    TerminalOutput:
+    TerminalTokenOutput:
       type: object
       properties:
         websocket_url:
           type: string
-          format: uri
         session_token:
           type: string
         expires_at:
@@ -20310,6 +20347,11 @@ components:
           type: string
           format: uuid
           nullable: true
+        lab_type:
+          $ref: '#/components/schemas/LabTypeEnum'
+        time_limit_seconds:
+          type: integer
+          minimum: 1
       required:
       - blocks
       - check_questions
