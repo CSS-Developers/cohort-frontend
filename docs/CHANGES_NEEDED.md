@@ -42,7 +42,7 @@ So nobody repeats it. All in the frontend repo (three local commits, not pushed 
 |---|---|---|---|
 | `POST /me/data-export`, `DELETE /me` | Manfred | §15.4: "Learners can download their data and request account deletion from settings" | Settings → Your data (shows "contact support" until then) |
 | `POST /me/onboarding` | Nana Yaw | §19.1 | Onboarding (recommends from the catalogue in the browser for now) |
-| `POST /units/{id}/hints/{n}`, `GET /units/{id}/submissions` | Manfred | §7.1, §19.1 | Code workspace hints and previous attempts (hidden) |
+| `GET /units/{id}/submissions` | Manfred | §19.1 | Code workspace previous attempts (hidden). Hints are live: `POST /units/{id}/hints/{n}`, with `hint_count` and `revealed_hints` on the unit |
 | `POST /labs/sessions/{id}/check`, `/terminal-token` | Manfred | §3.3 | Lab "Check my work" and the terminal |
 | `GET /me/attempts` | Kekeli | §4.4 | Exam lobby (attempts used, resume) |
 | `GET /mentor/stats` | Nana Yaw | §19.2 | Mentor "My stats" |

@@ -11993,13 +11993,15 @@ paths:
   /api/v1/units/{id}/hints/{n}:
     post:
       operationId: code_hint_reveal
-      description: 'PLANNED CONTRACT; no runtime endpoint. Source: Spec §3.2 p4. Verified
-        learner; ownership through enrollment; only permitted, unlocked units. Access
-        engine must permit submissions; client results never prove completion. <=3
-        hints; record hint penalty. Fields derived from workflows/models are representational
-        proposals; review x-decisions and the README API contract guidance before
-        implementation.'
-      summary: Reveal next authored hint
+      description: 'Reveal hint n (1-3) of an unlocked practice task in the caller''s
+        current enrollment, from the pinned version (§3.2). Hints are revealed one
+        at a time and in order: asking for a later hint first is 409 HINT_OUT_OF_ORDER
+        with details.next. Each first reveal is recorded once as evidence for the
+        hint XP penalty (§7.1); asking again for a revealed hint returns it without
+        counting it again. hints_used is how many of the task''s hints the learner
+        has revealed. A hint never blocks completion. 404 HINT_NOT_FOUND when the
+        task has fewer hints; 409 UNIT_TYPE_UNSUPPORTED for units that are not practice
+        tasks.'
       parameters:
       - in: path
         name: id
@@ -12011,10 +12013,9 @@ paths:
         name: n
         schema:
           type: integer
-          minimum: 1
         required: true
       tags:
-      - M04-code
+      - learning
       security:
       - jwtAuth: []
       responses:
@@ -12022,52 +12023,44 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/KobiOutput'
+                $ref: '#/components/schemas/HintRevealOutput'
           description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Validation error; no mutation.
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Role, verification, scope, ownership or access denied.
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Resource unavailable to this caller.
         '409':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorOutput'
-          description: State, version or idempotency conflict.
-        '429':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorOutput'
-          description: Rate limited; details.retry_after is seconds.
+          description: ''
         '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorOutput'
           description: Missing or invalid credentials.
-      x-implementation: planned
-      x-contract-status: provisional
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: Verification or learner role required.
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: Feature, record or enrollment unavailable.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorOutput'
+          description: Rate limited.
+      x-implementation: implemented
+      x-contract-status: implemented
       x-path-origin: proposed
       x-source: Spec §3.2 p4
       x-owner: M04-code
-      x-authorization: Verified learner; ownership through enrollment; only permitted,
-        unlocked units. Access engine must permit submissions; client results never
-        prove completion. <=3 hints; record hint penalty.
+      x-authorization: See owning view permissions/services.
       x-decisions: []
   /api/v1/units/{id}/projects:
     post:
@@ -14878,6 +14871,35 @@ components:
           type: string
       required:
       - status
+    HintOutput:
+      type: object
+      properties:
+        n:
+          type: integer
+          maximum: 3
+          minimum: 1
+        text:
+          type: string
+      required:
+      - n
+      - text
+    HintRevealOutput:
+      type: object
+      properties:
+        n:
+          type: integer
+          maximum: 3
+          minimum: 1
+        text:
+          type: string
+        hints_used:
+          type: integer
+          maximum: 3
+          minimum: 1
+      required:
+      - hints_used
+      - n
+      - text
     IdentityCheck:
       type: object
       description: Read-only model serializer. Subclasses must set `Meta.fields` explicitly.
@@ -19743,6 +19765,10 @@ components:
           type: integer
         total:
           type: integer
+        hints_used:
+          type: integer
+          maximum: 3
+          minimum: 0
         error:
           type: string
       required:
@@ -20338,6 +20364,14 @@ components:
           type: object
           additionalProperties:
             type: string
+        hint_count:
+          type: integer
+          maximum: 3
+          minimum: 0
+        revealed_hints:
+          type: array
+          items:
+            $ref: '#/components/schemas/HintOutput'
         estimated_data_bytes:
           type: integer
           minimum: 0

@@ -207,6 +207,8 @@ export interface PracticeTask {
   /** For SQL tasks: schema and seed data loaded before the learner's query. */
   sql_setup?: string;
   hint_count: number;
+  /** Hints this learner already revealed, in order (the server counts them, §7.1). */
+  revealed_hints?: string[];
   limits: { cpu_seconds: number; memory_mb: number };
 }
 

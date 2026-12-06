@@ -3500,10 +3500,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Reveal next authored hint
-         * @description PLANNED CONTRACT; no runtime endpoint. Source: Spec §3.2 p4. Verified learner; ownership through enrollment; only permitted, unlocked units. Access engine must permit submissions; client results never prove completion. <=3 hints; record hint penalty. Fields derived from workflows/models are representational proposals; review x-decisions and the README API contract guidance before implementation.
-         */
+        /** @description Reveal hint n (1-3) of an unlocked practice task in the caller's current enrollment, from the pinned version (§3.2). Hints are revealed one at a time and in order: asking for a later hint first is 409 HINT_OUT_OF_ORDER with details.next. Each first reveal is recorded once as evidence for the hint XP penalty (§7.1); asking again for a revealed hint returns it without counting it again. hints_used is how many of the task's hints the learner has revealed. A hint never blocks completion. 404 HINT_NOT_FOUND when the task has fewer hints; 409 UNIT_TYPE_UNSUPPORTED for units that are not practice tasks. */
         post: operations["code_hint_reveal"];
         delete?: never;
         options?: never;
@@ -4535,6 +4532,15 @@ export interface components {
         };
         HelpfulMarkOutput: {
             status: string;
+        };
+        HintOutput: {
+            n: number;
+            text: string;
+        };
+        HintRevealOutput: {
+            n: number;
+            text: string;
+            hints_used: number;
         };
         /** @description Read-only model serializer. Subclasses must set `Meta.fields` explicitly. */
         IdentityCheck: {
@@ -6581,6 +6587,7 @@ export interface components {
             passed?: boolean;
             passed_count?: number;
             total?: number;
+            hints_used?: number;
             error?: string;
         };
         /** @description Per-test result for a submission. expected_output and stdin are NEVER included. */
@@ -6804,6 +6811,8 @@ export interface components {
             starter_code?: {
                 [key: string]: string;
             };
+            hint_count?: number;
+            revealed_hints?: components["schemas"]["HintOutput"][];
             estimated_data_bytes?: number;
             rubric?: components["schemas"]["RubricOutput"];
             /** Format: uuid */
@@ -17874,16 +17883,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["KobiOutput"];
-                };
-            };
-            /** @description Validation error; no mutation. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
+                    "application/json": components["schemas"]["HintRevealOutput"];
                 };
             };
             /** @description Missing or invalid credentials. */
@@ -17895,7 +17895,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOutput"];
                 };
             };
-            /** @description Role, verification, scope, ownership or access denied. */
+            /** @description Verification or learner role required. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -17904,7 +17904,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOutput"];
                 };
             };
-            /** @description Resource unavailable to this caller. */
+            /** @description Feature, record or enrollment unavailable. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -17913,7 +17913,6 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOutput"];
                 };
             };
-            /** @description State, version or idempotency conflict. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -17922,7 +17921,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOutput"];
                 };
             };
-            /** @description Rate limited; details.retry_after is seconds. */
+            /** @description Rate limited. */
             429: {
                 headers: {
                     [name: string]: unknown;

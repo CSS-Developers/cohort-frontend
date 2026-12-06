@@ -264,7 +264,7 @@ function unitDetail(u: SeedUnit): UnitDetail {
     blocks: u.blocks,
     // answers stripped: the server checks them (§3.1)
     check_questions: (u.check_questions ?? []).map(({ answer: _a, ...q }) => q),
-    practice: u.practice,
+    practice: u.practice && { ...u.practice, revealed_hints: (u.hints ?? []).slice(0, state.hints[u.id] ?? 0) },
     lab: u.lab,
     project: u.project,
     exam: u.blueprint_id ? { blueprint_id: u.blueprint_id } : undefined,
@@ -342,6 +342,8 @@ route("POST", "/units/:id/hints/:n", ({ id, n }) => {
   const i = Number(n);
   const hints = u.hints ?? [];
   if (i < 1 || i > hints.length) fail(404, "HINT_NOT_FOUND", "No more hints for this task.");
+  // Like the backend: one at a time, in order.
+  if (i > (state.hints[u.id] ?? 0) + 1) fail(409, "HINT_OUT_OF_ORDER", "Reveal the earlier hints first.", { next: (state.hints[u.id] ?? 0) + 1 });
   state.hints[u.id] = Math.max(state.hints[u.id] ?? 0, i);
   save();
   return { n: i, text: hints[i - 1] };

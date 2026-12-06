@@ -838,7 +838,8 @@ export function createDjangoClient(t: Transport): CohortApi {
           languages: Object.keys(starter) as Language[],
           starter,
           sample_tests: [],
-          hint_count: 0,
+          hint_count: u.hint_count ?? 0,
+          revealed_hints: [...(u.revealed_hints ?? [])].sort((a, b) => a.n - b.n).map((h) => h.text),
           limits: { cpu_seconds: 2, memory_mb: 256 },
         };
       }
@@ -875,7 +876,11 @@ export function createDjangoClient(t: Transport): CohortApi {
         throw e;
       }
     },
-    revealHint: () => notAvailable("Hints from the server"),
+    // Hints are revealed one at a time and counted on the server (§3.2, §7.1).
+    revealHint: async (unitId, n) => {
+      const h = await t<Ok<"code_hint_reveal">>("POST", `/units/${unitId}/hints/${n}`);
+      return { n: h.n, text: h.text };
+    },
 
     /* access (§6) */
     access: async () => toAccess(await t<W["AccessSummary"]>("GET", "/me/access")),
@@ -958,7 +963,7 @@ export function createDjangoClient(t: Transport): CohortApi {
           error: x.visible ? x.message || x.stderr || undefined : undefined,
           hidden: !x.visible,
         })),
-        hints_used: 0,
+        hints_used: r.hints_used ?? 0,
         created_at: nowIso(),
       };
     },
