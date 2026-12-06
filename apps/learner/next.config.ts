@@ -22,6 +22,8 @@ const apiWs = api.replace(/^http/, "ws");
 const jupyter = origin(process.env.NEXT_PUBLIC_JUPYTERLITE_URL);
 // Signed links for certificate PDFs and other private files (§15.3), when hosted on another origin.
 const storage = origin(process.env.NEXT_PUBLIC_STORAGE_ORIGIN);
+// Error reports go straight to Sentry's ingest host, only when a DSN is set (src/lib/sentry.ts).
+const sentry = origin(process.env.NEXT_PUBLIC_SENTRY_DSN);
 
 /*
  * Content Security Policy (§15.3). What each exception is for:
@@ -43,7 +45,7 @@ const csp = [
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' ${[api, apiWs, storage].filter(Boolean).join(" ")}${isProd ? "" : " ws: http://localhost:*"}`,
+  `connect-src 'self' ${[api, apiWs, storage, sentry].filter(Boolean).join(" ")}${isProd ? "" : " ws: http://localhost:*"}`,
   "worker-src 'self' blob:",
   `frame-src 'self' blob: ${jupyter}`.trim(),
   "manifest-src 'self'",

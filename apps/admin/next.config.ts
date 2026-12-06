@@ -17,6 +17,8 @@ const origin = (url: string | undefined) => {
 };
 const api = origin(process.env.NEXT_PUBLIC_API_BASE);
 const storage = origin(process.env.NEXT_PUBLIC_STORAGE_ORIGIN);
+// Error reports go straight to Sentry's ingest host, only when a DSN is set (src/lib/sentry.ts).
+const sentry = origin(process.env.NEXT_PUBLIC_SENTRY_DSN);
 
 /*
  * Content Security Policy (§15.3). Staff screens run no learner code, so no eval in production.
@@ -33,7 +35,7 @@ const csp = [
   // QR codes for two-factor setup arrive as data: URLs; evidence and snapshots as signed https links.
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  `connect-src 'self' ${[api, storage].filter(Boolean).join(" ")}${isProd ? "" : " ws: http://localhost:*"}`,
+  `connect-src 'self' ${[api, storage, sentry].filter(Boolean).join(" ")}${isProd ? "" : " ws: http://localhost:*"}`,
   "frame-src 'none'",
   "manifest-src 'self'",
   ...(isProd ? ["upgrade-insecure-requests"] : []),
