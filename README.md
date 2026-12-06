@@ -30,6 +30,20 @@ To switch to the real API, set `NEXT_PUBLIC_API_MOCK=false` and point `NEXT_PUBL
 
 The API types are generated from the backend's OpenAPI schema: `pnpm --filter @cohort/api-client fetch:api` pulls the latest schema from the backend's CI and regenerates them.
 
+## Error reporting
+
+Both apps report errors to Sentry when a DSN is set, and send nothing when it is empty (local runs, CI, demo builds).
+
+| Variable | When | What |
+|---|---|---|
+| `NEXT_PUBLIC_SENTRY_DSN` | build | Browser DSN. Its host is added to the Content Security Policy's `connect-src`. |
+| `NEXT_PUBLIC_SENTRY_ENVIRONMENT` | build | `staging`, `production`; default `dev` |
+| `NEXT_PUBLIC_SENTRY_RELEASE` | build | Optional, for example the git commit |
+| `NEXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` | build | 0 to 1; default 0 (no performance tracing) |
+| `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE` | run | The Next.js server's own errors; each falls back to the public value |
+
+The SDK loads in its own chunk after the page starts, so first-load JavaScript is unchanged. It collects no user details, cookies, headers, query strings, bodies or local variables, has no session replay, and cuts query strings and fragments from every URL (reset links and payment references carry secrets). Code is in `src/lib/sentry.ts`, `src/instrumentation.ts` and `src/instrumentation-client.ts` of each app. Source maps are not uploaded yet, so browser stack traces are minified.
+
 ## Layout
 
 ```
