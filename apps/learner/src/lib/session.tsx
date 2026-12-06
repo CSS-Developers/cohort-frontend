@@ -21,7 +21,12 @@ export function RequireSession({ children, allowNotOnboarded = false }: { childr
   const needsOnboarding = !!me.data && !me.data.onboarded && !allowNotOnboarded;
 
   React.useEffect(() => {
-    if (unauthenticated) router.replace("/welcome");
+    if (unauthenticated) {
+      // The session ended (expired or revoked), not only a sign-out: cached lessons and pages
+      // belong to that learner, so the next person on a shared device must not read them offline.
+      clearCachedPages();
+      router.replace("/welcome");
+    }
     else if (needsOnboarding) router.replace("/onboarding");
   }, [unauthenticated, needsOnboarding, router]);
 
@@ -53,7 +58,11 @@ function clearDeviceData() {
   } catch {
     /* storage blocked */
   }
-  navigator.serviceWorker?.controller?.postMessage({ type: "CLEAR_USER_DATA" });
+  clearCachedPages();
+}
+
+function clearCachedPages() {
+  if (typeof navigator !== "undefined") navigator.serviceWorker?.controller?.postMessage({ type: "CLEAR_USER_DATA" });
 }
 
 export function useSignOut() {

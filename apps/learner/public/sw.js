@@ -3,10 +3,12 @@
  * - App shell and static chunks: cache first.
  * - Pages: network first, falling back to the cached copy, then /offline.
  * - Learning API reads (tracks, outlines, units): network first with cached fallback.
- * - CACHE_URLS message: pre-cache the current module's lessons for offline reading.
+ * - CACHE_URLS message: pre-cache the current module's lesson pages (same origin only; the page
+ *   itself reads the lessons from the API with the learner's token, and those reads are kept).
+ * - CLEAR_USER_DATA message: on sign-out or when the session ends.
  * Exams and code submissions are never cached: they need a connection.
  */
-const VERSION = "v5";
+const VERSION = "v6";
 const SHELL = `shell-${VERSION}`;
 const STATIC = `static-${VERSION}`;
 const PAGES = `pages-${VERSION}`;
@@ -116,17 +118,14 @@ self.addEventListener("message", (event) => {
   event.waitUntil(
     (async () => {
       const pages = await caches.open(PAGES);
-      const dataCache = await caches.open(DATA);
       await Promise.all(
         data.urls.map(async (u) => {
           try {
             const url = new URL(u, self.location.origin);
-            const res = await fetch(url, { credentials: "include" });
+            // Pages only: the worker has no access token, so API reads here would be 401s.
+            if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
+            const res = await fetch(url, { credentials: "same-origin" });
             if (!res.ok) return;
-            if (url.pathname.startsWith("/api/")) {
-              await dataCache.put(url, res);
-              return;
-            }
             // Cache the page and the script/style chunks it needs, so it can hydrate offline.
             const html = await res.clone().text();
             await pages.put(url, res);
