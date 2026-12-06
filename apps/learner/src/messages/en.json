@@ -164,6 +164,9 @@
     "review": "Review",
     "objectives": "Exam objectives",
     "lockedUnit": "Finish earlier units to unlock this one.",
+    "watchedNotPassed": "Read, checks not passed yet",
+    "quizNotPassed": "Not passed yet",
+    "quizNotPassedBest": "Not passed yet · best {n}%",
     "offlineReady": "This module's lessons are saved for offline reading.",
     "meta": "week {week} · {n} units · {min} min",
     "lockedUnitBody": "Units open in order, so each one builds on the last. Your next unlocked step is waiting on home.",
@@ -944,12 +947,12 @@
     "notPassed": "Not passed yet",
     "passMark": "Pass mark {n}%",
     "passLine": {
-      "quiz": "Nice one! The next unit is unlocked.",
+      "quiz": "Nice one! You passed, so this unit is complete and the next one is unlocked.",
       "mock": "Strong result. Mocks at 85% or higher count towards your readiness gate.",
       "certification": "Well done. Your certificate is issued once your level projects are approved."
     },
     "failLine": {
-      "quiz": "Not there yet. Read the explanations below, then try again.",
+      "quiz": "Not there yet. Read the explanations below, then try again. A retake gives you different questions, and the unit completes once you reach the pass mark.",
       "mock": "Every mock teaches you something. Look at your weakest domain, practise it, then try again.",
       "certification": "Not this time. Your domain scores show where to focus before your next attempt."
     },
@@ -970,7 +973,9 @@
       "attempts": "Attempts used: {used} of {max}",
       "unlimited": "Unlimited attempts"
     },
-    "quizIntro": "Answers save as you go. After you submit, you'll see which you got right and why.",
+    "quizIntro": "Answers save as you go. After you submit, you'll see which you got right and why. Reach the pass mark to complete this unit. You can retake it, and each try draws different questions.",
+    "quizBest": "Your best so far is {n}%. You need {pass}% to complete this unit.",
+    "quizPassed": "You passed this quiz with {n}%. Retake it any time to practise.",
     "startQuiz": "Start quiz",
     "resume": "Resume",
     "start": "Start exam",

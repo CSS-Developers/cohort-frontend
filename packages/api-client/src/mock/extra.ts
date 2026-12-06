@@ -872,6 +872,8 @@ function examInfo(bp: SeedBlueprint): ExamInfo {
     domains: DOMAINS,
     in_progress_attempt_id: inProgress?.id ?? null,
     extra_time_percent: 0,
+    best_score: done.some((a) => a.result) ? Math.max(...done.map((a) => a.result?.score ?? 0)) : null,
+    passed: done.some((a) => a.result?.passed),
   };
 }
 

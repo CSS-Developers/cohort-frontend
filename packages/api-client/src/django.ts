@@ -357,6 +357,12 @@ export function createDjangoClient(t: Transport): CohortApi {
     attempts.clear();
   }
 
+  /** Progress moved (a unit completed, a quiz was graded): outlines and units must be read again. */
+  function progressChanged() {
+    outlines.clear();
+    units.clear();
+  }
+
   /** Every page of a cursor-paginated list (shared `next`/`results` envelope), up to `max` pages. */
   async function all<T>(path: string, max = 10): Promise<T[]> {
     const out: T[] = [];
@@ -501,6 +507,14 @@ export function createDjangoClient(t: Transport): CohortApi {
   async function examSummary(blueprintId: string) {
     try {
       return await t<W["ExamSummary"]>("GET", `/exams/${blueprintId}`);
+    } catch (e) {
+      if (e instanceof ApiRequestError && e.status === 404) return null;
+      throw e;
+    }
+  }
+  async function examDetail(blueprintId: string) {
+    try {
+      return await t<W["ExamDetail"]>("GET", `/exams/${blueprintId}`);
     } catch (e) {
       if (e instanceof ApiRequestError && e.status === 404) return null;
       throw e;
@@ -760,6 +774,9 @@ export function createDjangoClient(t: Transport): CohortApi {
       });
       const trackDone = next !== null && next.unit_id === null && next.track_percent >= 100;
       const statusOf = (unitId: string): ProgressStatus => {
+        // The backend sends each unit's own status; older servers didn't, so infer it then.
+        const own = ordered.find((u) => u.id === unitId)?.status;
+        if (own) return own;
         const i = ordered.findIndex((u) => u.id === unitId);
         if (trackDone || (i >= 0 && i < lastOpen)) return "completed";
         return unitId === next?.unit_id ? "in_progress" : "not_started";
@@ -787,6 +804,9 @@ export function createDjangoClient(t: Transport): CohortApi {
               status: statusOf(u.id),
               locked: u.locked,
               objective_tags: u.objective_codes,
+              viewed: u.viewed ?? statusOf(u.id) === "completed",
+              passed: u.passed ?? statusOf(u.id) === "completed",
+              best_score: u.best_score ?? null,
             })),
           };
         }),
@@ -822,7 +842,7 @@ export function createDjangoClient(t: Transport): CohortApi {
         type,
         title: u.title,
         version_id: u.unit_version_id,
-        status: "in_progress",
+        status: u.status ?? "in_progress",
         prev_unit_id: idx > 0 ? ordered[idx - 1]!.id : null,
         next_unit_id: idx >= 0 && idx < ordered.length - 1 ? ordered[idx + 1]!.id : null,
         module_title: where?.outline.modules.find((m) => m.id === u.module_id)?.title ?? "",
@@ -866,9 +886,11 @@ export function createDjangoClient(t: Transport): CohortApi {
             check_answers: Object.entries(body.check_answers).map(([question_id, answer]) => ({ question_id, answer: [answer] })),
           },
         });
+        progressChanged();
         return { completed: true, incorrect: [], xp_awarded: 0 };
       } catch (e) {
         if (e instanceof ApiRequestError && e.code === "LESSON_CHECKS_INCORRECT") {
+          progressChanged(); // the lesson now counts as viewed, not passed
           // The backend doesn't say which check was wrong; ask the learner to look at each one again.
           const wrong = Array.isArray(e.details?.incorrect) ? (e.details.incorrect as string[]) : u.check_questions.map((q) => q.id);
           return { completed: false, incorrect: wrong, xp_awarded: 0 };
@@ -984,8 +1006,9 @@ export function createDjangoClient(t: Transport): CohortApi {
 
     /* exam engine (§4) */
     exam: async (blueprintId): Promise<ExamInfo> => {
-      const b = await examSummary(blueprintId);
+      const b = await examDetail(blueprintId);
       if (!b) throw new ApiRequestError(404, "NOT_FOUND", "This exam isn't available.");
+      const mine = b.mine;
       return {
         id: b.id,
         kind: b.kind,
@@ -995,7 +1018,7 @@ export function createDjangoClient(t: Transport): CohortApi {
         time_limit_minutes: b.time_limit ? Math.round(b.time_limit / 60) : null,
         pass_mark: Math.round(Number(b.pass_mark)),
         attempts_allowed: b.max_attempts || null,
-        attempts_used: 0,
+        attempts_used: mine?.attempts_used ?? 0,
         cooldown_hours: b.cooldown_hours,
         next_attempt_at: null,
         allow_flag: b.allow_flagging,
@@ -1004,8 +1027,10 @@ export function createDjangoClient(t: Transport): CohortApi {
         windows: [],
         open_now: true,
         domains: [],
-        in_progress_attempt_id: null,
+        in_progress_attempt_id: mine?.in_progress_attempt_id ?? null,
         extra_time_percent: 0,
+        best_score: mine?.best_score ?? null,
+        passed: mine?.passed ?? false,
       };
     },
     idCheck: async (): Promise<{ status: IdCheckStatus }> => {
@@ -1051,8 +1076,17 @@ export function createDjangoClient(t: Transport): CohortApi {
       await t<W["AttemptItemView"]>("PUT", `/attempts/${attemptId}/items/${n}`, { body: { response: toWireResponse(body.response), flagged: body.flagged } });
       return { saved_at: nowIso() };
     },
-    submitAttempt: async (attemptId, idempotencyKey) =>
-      toResult(attemptId, await t<ResultWire>("POST", `/attempts/${attemptId}/submit`, { body: {}, idempotencyKey })),
+    submitAttempt: async (attemptId, idempotencyKey) => {
+      const r = await t<ResultWire>("POST", `/attempts/${attemptId}/submit`, { body: {}, idempotencyKey });
+      // A pass completes the quiz unit and unlocks the next one; any attempt marks it viewed.
+      // The server records that in the background; reading the unit settles it right away.
+      progressChanged();
+      const bp = attempts.get(attemptId)?.blueprint_id;
+      const unitId = bp ? (await examDetail(bp).catch(() => null))?.unit_id : null;
+      if (unitId) await unit(unitId).catch(() => null);
+      progressChanged();
+      return toResult(attemptId, r);
+    },
     attemptResult: async (attemptId) => {
       const d = await t<W["AttemptDetail"]>("GET", `/attempts/${attemptId}`);
       rememberAttempt(d.attempt);
@@ -1265,7 +1299,7 @@ export function createDjangoClient(t: Transport): CohortApi {
         const s = await t<W["LabSessionDetailOutput"]>("GET", `/labs/sessions/${sessionId}`);
         const c = s.last_check;
         if (c && c.id === job.job_id && c.status !== "queued" && c.status !== "running") {
-          if (c.status === "passed") units.clear();
+          if (c.status === "passed") progressChanged();
           return toLabCheck(c);
         }
       }

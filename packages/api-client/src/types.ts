@@ -171,6 +171,12 @@ export interface UnitSummary {
   status: ProgressStatus;
   locked: boolean;
   objective_tags: string[];
+  /** Reached the end of the lesson, or sat the quiz at least once. */
+  viewed?: boolean;
+  /** Passed: lesson checks right, or a quiz at or above its pass mark. A quiz completes only once passed. */
+  passed?: boolean;
+  /** Quiz and exam units: best graded score so far, in percent. */
+  best_score?: number | null;
 }
 
 /** Structured lesson blocks (§9.1): stored as JSON, never raw HTML. */
@@ -670,6 +676,10 @@ export interface ExamInfo {
   domains: ExamDomain[];
   in_progress_attempt_id: UUID | null;
   extra_time_percent: number;
+  /** This learner's best graded score so far, in percent. */
+  best_score?: number | null;
+  /** True once any attempt reached the pass mark. */
+  passed?: boolean;
 }
 export type IdCheckStatus = "none" | "pending" | "approved" | "rejected";
 
