@@ -20,7 +20,7 @@ import { ContactSwitch, DemoCode, OtpField, PasswordField } from "@/components/a
 type Step = "contact" | "profile" | "terms" | "code";
 const STEPS: Step[] = ["contact", "profile", "terms", "code"];
 /** Backend field and error names, mapped to the field and step that show them. */
-const FIELD_OF: Record<string, string> = { email: "contact", phone: "contact", EMAIL_TAKEN: "contact", PHONE_TAKEN: "contact", INVALID_PHONE: "contact", WEAK_PASSWORD: "password", PASSWORD_SHORT: "password", PASSWORD_BREACHED: "password" };
+const FIELD_OF: Record<string, string> = { email: "contact", phone: "contact", EMAIL_TAKEN: "contact", PHONE_TAKEN: "contact", INVALID_PHONE: "contact", WEAK_PASSWORD: "password", PASSWORD_SHORT: "password", PASSWORD_BREACHED: "password", guardian: "g-consent", GUARDIAN_REQUIRED: "g-consent" };
 const STEP_OF: Record<string, Step> = { contact: "contact", name: "profile", password: "profile", birth_year: "profile", guardian: "profile", "g-name": "profile", "g-contact": "profile", "g-consent": "profile" };
 
 export default function SignupPage() {
