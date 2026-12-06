@@ -235,10 +235,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * List certificates
-         * @description PLANNED CONTRACT; no runtime endpoint. Source: Spec §9.3 p17. Admin role and mandatory two-factor; scope enforced; changes audited with actor and reason. Fields derived from workflows/models are representational proposals; review x-decisions and the README API contract guidance before implementation.
-         */
+        /** @description Every issued certificate, newest first. A reissued one points at its replacement. */
         get: operations["admin_certificates_list"];
         put?: never;
         post?: never;
@@ -319,10 +316,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * List cohort schedules
-         * @description PLANNED CONTRACT; no runtime endpoint. Source: Spec §9.3 p17. Admin role and mandatory two-factor; scope enforced; changes audited with actor and reason. Fields derived from workflows/models are representational proposals; review x-decisions and the README API contract guidance before implementation.
-         */
+        /** @description Every cohort (deleted ones left out), newest first, with how many are enrolled. */
         get: operations["admin_cohorts_list"];
         put?: never;
         /**
@@ -383,7 +377,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** @description Every enrollment, newest first, with the learner, track, cohort and access state. */
+        get: operations["admin_enrollments_list"];
         put?: never;
         /**
          * Enroll a learner administratively
@@ -580,10 +575,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * List mentors
-         * @description PLANNED CONTRACT; no runtime endpoint. Source: Spec §9.3 p17. Admin role and mandatory two-factor; scope enforced; changes audited with actor and reason. Fields derived from workflows/models are representational proposals; review x-decisions and the README API contract guidance before implementation.
-         */
+        /** @description Everyone holding the mentor role, with their review capacity and open reviews. */
         get: operations["admin_mentors_list"];
         put?: never;
         post?: never;
@@ -3750,19 +3742,63 @@ export interface components {
             /** Format: date-time */
             readonly created_at: string;
         };
-        AdminCertificatesListPage: {
-            /** Format: uri */
-            next: string | null;
-            /** Format: uri */
-            previous: string | null;
-            results: components["schemas"]["CertificateOutput"][];
+        AdminCertificate: {
+            /** Format: uuid */
+            id: string;
+            public_id: string;
+            /** Format: uuid */
+            user_id: string;
+            readonly holder_name: string;
+            user_email: string | null;
+            kind: components["schemas"]["CertificateKindEnum"];
+            track_name?: string | null;
+            level_name?: string | null;
+            exam_code: string;
+            status: components["schemas"]["CertificateOutputStatusEnum"];
+            readonly revoked_reason: string;
+            /** Format: date-time */
+            issued_at: string;
+            /** Format: uuid */
+            replaces_id: string | null;
+            readonly replaced_by_id: string | null;
         };
-        AdminCohortsListPage: {
-            /** Format: uri */
-            next: string | null;
-            /** Format: uri */
-            previous: string | null;
-            results: components["schemas"]["CohortOutput"][];
+        AdminCohort: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            track_id: string;
+            track_name: string;
+            /** Format: date */
+            start_date: string;
+            /** Format: date */
+            end_date: string;
+            phase: components["schemas"]["PhaseEnum"];
+            leaderboard_timezone: string;
+            enrollment_count: number;
+            active_enrollment_count: number;
+            /** Format: date-time */
+            created_at: string;
+        };
+        AdminEnrollment: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            user_id: string;
+            user_name: string;
+            user_email: string | null;
+            /** Format: uuid */
+            track_id: string;
+            track_name: string;
+            /** Format: uuid */
+            cohort_id: string | null;
+            cohort_name?: string | null;
+            status: components["schemas"]["EnrollmentOutputStatusEnum"];
+            access_state: components["schemas"]["AccessStateEnum"];
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            created_at: string;
         };
         /** @description Request-body serializer that rejects unknown fields. */
         AdminEnrollmentInputRequest: {
@@ -3774,12 +3810,21 @@ export interface components {
             cohort_id?: string | null;
             reason: string;
         };
-        AdminMentorsListPage: {
-            /** Format: uri */
-            next: string | null;
-            /** Format: uri */
-            previous: string | null;
-            results: components["schemas"]["UserOutput"][];
+        AdminMentor: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string | null;
+            status: string;
+            /** @description Tracks the mentor role is limited to; empty means every track. */
+            readonly track_ids: string[];
+            readonly approved: boolean;
+            readonly active_review_limit: number;
+            readonly weekly_capacity: number | null;
+            readonly assigned_this_week: number;
+            readonly open_reviews: number;
+            /** Format: date-time */
+            created_at: string;
         };
         /** @description Request-body serializer that rejects unknown fields. */
         AdminMoveInputRequest: {
@@ -5188,6 +5233,58 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["AdminAccessEvent"][];
         };
+        PaginatedAdminCertificateList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous?: string | null;
+            results: components["schemas"]["AdminCertificate"][];
+        };
+        PaginatedAdminCohortList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous?: string | null;
+            results: components["schemas"]["AdminCohort"][];
+        };
+        PaginatedAdminEnrollmentList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous?: string | null;
+            results: components["schemas"]["AdminEnrollment"][];
+        };
+        PaginatedAdminMentorList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous?: string | null;
+            results: components["schemas"]["AdminMentor"][];
+        };
         PaginatedAdminNotificationList: {
             /**
              * Format: uri
@@ -5723,6 +5820,13 @@ export interface components {
          * @enum {string}
          */
         PaymentOutputStatusEnum: "pending" | "succeeded" | "failed" | "refunded";
+        /**
+         * @description * `upcoming` - upcoming
+         *     * `running` - running
+         *     * `ended` - ended
+         * @enum {string}
+         */
+        PhaseEnum: "upcoming" | "running" | "ended";
         /** @description Read-only model serializer. Subclasses must set `Meta.fields` explicitly. */
         PlanOutput: {
             readonly code: string;
@@ -6669,18 +6773,6 @@ export interface components {
             locked: boolean;
             objective_codes: string[];
         };
-        /** @description Read-only model serializer. Subclasses must set `Meta.fields` explicitly. */
-        UserOutput: {
-            /** Format: uuid */
-            readonly id: string;
-            /** Format: email */
-            readonly email: string;
-            readonly phone: string | null;
-            readonly name: string;
-            readonly timezone: string;
-            readonly status: components["schemas"]["UserStatusEnum"];
-            readonly two_factor_enabled: boolean;
-        };
         /**
          * @description * `pending` - Pending verification
          *     * `active` - Active
@@ -7233,9 +7325,16 @@ export interface operations {
     admin_certificates_list: {
         parameters: {
             query?: {
-                /** @description Opaque DRF cursor. */
+                /** @description The pagination cursor value. */
                 cursor?: string;
+                kind?: "exam" | "level" | "track";
+                /** @description Number of results to return per page. */
                 limit?: number;
+                /** @description Certificate ID, name or email */
+                search?: string;
+                status?: "revoked" | "valid";
+                track_id?: string;
+                user_id?: string;
             };
             header?: never;
             path?: never;
@@ -7248,61 +7347,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminCertificatesListPage"];
-                };
-            };
-            /** @description Validation error; no mutation. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Missing or invalid credentials. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Role, verification, scope, ownership or access denied. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Resource unavailable to this caller. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description State, version or idempotency conflict. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Rate limited; details.retry_after is seconds. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
+                    "application/json": components["schemas"]["PaginatedAdminCertificateList"];
                 };
             };
         };
@@ -7587,9 +7632,13 @@ export interface operations {
     admin_cohorts_list: {
         parameters: {
             query?: {
-                /** @description Opaque DRF cursor. */
+                /** @description The pagination cursor value. */
                 cursor?: string;
+                /** @description Number of results to return per page. */
                 limit?: number;
+                /** @description Cohort or track name */
+                search?: string;
+                track_id?: string;
             };
             header?: never;
             path?: never;
@@ -7602,61 +7651,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminCohortsListPage"];
-                };
-            };
-            /** @description Validation error; no mutation. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Missing or invalid credentials. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Role, verification, scope, ownership or access denied. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Resource unavailable to this caller. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description State, version or idempotency conflict. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Rate limited; details.retry_after is seconds. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
+                    "application/json": components["schemas"]["PaginatedAdminCohortList"];
                 };
             };
         };
@@ -7896,6 +7891,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorOutput"];
+                };
+            };
+        };
+    };
+    admin_enrollments_list: {
+        parameters: {
+            query?: {
+                access_state?: "active" | "at_risk" | "comeback" | "lapsed" | "paid" | "paused";
+                cohort_id?: string;
+                /** @description The pagination cursor value. */
+                cursor?: string;
+                /** @description Number of results to return per page. */
+                limit?: number;
+                /** @description Name, email or phone */
+                search?: string;
+                status?: "active" | "completed" | "withdrawn";
+                track_id?: string;
+                user_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedAdminEnrollmentList"];
                 };
             };
         };
@@ -8473,9 +8499,15 @@ export interface operations {
     admin_mentors_list: {
         parameters: {
             query?: {
-                /** @description Opaque DRF cursor. */
+                approved?: "false" | "true";
+                /** @description The pagination cursor value. */
                 cursor?: string;
+                /** @description Number of results to return per page. */
                 limit?: number;
+                /** @description Name or email */
+                search?: string;
+                /** @description Mentors who can review this track */
+                track_id?: string;
             };
             header?: never;
             path?: never;
@@ -8488,61 +8520,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminMentorsListPage"];
-                };
-            };
-            /** @description Validation error; no mutation. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Missing or invalid credentials. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Role, verification, scope, ownership or access denied. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Resource unavailable to this caller. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description State, version or idempotency conflict. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
-                };
-            };
-            /** @description Rate limited; details.retry_after is seconds. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorOutput"];
+                    "application/json": components["schemas"]["PaginatedAdminMentorList"];
                 };
             };
         };
