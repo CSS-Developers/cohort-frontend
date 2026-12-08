@@ -90,6 +90,17 @@ export function QuizFlow({ blueprintId, next }: { blueprintId: string; next?: { 
               <h1 className="mt-1 text-[clamp(1.75rem,3.2vw,2.75rem)] font-bold leading-[1.1]">{e.title}</h1>
             </div>
             <Facts exam={e} />
+            {e.passed && e.best_score != null ? (
+              <p className="flex items-center gap-2 text-body font-medium text-fg">
+                <CheckCircle2 aria-hidden className="h-5 w-5 shrink-0 text-status-success" />
+                {t("exam.quizPassed", { n: Math.round(e.best_score) })}
+              </p>
+            ) : e.best_score != null ? (
+              <p className="flex items-center gap-2 text-body font-medium text-fg">
+                <Target aria-hidden className="h-5 w-5 shrink-0 text-status-warning" />
+                {t("exam.quizBest", { n: Math.round(e.best_score), pass: e.pass_mark })}
+              </p>
+            ) : null}
             <p className="text-body text-fg-muted">{t("exam.quizIntro")}</p>
           </Card>
           <Card className="flex flex-col items-center gap-4 p-5 text-center sm:p-7 lg:sticky lg:top-24">

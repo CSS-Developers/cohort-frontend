@@ -8,7 +8,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Check, ChevronRight, CloudDownload, Lock, MessagesSquare } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, Check, ChevronRight, CloudDownload, Lock, MessagesSquare } from "lucide-react";
 import { buttonClasses, ErrorState, linkAction, MonoLabel, ProgressBar, RailCard, Skeleton, cn, useT, SkeletonRows } from "@cohort/ui";
 import type { ModuleSummary } from "@cohort/api-client";
 import { PageRail } from "@/components/shell/app-shell";
@@ -129,7 +129,17 @@ export default function ModulePage() {
             const done = u.status === "completed";
             const current = u.id === resume?.id && !done;
             const last = i === mod.units.length - 1;
-            const status = u.locked ? t("common.locked") : done ? t("common.completed") : u.status === "in_progress" ? t("common.inProgress") : t("common.notStarted");
+            // Watched (or sat the quiz) but not passed: say so, so the learner knows what's left.
+            const assessed = u.type === "quiz" || u.type === "mock_exam";
+            const notPassed = !u.locked && !done && u.viewed === true && u.passed === false;
+            const notPassedText = !notPassed
+              ? null
+              : assessed
+                ? u.best_score != null
+                  ? t("module.quizNotPassedBest", { n: Math.round(u.best_score) })
+                  : t("module.quizNotPassed")
+                : t("module.watchedNotPassed");
+            const status = u.locked ? t("common.locked") : done ? t("common.completed") : notPassedText ?? (u.status === "in_progress" ? t("common.inProgress") : t("common.notStarted"));
 
             const row = (
               <>
@@ -157,6 +167,12 @@ export default function ModulePage() {
                       </span>
                     ))}
                   </span>
+                  {notPassedText && (
+                    <span className="mt-1 flex items-center gap-1 text-caption font-medium text-fg">
+                      <AlertCircle aria-hidden className="h-3.5 w-3.5 shrink-0 text-status-warning" />
+                      {notPassedText}
+                    </span>
+                  )}
                   <span className="sr-only">{status}</span>
                 </span>
                 {current ? (

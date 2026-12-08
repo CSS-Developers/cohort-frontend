@@ -8002,8 +8002,10 @@ paths:
   /api/v1/exams/{blueprint_id}:
     get:
       operationId: exams_retrieve
-      description: One exam as a learner sees it, so a quiz or exam unit can open
-        its blueprint.
+      description: 'One exam plus `mine`: this learner''s attempts used, best graded
+        score, whether they passed, and any attempt in progress. max_attempts 0 means
+        unlimited retakes; each retake prefers questions the learner has not been
+        shown yet.'
       parameters:
       - in: path
         name: blueprint_id
@@ -8020,7 +8022,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ExamSummary'
+                $ref: '#/components/schemas/ExamDetail'
           description: ''
         '404':
           content:
@@ -13796,7 +13798,8 @@ components:
             pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
         max_attempts:
           type: integer
-          minimum: 1
+          minimum: 0
+          description: 0 means unlimited retakes (the quiz default).
         cooldown_hours:
           type: integer
           minimum: 0
@@ -14533,6 +14536,80 @@ components:
           $ref: '#/components/schemas/ErrorDetail'
       required:
       - error
+    ExamDetail:
+      type: object
+      description: The exam plus this learner's record on it.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        unit_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        exam_code:
+          type: string
+          readOnly: true
+          maxLength: 32
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ExamKindEnum'
+          readOnly: true
+        length:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          readOnly: true
+        time_limit:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          readOnly: true
+          description: seconds
+        pass_mark:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+        max_attempts:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          readOnly: true
+        cooldown_hours:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          readOnly: true
+        allow_flagging:
+          type: boolean
+          readOnly: true
+        proctored:
+          type: boolean
+          readOnly: true
+        mine:
+          allOf:
+          - $ref: '#/components/schemas/LearnerExamRecord'
+          readOnly: true
+      required:
+      - allow_flagging
+      - cooldown_hours
+      - exam_code
+      - id
+      - kind
+      - length
+      - max_attempts
+      - mine
+      - pass_mark
+      - proctored
+      - time_limit
+      - title
+      - unit_id
     ExamKindEnum:
       enum:
       - quiz
@@ -15643,6 +15720,28 @@ components:
       - scores_exclude_unattributed_awards
       - timezone
       - week_start
+    LearnerExamRecord:
+      type: object
+      properties:
+        attempts_used:
+          type: integer
+          minimum: 0
+        best_score:
+          type: number
+          format: double
+          nullable: true
+        passed:
+          type: boolean
+          description: True once any graded attempt met the pass mark.
+        in_progress_attempt_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - attempts_used
+      - best_score
+      - in_progress_attempt_id
+      - passed
     LessonAuthorInputRequest:
       type: object
       description: Request-body serializer that rejects unknown fields.
@@ -17709,7 +17808,8 @@ components:
             pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
         max_attempts:
           type: integer
-          minimum: 1
+          minimum: 0
+          description: 0 means unlimited retakes (the quiz default).
         cooldown_hours:
           type: integer
           minimum: 0
@@ -18448,14 +18548,26 @@ components:
           format: date-time
           readOnly: true
           nullable: true
+        viewed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        passed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
       required:
       - completed_at
       - enrollment_id
       - id
+      - passed_at
       - score
       - status
       - unit_id
       - unit_version_id
+      - viewed_at
     ProgressStatusEnum:
       enum:
       - not_started
@@ -20344,6 +20456,17 @@ components:
           type: array
           items:
             type: string
+        status:
+          $ref: '#/components/schemas/ProgressStatusEnum'
+        viewed:
+          type: boolean
+        passed:
+          type: boolean
+        best_score:
+          type: number
+          format: double
+          nullable: true
+          description: 'Quiz and exam units: best graded score in percent.'
         unit_version_id:
           type: string
           format: uuid
@@ -20387,6 +20510,7 @@ components:
           type: integer
           minimum: 1
       required:
+      - best_score
       - blocks
       - check_questions
       - id
@@ -20394,10 +20518,13 @@ components:
       - module_id
       - objective_codes
       - order
+      - passed
+      - status
       - title
       - type
       - unit_version_id
       - version
+      - viewed
     UnitSummaryOutput:
       type: object
       properties:
@@ -20420,14 +20547,29 @@ components:
           type: array
           items:
             type: string
+        status:
+          $ref: '#/components/schemas/ProgressStatusEnum'
+        viewed:
+          type: boolean
+        passed:
+          type: boolean
+        best_score:
+          type: number
+          format: double
+          nullable: true
+          description: 'Quiz and exam units: best graded score in percent.'
       required:
+      - best_score
       - id
       - locked
       - module_id
       - objective_codes
       - order
+      - passed
+      - status
       - title
       - type
+      - viewed
     UserStatusEnum:
       enum:
       - pending

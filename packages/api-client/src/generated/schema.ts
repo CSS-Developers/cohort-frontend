@@ -2210,7 +2210,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description One exam as a learner sees it, so a quiz or exam unit can open its blueprint. */
+        /** @description One exam plus `mine`: this learner's attempts used, best graded score, whether they passed, and any attempt in progress. max_attempts 0 means unlimited retakes; each retake prefers questions the learner has not been shown yet. */
         get: operations["exams_retrieve"];
         put?: never;
         post?: never;
@@ -4108,6 +4108,7 @@ export interface components {
             domain_weights: {
                 [key: string]: string;
             };
+            /** @description 0 means unlimited retakes (the quiz default). */
             max_attempts?: number;
             cooldown_hours?: number;
             pilot_item_limit?: number;
@@ -4401,6 +4402,26 @@ export interface components {
         };
         ErrorOutput: {
             error: components["schemas"]["ErrorDetail"];
+        };
+        /** @description The exam plus this learner's record on it. */
+        ExamDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            readonly title: string;
+            /** Format: uuid */
+            readonly unit_id: string | null;
+            readonly exam_code: string;
+            readonly kind: components["schemas"]["ExamKindEnum"];
+            readonly length: number;
+            /** @description seconds */
+            readonly time_limit: number;
+            /** Format: decimal */
+            readonly pass_mark: string;
+            readonly max_attempts: number;
+            readonly cooldown_hours: number;
+            readonly allow_flagging: boolean;
+            readonly proctored: boolean;
+            readonly mine: components["schemas"]["LearnerExamRecord"];
         };
         /**
          * @description * `quiz` - Quiz
@@ -4838,6 +4859,15 @@ export interface components {
             opted_in: boolean;
             own_rank: number | null;
             neighbours: components["schemas"]["RankOutput"][];
+        };
+        LearnerExamRecord: {
+            attempts_used: number;
+            /** Format: double */
+            best_score: number | null;
+            /** @description True once any graded attempt met the pass mark. */
+            passed: boolean;
+            /** Format: uuid */
+            in_progress_attempt_id: string | null;
         };
         /** @description Request-body serializer that rejects unknown fields. */
         LessonAuthorInputRequest: {
@@ -5804,6 +5834,7 @@ export interface components {
             domain_weights?: {
                 [key: string]: string;
             };
+            /** @description 0 means unlimited retakes (the quiz default). */
             max_attempts?: number;
             cooldown_hours?: number;
             pilot_item_limit?: number;
@@ -6067,6 +6098,10 @@ export interface components {
             readonly score: string | null;
             /** Format: date-time */
             readonly completed_at: string | null;
+            /** Format: date-time */
+            readonly viewed_at: string | null;
+            /** Format: date-time */
+            readonly passed_at: string | null;
         };
         /**
          * @description * `not_started` - Not started
@@ -6802,6 +6837,14 @@ export interface components {
             title: string;
             locked: boolean;
             objective_codes: string[];
+            status: components["schemas"]["ProgressStatusEnum"];
+            viewed: boolean;
+            passed: boolean;
+            /**
+             * Format: double
+             * @description Quiz and exam units: best graded score in percent.
+             */
+            best_score: number | null;
             /** Format: uuid */
             unit_version_id: string;
             version: number;
@@ -6830,6 +6873,14 @@ export interface components {
             title: string;
             locked: boolean;
             objective_codes: string[];
+            status: components["schemas"]["ProgressStatusEnum"];
+            viewed: boolean;
+            passed: boolean;
+            /**
+             * Format: double
+             * @description Quiz and exam units: best graded score in percent.
+             */
+            best_score: number | null;
         };
         /**
          * @description * `pending` - Pending verification
@@ -14022,7 +14073,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ExamSummary"];
+                    "application/json": components["schemas"]["ExamDetail"];
                 };
             };
             404: {
