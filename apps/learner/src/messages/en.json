@@ -712,7 +712,6 @@
     "guardianConsent": "My parent or guardian agrees to me using Cohort Learn, including proctored exams.",
     "termsTitle": "Before you start",
     "terms": {
-      "access": "Learning is free while you stay active. After 14 days without activity, free access lapses until you return with a comeback challenge or a paid plan. Your progress is always kept.",
       "proctoring": "Certification exams use an ID check and webcam snapshots. ID photos are deleted after verification; snapshots are kept 30 days.",
       "data": "You can download your data or delete your account at any time in Settings.",
       "integrity": "Exam questions are confidential. Sharing them can lead to a certificate being revoked."
