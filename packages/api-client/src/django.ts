@@ -657,7 +657,15 @@ export function createDjangoClient(t: Transport): CohortApi {
       if (patch.timezone !== undefined) profile.timezone = patch.timezone;
       if (patch.kobi_quiet !== undefined) profile.kobi_quiet = patch.kobi_quiet;
       if (Object.keys(profile).length) await t<W["Me"]>("PATCH", "/auth/me", { body: profile });
-      if (patch.leaderboard_opt_in !== undefined) await t<unknown>("PUT", "/me/leaderboard-opt-in", { body: { opted_in: patch.leaderboard_opt_in } });
+      if (patch.leaderboard_opt_in !== undefined) {
+        try {
+          await t<unknown>("PUT", "/me/leaderboard-opt-in", { body: { opted_in: patch.leaderboard_opt_in } });
+        } catch (e) {
+          // With leaderboards switched off the API answers 404. Staying off needs nothing saved,
+          // so that must not block onboarding or Settings; asking to join still reports it.
+          if (!(patch.leaderboard_opt_in === false && e instanceof ApiRequestError && e.status === 404)) throw e;
+        }
+      }
       if (patch.portfolio_opt_in !== undefined) notAvailable("Changing your portfolio from Settings");
       return me();
     },
