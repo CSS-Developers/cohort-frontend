@@ -1,7 +1,7 @@
 "use client";
 /*
  * Sign-up (§19.1): email or phone, name, school or occupation, password, guardian consent for
- * under-18s (§15.4), the terms (14-day access rule, proctoring), then the one-time code.
+ * under-18s (§15.4), the terms (proctoring, data, exam integrity), then the one-time code.
  * The account is created as pending when the terms are accepted; the code activates it. That
  * is the backend's order (apps/accounts: signup → OTP → verify → log in). Onboarding follows.
  *
@@ -228,7 +228,7 @@ export default function SignupPage() {
           >
             <h2 className="text-h2">{t("auth.termsTitle")}</h2>
             <ul className="flex list-disc flex-col gap-2 pl-5 text-small">
-              {(["access", "proctoring", "data", "integrity"] as const).map((k) => (
+              {(["proctoring", "data", "integrity"] as const).map((k) => (
                 <li key={k}>{t(`auth.terms.${k}`)}</li>
               ))}
             </ul>
