@@ -11,7 +11,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Button, Card, Field, Input, useT } from "@cohort/ui";
+import { Button, Card, Field, Input, Select, useT } from "@cohort/ui";
 import { api, fieldError } from "@/lib/api";
 import { signIn } from "@/lib/session";
 import { checkBirthYear, checkCode, checkEmail, checkName, checkPassword, checkPhone, collect, focusFirst } from "@/lib/validate";
@@ -22,6 +22,9 @@ const STEPS: Step[] = ["contact", "profile", "terms", "code"];
 /** Backend field and error names, mapped to the field and step that show them. */
 const FIELD_OF: Record<string, string> = { email: "contact", phone: "contact", EMAIL_TAKEN: "contact", PHONE_TAKEN: "contact", INVALID_PHONE: "contact", WEAK_PASSWORD: "password", PASSWORD_SHORT: "password", PASSWORD_BREACHED: "password", guardian: "g-consent", GUARDIAN_REQUIRED: "g-consent" };
 const STEP_OF: Record<string, Step> = { contact: "contact", name: "profile", password: "profile", birth_year: "profile", guardian: "profile", "g-name": "profile", "g-contact": "profile", "g-consent": "profile" };
+/** School levels offered to students; saved as "Student: <level>" in the free-text occupation field. */
+const LEVELS = ["jhs", "shs", "technical", "university", "postgraduate"] as const;
+type Level = (typeof LEVELS)[number];
 
 export default function SignupPage() {
   const t = useT();
@@ -34,6 +37,8 @@ export default function SignupPage() {
   const [demo, setDemo] = React.useState<string>();
   const [name, setName] = React.useState("");
   const [occupation, setOccupation] = React.useState("");
+  const [isStudent, setIsStudent] = React.useState<"" | "student" | "other">("");
+  const [level, setLevel] = React.useState<Level | "">("");
   const [birthYear, setBirthYear] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [guardian, setGuardian] = React.useState({ name: "", contact: "", consent: false });
@@ -44,6 +49,10 @@ export default function SignupPage() {
   const fe = (f: string) => (errors[f] ? (errors[f]!.startsWith("validation.") ? t(errors[f]!) : errors[f]) : undefined);
 
   const year = new Date().getFullYear();
+  /** Birth years a learner can pick: 10 to 100 years ago, matching checkBirthYear. */
+  const years = React.useMemo(() => Array.from({ length: 91 }, (_, i) => String(year - 10 - i)), [year]);
+  /** What is saved as the occupation: the chosen school level, or what they typed. */
+  const occupationValue = isStudent === "student" ? (level ? `Student: ${t(`auth.levels.${level}`)}` : "Student") : isStudent === "other" ? occupation.trim() : "";
   const age = /^\d{4}$/.test(birthYear) ? year - Number(birthYear) : null;
   const minor = age !== null && age < 18;
   const n = STEPS.indexOf(step) + 1;
@@ -72,7 +81,7 @@ export default function SignupPage() {
         channel,
         contact: contact.trim(),
         name: name.trim(),
-        occupation: occupation.trim(),
+        occupation: occupationValue,
         password,
         birth_year: Number(birthYear),
         guardian: minor ? guardian : undefined,
@@ -177,16 +186,56 @@ export default function SignupPage() {
             <Field id="name" label={t("auth.name")} error={fe("name")}>
               {(p) => <Input {...p} autoComplete="name" placeholder={t("placeholders.name")} value={name} onChange={(e) => setName(e.target.value)} />}
             </Field>
-            <div className={api.capabilities.profileExtras ? "grid gap-4 sm:grid-cols-[1fr_9rem]" : "grid gap-4"}>
-              {api.capabilities.profileExtras && (
-                <Field id="occupation" label={t("auth.occupation")}>
-                  {(p) => <Input {...p} autoComplete="organization" placeholder={t("placeholders.occupation")} value={occupation} onChange={(e) => setOccupation(e.target.value)} />}
+            {api.capabilities.profileExtras && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field id="occupation-kind" label={t("auth.occupationKind")}>
+                  {(p) => (
+                    <Select {...p} value={isStudent} onChange={(e) => setIsStudent(e.target.value as typeof isStudent)}>
+                      <option value="" disabled>
+                        {t("auth.choose")}
+                      </option>
+                      <option value="student">{t("auth.student")}</option>
+                      <option value="other">{t("auth.otherOccupation")}</option>
+                    </Select>
+                  )}
                 </Field>
+                {isStudent === "student" && (
+                  <Field id="level" label={t("auth.level")}>
+                    {(p) => (
+                      <Select {...p} value={level} onChange={(e) => setLevel(e.target.value as Level)}>
+                        <option value="" disabled>
+                          {t("auth.choose")}
+                        </option>
+                        {LEVELS.map((l) => (
+                          <option key={l} value={l}>
+                            {t(`auth.levels.${l}`)}
+                          </option>
+                        ))}
+                      </Select>
+                    )}
+                  </Field>
+                )}
+                {isStudent === "other" && (
+                  <Field id="occupation" label={t("auth.yourOccupation")}>
+                    {(p) => <Input {...p} autoComplete="organization-title" placeholder={t("placeholders.occupation")} value={occupation} onChange={(e) => setOccupation(e.target.value)} />}
+                  </Field>
+                )}
+              </div>
+            )}
+            <Field id="birth_year" label={t("auth.birthYear")} hint={t("auth.birthYearHint")} error={fe("birth_year")}>
+              {(p) => (
+                <Select {...p} value={birthYear} onChange={(e) => setBirthYear(e.target.value)} className="max-w-[12rem]">
+                  <option value="" disabled>
+                    {t("auth.chooseYear")}
+                  </option>
+                  {years.map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </Select>
               )}
-              <Field id="birth_year" label={t("auth.birthYear")} hint={api.capabilities.profileExtras ? undefined : t("auth.birthYearHint")} error={fe("birth_year")}>
-                {(p) => <Input {...p} inputMode="numeric" maxLength={4} placeholder={t("placeholders.birthYear")} value={birthYear} onChange={(e) => setBirthYear(e.target.value.replace(/\D/g, ""))} className={api.capabilities.profileExtras ? undefined : "max-w-[9rem]"} />}
-              </Field>
-            </div>
+            </Field>
             <PasswordField id="password" label={t("auth.password")} hint={t("auth.passwordHint")} autoComplete="new-password" placeholder={t("placeholders.newPassword")} value={password} onChange={setPassword} error={fe("password")} />
 
             {minor && (
