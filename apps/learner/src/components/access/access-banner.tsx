@@ -34,7 +34,7 @@ export function AccessBanner() {
         {a.state === "at_risk" && (
           <>
             <p className="text-h3">{t("access.atRiskTitle", { n: a.idle_days })}</p>
-            <p className="text-small">{t("access.atRiskBody", { left: a.lapse_after_days - a.idle_days })}</p>
+            <p className="text-small">{t("access.atRiskBody")}</p>
           </>
         )}
         {a.state === "paused" && (

@@ -9,7 +9,7 @@ import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, CircleDot, CreditCard, Loader2, PauseCircle, Smartphone, XCircle } from "lucide-react";
 import type { AccessState, MomoNetwork, PaymentIntent } from "@cohort/api-client";
-import { Button, Callout, Card, Chip, ErrorState, Field, Input, PageHero, ProgressBar, RailCard, Select, cn, useT, type Tone, SkeletonCard, SkeletonRows } from "@cohort/ui";
+import { Button, Callout, Card, Chip, ErrorState, Field, Input, PageHero, RailCard, Select, cn, useT, type Tone, SkeletonCard, SkeletonRows } from "@cohort/ui";
 import { PageRail } from "@/components/shell/app-shell";
 import { api, errorMessage, fieldError, newIdempotencyKey, qk, USE_MOCK } from "@/lib/api";
 import { useMe } from "@/lib/session";
@@ -62,14 +62,6 @@ function AccessCard() {
         </Chip>
       </div>
       <p className="text-small">{t(`billing.explain.${a.state}`, { date: fmt(a.paused_until ?? a.paid_until ?? a.comeback.ends_at) })}</p>
-
-      {(a.state === "active_free" || a.state === "at_risk") && (
-        <div className="flex flex-col gap-1">
-          <p className="text-small font-semibold">{t("billing.idle", { n: a.idle_days, max: a.lapse_after_days })}</p>
-          <ProgressBar value={(a.idle_days / a.lapse_after_days) * 100} label={t("billing.idle", { n: a.idle_days, max: a.lapse_after_days })} className="max-w-md" />
-          <p className="text-caption text-fg-muted">{t("billing.idleHint", { risk: a.at_risk_after_days })}</p>
-        </div>
-      )}
 
       <div className="flex flex-col gap-2 rounded-card bg-surface-base p-3">
         <p className="flex items-center gap-2 text-small font-semibold">
