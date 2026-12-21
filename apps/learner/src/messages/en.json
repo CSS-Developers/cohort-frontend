@@ -704,9 +704,14 @@
     "level": "Your level",
     "levels": {
       "jhs": "JHS",
-      "shs": "SHS",
+      "shs1": "SHS 1",
+      "shs2": "SHS 2",
+      "shs3": "SHS 3",
       "technical": "Technical school",
-      "university": "University",
+      "l100": "Level 100",
+      "l200": "Level 200",
+      "l300": "Level 300",
+      "l400": "Level 400",
       "postgraduate": "Postgraduate"
     },
     "yourOccupation": "Your occupation",

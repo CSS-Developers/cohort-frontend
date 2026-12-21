@@ -23,7 +23,7 @@ const STEPS: Step[] = ["contact", "profile", "terms", "code"];
 const FIELD_OF: Record<string, string> = { email: "contact", phone: "contact", EMAIL_TAKEN: "contact", PHONE_TAKEN: "contact", INVALID_PHONE: "contact", WEAK_PASSWORD: "password", PASSWORD_SHORT: "password", PASSWORD_BREACHED: "password", guardian: "g-consent", GUARDIAN_REQUIRED: "g-consent" };
 const STEP_OF: Record<string, Step> = { contact: "contact", name: "profile", password: "profile", birth_year: "profile", guardian: "profile", "g-name": "profile", "g-contact": "profile", "g-consent": "profile" };
 /** School levels offered to students; saved as "Student: <level>" in the free-text occupation field. */
-const LEVELS = ["jhs", "shs", "technical", "university", "postgraduate"] as const;
+const LEVELS = ["jhs", "shs1", "shs2", "shs3", "technical", "l100", "l200", "l300", "l400", "postgraduate"] as const;
 type Level = (typeof LEVELS)[number];
 
 export default function SignupPage() {
