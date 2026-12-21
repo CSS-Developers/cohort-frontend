@@ -658,7 +658,7 @@
     },
     "terms": {
       "title": "Terms",
-      "access": "Learning is free while you stay active. After 14 days without qualifying activity, free access lapses: you can still read, and your progress is kept.",
+      "access": "Learning is free while you stay active. If free access lapses, you can still read, and your progress is kept.",
       "pause": "You have 2 pause tokens per level, each for up to 14 days, and one comeback challenge per level.",
       "proctoring": "Platform certification exams are proctored: an ID check, webcam snapshots and full-screen browser checks.",
       "integrity": "Cheating, sharing exam questions or using someone else's account can lead to a certificate being revoked.",
@@ -843,7 +843,7 @@
       "active_paid": "Active · paid"
     },
     "atRiskTitle": "You've been quiet for {n} days",
-    "atRiskBody": "Finish a lesson, task, quiz or lab to stay active. Free access lapses after {left} more quiet days.",
+    "atRiskBody": "Finish a lesson, task, quiz or lab to stay active.",
     "pauseInstead": "Pause instead",
     "pausedTitle": "Your access is paused until {date}",
     "pausedBody": "You can still read everything. Submitting work is off until you resume, and your streak is frozen, not broken.",
@@ -866,7 +866,7 @@
       "paused": "Paused until {date}. You can read everything, but submitting is off.",
       "lapsed": "Free access has lapsed. Your progress is kept. Start a comeback challenge or choose a plan to keep submitting.",
       "comeback": "Comeback challenge running until {date}.",
-      "active_paid": "Paid access until {date}. The 14-day rule doesn't apply while you're paid."
+      "active_paid": "Paid access until {date}."
     },
     "idle": "Quiet days: {n} of {max}",
     "idleHint": "At {risk} quiet days you're at risk; we remind you on days 5, 9 and 12. Only finished work counts, not logging in.",
@@ -1433,7 +1433,7 @@
       "lede": "Free while you stay active. Pause when life happens, come back, or pay with mobile money or a card.",
       "railLabel": "How access works",
       "railStatus": "Free while active",
-      "railBody": "Finish a lesson, task, quiz, lab or project every few days. After 5 quiet days you are at risk; after 14, free access lapses."
+      "railBody": "Finish a lesson, task, quiz, lab or project every few days to stay active."
     },
     "settings": {
       "label": "Account · Settings",

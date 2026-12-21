@@ -3,13 +3,14 @@
  * Onboarding (§19.1), Build Mode. A full-screen introduction led by Kobi, one message per screen:
  *   hi -> how (what Kobi does) -> name (what Kobi calls you, also your leaderboard name)
  *   -> goal -> experience -> hours -> plan -> rules (access rules shown clearly before enrolling).
+ * The rules step leaves out the 14-day lapse note for now (landing.free.nudge).
  * Kobi's lines type out (instantly with reduced motion or Data Saver); a fixed bottom bar carries
  * Back and Continue, and the intro screens can be skipped straight to the name.
  */
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, CalendarDays, Check, Lightbulb, PartyPopper, PauseCircle, RotateCcw, ShieldCheck, Target, Timer, Wallet } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, Check, Lightbulb, PartyPopper, PauseCircle, RotateCcw, ShieldCheck, Target, Wallet } from "lucide-react";
 import type { OnboardingAnswers, Recommendation } from "@cohort/api-client";
 import { Button, Chip, cn, Field, Input, Kobi, MonoLabel, useT, Wordmark, type KobiPose } from "@cohort/ui";
 import { api, errorMessage, qk } from "@/lib/api";
@@ -450,7 +451,6 @@ function Onboarding() {
                 {(
                   [
                     ["active", ShieldCheck],
-                    ["nudge", Timer],
                     ["pause", PauseCircle],
                     ["back", RotateCcw],
                     ["pay", Wallet],
