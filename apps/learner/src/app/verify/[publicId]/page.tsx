@@ -52,7 +52,7 @@ export default function VerifyPage() {
           </div>
           <div>
             <p className="text-caption font-semibold uppercase tracking-[0.08em] text-fg-muted">{t("verify.awardedTo")}</p>
-            <h1 className="text-[clamp(1.875rem,3.2vw,2.5rem)] font-bold leading-[1.02] tracking-[-0.045em]">{q.data.learner_name}</h1>
+            <h1 className="text-title">{q.data.learner_name}</h1>
           </div>
           <dl className="grid gap-x-4 gap-y-2 text-small sm:grid-cols-[auto_1fr]">
             <dt className="font-semibold">{t("verify.certificate")}</dt>

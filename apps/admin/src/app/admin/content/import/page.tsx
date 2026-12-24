@@ -35,7 +35,7 @@ export default function ImportPage() {
     <div className="flex max-w-[860px] flex-col gap-4">
       <div>
         <p className="font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">{t("shell.eyebrow.content")}</p>
-        <h1 className="text-[clamp(1.75rem,2.6vw,2.25rem)] font-bold leading-[1.15]">{t("cms.importTitle")}</h1>
+        <h1 className="text-title">{t("cms.importTitle")}</h1>
         <p className="text-small text-fg-muted">{t(USE_MOCK ? "cms.importIntro" : "cms.importIntroAtomic")}</p>
       </div>
       <a href={templateHref} download="cohort-questions-template.csv" className="inline-flex min-h-touch items-center gap-2 self-start text-small font-medium text-brand-primary">

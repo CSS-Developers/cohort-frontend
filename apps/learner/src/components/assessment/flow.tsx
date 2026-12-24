@@ -87,7 +87,7 @@ export function QuizFlow({ blueprintId, next }: { blueprintId: string; next?: { 
           <Card className="flex flex-col gap-5 p-5 sm:p-7">
             <div>
               <MonoLabel tone="brand">{t("unitType.quiz")}</MonoLabel>
-              <h1 className="mt-1 text-[clamp(1.75rem,3.2vw,2.75rem)] font-bold leading-[1.1]">{e.title}</h1>
+              <h1 className="mt-1 text-title">{e.title}</h1>
             </div>
             <Facts exam={e} />
             {e.passed && e.best_score != null ? (
@@ -318,7 +318,7 @@ export function ExamFlow({ blueprintId, next }: { blueprintId: string; next?: { 
         <div className="flex items-start justify-between gap-3">
           <div>
             <MonoLabel tone="brand">{cert ? t("exam.certLabel") : e.kind === "quiz" ? t("unitType.quiz") : t("unitType.mock_exam")}</MonoLabel>
-            <h1 className="mt-1 text-[clamp(1.75rem,3.2vw,2.5rem)] font-bold leading-[1.1]">{e.title}</h1>
+            <h1 className="mt-1 text-title">{e.title}</h1>
             <p className="mt-1 font-mono text-small text-fg-muted">{t("exam.alignedTo", { code: e.exam_code })}</p>
           </div>
           {/* Kobi helps with mock exams (on the start card), never with certification exams (§20.2, §20.3). */}

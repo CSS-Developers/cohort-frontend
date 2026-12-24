@@ -103,7 +103,7 @@ export function ProjectView({ unit }: { unit: UnitDetail }) {
       <div className="flex flex-col gap-6">
         <div>
           <p className="text-caption font-semibold uppercase tracking-[0.08em] text-fg-muted">{unit.module_title}</p>
-          <h1 className="text-[clamp(1.875rem,3.2vw,2.5rem)] font-bold leading-[1.02] tracking-[-0.045em]">{unit.title}</h1>
+          <h1 className="text-title">{unit.title}</h1>
         </div>
         <section aria-labelledby="brief-h">
           <h2 id="brief-h" className="text-h2">

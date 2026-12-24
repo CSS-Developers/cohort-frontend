@@ -51,7 +51,7 @@ export default function ContentListPage() {
       <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-end">
         <div className="min-w-0 flex-1">
           <p className="font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">{t("shell.eyebrow.content")}</p>
-          <h1 className="text-[clamp(1.75rem,2.6vw,2.25rem)] font-bold leading-[1.15]">{t("cms.title")}</h1>
+          <h1 className="text-title">{t("cms.title")}</h1>
           <p className="text-small text-fg-muted">{t("cms.intro")}</p>
         </div>
         <Button icon={<Plus className="h-4 w-4" aria-hidden />} onClick={() => setOpen(true)}>

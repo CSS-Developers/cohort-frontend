@@ -93,7 +93,7 @@ export default function ModulePage() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between min-[1700px]:col-span-2">
         <div className="min-w-0 flex-1">
           <MonoLabel tone="brand">{t("module.meta", { week: String(mod.week_number).padStart(2, "0"), n: mod.units.length, min: minutes })}</MonoLabel>
-          <h1 className="mt-2 text-[clamp(1.75rem,3.2vw,2.5rem)] font-bold leading-[1.1]">{mod.title}</h1>
+          <h1 className="mt-2 text-title">{mod.title}</h1>
           <div className="mt-3 flex max-w-[320px] items-center gap-3">
             <ProgressBar value={mod.percent} label={t("common.percentComplete", { n: mod.percent })} />
             <CountUp value={mod.percent} suffix="%" className="shrink-0 font-mono text-small font-semibold text-fg-muted" />

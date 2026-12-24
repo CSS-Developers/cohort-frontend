@@ -6,19 +6,17 @@ import { useParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ThumbsUp } from "lucide-react";
 import type { Post } from "@cohort/api-client";
-import { Button, Card, cn, ErrorState, Field, Textarea, useT, SkeletonPage } from "@cohort/ui";
+import { Avatar, Button, Card, cn, ErrorState, Field, Textarea, useT, SkeletonPage } from "@cohort/ui";
 import { api, errorMessage, fieldError, qk } from "@/lib/api";
 import { formatDate } from "@/lib/format";
-import { CommunityRail, initials } from "@/components/community/community-rail";
+import { CommunityRail } from "@/components/community/community-rail";
 import { DoneMark } from "@/components/learning/status";
 
 function PostCard({ p, canMark, onMark, marking, question }: { p: Post; canMark: boolean; onMark?: () => void; marking?: boolean; question?: boolean }) {
   const t = useT();
   return (
     <article className={cn("relative flex gap-3 rounded-card p-4 sm:p-5", question ? "bg-surface-raised shadow-card" : p.helpful ? "bg-status-success/[0.08]" : "bg-surface-raised")}>
-      <span aria-hidden className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-input font-mono text-caption font-semibold", p.mine ? "bg-brand-primary text-brand-on" : "bg-fg/[0.08] text-fg-muted")}>
-        {initials(p.author)}
-      </span>
+      <Avatar name={p.author} tone={p.mine ? "brand" : "muted"} />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-fg-muted">
           <span className="text-small font-semibold text-fg">{p.author}</span>
@@ -68,7 +66,7 @@ export default function ThreadPage() {
       <Link href={`/community/m/${d.thread.module_id}`} className="inline-flex min-h-touch items-center gap-1 self-start text-small font-semibold text-fg-muted hover:text-fg">
         <ArrowLeft className="h-4 w-4" aria-hidden /> {d.thread.module_title || t("community.title")}
       </Link>
-      <h1 className="text-[clamp(1.875rem,3.2vw,2.5rem)] font-bold leading-[1.02] tracking-[-0.045em]">{d.thread.title}</h1>
+      <h1 className="text-title">{d.thread.title}</h1>
       <PostCard p={d.question} canMark={false} question />
       <h2 className="text-h2">{d.replies.length === 1 ? t("community.replyOne") : t("community.replies", { n: d.replies.length })}</h2>
       {d.can_mark_helpful && d.replies.length > 0 && <p className="text-caption text-fg-muted">{t("community.markHint")}</p>}

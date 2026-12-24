@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { I18nProvider } from "@cohort/ui";
+import { I18nProvider, ToastProvider } from "@cohort/ui";
 import messages from "@/messages/en.json";
 import { PrefsProvider } from "@/lib/prefs";
 import { flushOutbox } from "@/lib/outbox";
@@ -43,7 +43,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       <I18nProvider locale="en" messages={messages}>
-        <PrefsProvider>{children}</PrefsProvider>
+        <PrefsProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </PrefsProvider>
       </I18nProvider>
     </QueryClientProvider>
   );

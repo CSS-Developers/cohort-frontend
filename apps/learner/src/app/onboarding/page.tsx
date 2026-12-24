@@ -12,7 +12,7 @@ import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, CalendarDays, Check, Lightbulb, PartyPopper, PauseCircle, RotateCcw, ShieldCheck, Target, Wallet } from "lucide-react";
 import type { OnboardingAnswers, Recommendation } from "@cohort/api-client";
-import { Button, Chip, cn, Field, Input, Kobi, MonoLabel, useT, Wordmark, type KobiPose } from "@cohort/ui";
+import { Avatar, Button, Chip, cn, Field, Input, Kobi, MonoLabel, useT, Wordmark, type KobiPose } from "@cohort/ui";
 import { api, errorMessage, qk } from "@/lib/api";
 import { fieldError } from "@/lib/api";
 import { RequireSession, useMe } from "@/lib/session";
@@ -129,7 +129,6 @@ function nickProblem(n: string): "nameErrLength" | "nameErrChars" | null {
   if (!NICK_RE.test(v)) return "nameErrChars";
   return null;
 }
-const initials = (s: string) => s.trim().split(/[\s._-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 
 /** What the learner's row will look like on the cohort leaderboard, updating as they type. */
 function LeaderboardPreview({ nick }: { nick: string }) {
@@ -146,9 +145,7 @@ function LeaderboardPreview({ nick }: { nick: string }) {
         {rows.map((r) => (
           <li key={r.rank} className={cn("flex items-center gap-3 rounded-tile px-3 py-2.5", r.me ? "bg-brand-primary/[0.12]" : "opacity-60")}>
             <span className="w-6 text-right font-mono text-small font-semibold text-fg-muted">{r.rank}</span>
-            <span aria-hidden className={cn("flex h-8 w-8 shrink-0 items-center justify-center rounded-pill font-mono text-caption font-semibold", r.me ? "bg-brand-primary text-brand-on" : "bg-fg/[0.08] text-fg-muted")}>
-              {initials(r.name)}
-            </span>
+            <Avatar name={r.name} tone={r.me ? "brand" : "muted"} size="sm" shape="round" />
             <span className={cn("min-w-0 flex-1 truncate text-small", r.me ? "font-bold text-fg" : "text-fg")}>{r.name}</span>
             {r.me && <Chip tone="brand">{t("onboarding.nameYou")}</Chip>}
             <span className="font-mono text-small text-fg-muted">{r.xp} XP</span>
@@ -253,7 +250,7 @@ function Onboarding() {
   };
   const n = nav[step];
   const onContinue = () => (n.ok ? n.next() : setTried(true));
-  const heading = "text-[clamp(1.6rem,2.6vw,2.25rem)] font-bold leading-[1.15] outline-none";
+  const heading = "text-title outline-none";
 
   return (
     <div className="ob-stage flex min-h-dvh flex-col">

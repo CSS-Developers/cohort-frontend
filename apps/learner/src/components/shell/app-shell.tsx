@@ -27,7 +27,7 @@ import {
   Wallet,
   Zap,
 } from "lucide-react";
-import { cn, IconButton, MonoLabel, OfflineBanner, useT, Wordmark } from "@cohort/ui";
+import { Avatar, cn, initials, IconButton, MonoLabel, OfflineBanner, useT, Wordmark } from "@cohort/ui";
 import { api, qk, USE_MOCK } from "@/lib/api";
 import { useOnline } from "@/lib/online";
 import { useSignOut } from "@/lib/session";
@@ -109,15 +109,6 @@ export function SkipLink() {
 
 /* ---------- Profile menu (A's avatar, name and chevron) ---------- */
 
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join("");
-}
-
 function ProfileMenu() {
   const t = useT();
   const me = useQuery({ queryKey: qk.me, queryFn: api.me });
@@ -149,7 +140,7 @@ function ProfileMenu() {
         onClick={() => setOpen((o) => !o)}
         className="flex min-h-touch min-w-touch items-center justify-center gap-2 rounded-input p-1 text-small font-bold text-fg hover:bg-surface-sunken sm:pr-2"
       >
-        <span aria-hidden className="flex h-9 w-9 items-center justify-center rounded-input bg-brand-primary font-mono text-small font-semibold text-brand-on">{initials(name)}</span>{" "}
+        <Avatar name={name} />{" "}
         <span className="hidden max-w-[10rem] truncate lg:inline">{name}</span>
         <ChevronDown className="hidden h-4 w-4 text-fg-muted sm:block" aria-hidden />
       </button>

@@ -118,7 +118,7 @@ export default function Welcome() {
                             <Icon className="h-4 w-4" />
                           </span>
                           {t(`landing.tracks.${key}.name`)}
-                          {!open && <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-white/45">{v5.soon}</span>}
+                          {!open && <span className="font-mono text-caption uppercase tracking-[0.08em] text-white/45">{v5.soon}</span>}
                         </Link>
                       </li>
                     ))}

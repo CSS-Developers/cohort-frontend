@@ -13,7 +13,7 @@ export default function StaffHome() {
   return (
     <div className="flex w-full flex-col gap-4">
       <p className="font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">{t("shell.eyebrow.admin")}</p>
-      <h1 className="text-[clamp(1.75rem,2.6vw,2.25rem)] font-bold leading-[1.15]">{t("home.title")}</h1>
+      <h1 className="text-title">{t("home.title")}</h1>
       <p className="max-w-reading text-small text-fg-muted">{t("home.body")}</p>
       <div className="mt-2 grid gap-4 sm:grid-cols-3">
         {cards.map((c, i) => (

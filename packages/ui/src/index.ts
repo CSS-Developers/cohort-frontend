@@ -2,6 +2,8 @@ export * from "./styles";
 export * from "./i18n-core";
 export * from "./primitives";
 export * from "./layout";
+export * from "./display";
 export * from "./data-table";
 export * from "./mascot";
+export * from "./overlays";
 export * from "./i18n";

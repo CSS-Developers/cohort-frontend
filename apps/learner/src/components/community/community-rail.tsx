@@ -13,14 +13,6 @@ import { formatDate } from "@/lib/format";
 import { PageRail } from "@/components/shell/app-shell";
 import { DoneMark } from "@/components/learning/status";
 
-export function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join("");
-}
 
 export function CommunityRail({ moduleId, thread }: { moduleId: string; thread?: Thread }) {
   const t = useT();

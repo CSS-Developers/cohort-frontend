@@ -87,7 +87,7 @@ export default function ContentEditorPage() {
 
       <div className="flex flex-wrap items-center gap-2">
         <p className="basis-full font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">{t("shell.eyebrow.content")}</p>
-        <h1 className="text-[clamp(1.75rem,2.6vw,2.25rem)] font-bold leading-[1.15]">{draft.title || t(`cms.kinds.${draft.kind}`)}</h1>
+        <h1 className="text-title">{draft.title || t(`cms.kinds.${draft.kind}`)}</h1>
         <ContentStatusChip status={q.data!.status} />
         <span className="text-caption text-fg-muted">
           {t("cms.version", { n: q.data!.version })} · {t(`cms.kinds.${draft.kind}`)} · {t("cms.author")}: {q.data!.author}

@@ -1,5 +1,6 @@
 {
   "common": {
+    "alerts": "Alerts",
     "loading": "Loading",
     "retry": "Try again",
     "back": "Back",
