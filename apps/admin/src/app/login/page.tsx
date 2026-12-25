@@ -84,7 +84,7 @@ export default function StaffLogin() {
           {t("shell.appName")} <span className="font-normal text-fg-muted">Staff</span>
         </span>
       </div>
-      <h1 className="text-[clamp(1.75rem,2.6vw,2.25rem)] font-bold leading-[1.15]">{step === "setup" ? t("login.setupTitle") : step === "backup" ? t("login.backupTitle") : t("login.title")}</h1>
+      <h1 className="text-title">{step === "setup" ? t("login.setupTitle") : step === "backup" ? t("login.backupTitle") : t("login.title")}</h1>
       <Card className="flex flex-col gap-4 p-5">
         {step === "password" && (
           <form

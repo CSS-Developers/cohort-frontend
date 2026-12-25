@@ -1,7 +1,7 @@
 "use client";
 import * as React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { I18nProvider } from "@cohort/ui";
+import { I18nProvider, ToastProvider } from "@cohort/ui";
 import { ApiRequestError } from "@cohort/api-client";
 import messages from "@/messages/en.json";
 
@@ -31,7 +31,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       <I18nProvider locale="en" messages={messages}>
-        {children}
+        <ToastProvider>{children}</ToastProvider>
       </I18nProvider>
     </QueryClientProvider>
   );

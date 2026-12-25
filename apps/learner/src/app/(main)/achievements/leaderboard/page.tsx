@@ -8,7 +8,7 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trophy } from "lucide-react";
-import { ErrorState, InverseBand, MonoLabel, Switch, cn, useT, SkeletonRows } from "@cohort/ui";
+import { Avatar, ErrorState, InverseBand, MonoLabel, Switch, cn, useT, SkeletonRows } from "@cohort/ui";
 import { api, errorMessage, qk } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import { useCurrentTrack } from "@/lib/use-track";
@@ -16,23 +16,7 @@ import { CountUp, stagger } from "@/components/motion";
 
 type Row = { rank: number; name: string; xp: number; me: boolean };
 
-const initials = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join("");
-
 const MEDAL = ["bg-[#FFC233] text-[#0C1220]", "bg-[#C9D1DE] text-[#0C1220]", "bg-[#E2955A] text-[#0C1220]"];
-
-function Avatar({ name, me, className }: { name: string; me?: boolean; className?: string }) {
-  return (
-    <span aria-hidden className={cn("flex shrink-0 items-center justify-center rounded-input font-mono text-caption font-semibold", me ? "bg-brand-primary text-brand-on" : "bg-fg/[0.08] text-fg-muted", className)}>
-      {initials(name)}
-    </span>
-  );
-}
 
 /** Where you stand: one tick per learner, last place on the left and first on the right. */
 function Standing({ rank, size }: { rank: number; size: number }) {
@@ -68,7 +52,7 @@ function Podium({ rows }: { rows: Row[] }) {
     <ol aria-label={t("leaderboard.top")} className="grid grid-cols-3 items-end gap-2 pt-2">
       {order.map((r, i) => (
         <li key={r.rank} aria-current={r.me ? "true" : undefined} className="rise-in flex min-w-0 flex-col items-center gap-2 text-center" style={stagger(i)}>
-          <Avatar name={r.name} me={r.me} className={r.rank === 1 ? "h-12 w-12 text-small" : "h-10 w-10"} />
+          <Avatar name={r.name} tone={r.me ? "brand" : "muted"} size={r.rank === 1 ? "xl" : "lg"} />
           <span className="w-full truncate text-small font-semibold">
             {r.name}
             {r.me && <span className="text-brand-primary"> · {t("leaderboard.you")}</span>}
@@ -93,7 +77,7 @@ function Rows({ rows, label, max }: { rows: Row[]; label: string; max: number })
           style={stagger(i)}
         >
           <span className="w-8 shrink-0 font-mono text-small font-semibold text-fg-muted">#{r.rank}</span>
-          <Avatar name={r.name} me={r.me} className="h-8 w-8" />
+          <Avatar name={r.name} tone={r.me ? "brand" : "muted"} size="sm" />
           <span className="min-w-0 flex-1">
             <span className={cn("block truncate text-small", r.me ? "font-semibold text-brand-primary" : "font-medium")}>
               {r.name}

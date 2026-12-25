@@ -150,7 +150,7 @@ export default function TrackMapPage() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <MonoLabel>{t("pages.learn.label", { code: track.data.flagship_exam_code })}</MonoLabel>
-          <h1 className="mt-1 text-[clamp(1.75rem,3.2vw,2.5rem)] font-bold leading-[1.1]">{track.data.name}</h1>
+          <h1 className="mt-1 text-title">{track.data.name}</h1>
           <p className="mt-1 max-w-[60ch] text-body text-fg-muted">{track.data.summary}</p>
         </div>
         {enrollment?.track_slug === slug && (

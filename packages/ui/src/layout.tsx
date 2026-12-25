@@ -26,7 +26,7 @@ export function LogoMark({ className, title }: { className?: string; title?: str
 /** "cohort" wordmark: the mark in brand blue, then the name in the display face. */
 export function Wordmark({ className, suffix }: { className?: string; suffix?: string }) {
   return (
-    <span className={cn("inline-flex items-center font-display text-[23px] font-bold leading-none tracking-[-0.035em] text-fg", className)}>
+    <span className={cn("inline-flex items-center font-display text-wordmark text-fg", className)}>
       <LogoMark className="mr-[0.28em] h-[1.35em] -translate-y-[0.08em] text-brand-primary" />
       cohort
       {suffix && <span className="ml-1 rounded-pill bg-surface-sunken px-2 py-0.5 text-caption font-bold uppercase tracking-[0.06em] text-fg-muted">{suffix}</span>}
@@ -84,8 +84,8 @@ export function PageHero({
           className={cn(
             "mt-2 font-display font-bold text-fg [text-wrap:balance]",
             size === "lg"
-              ? "text-[clamp(1.875rem,4vw,3rem)] leading-[1.05] tracking-[-0.025em]"
-              : "text-[clamp(1.625rem,3vw,2.25rem)] leading-[1.1] tracking-[-0.02em]",
+              ? "text-hero"
+              : "text-title",
           )}
         >
           {lead}
@@ -130,7 +130,7 @@ export function HeroStat({
       )}
     >
       <MonoLabel as="span">{label}</MonoLabel>
-      <span className="mt-2 font-display text-[44px] font-bold leading-none tracking-[-0.03em] text-fg">
+      <span className="mt-2 font-display text-stat-lg text-fg">
         {value}
         {unit && <span className="ml-0.5 text-h3 font-semibold tracking-normal text-fg-muted">{unit}</span>}
       </span>
@@ -179,7 +179,7 @@ export function RailCard({
       <MonoLabel as="h2">{label}</MonoLabel>
       {status && <p className="mt-3 text-small font-semibold uppercase text-amber">{status}</p>}
       {number !== undefined && (
-        <p className="mt-3 font-display text-[40px] font-bold leading-none tracking-[-0.03em] text-fg">
+        <p className="mt-3 font-display text-stat text-fg">
           {number}
           {numberSuffix && <span className="ml-0.5 text-h3 font-semibold tracking-normal text-fg-muted">{numberSuffix}</span>}
         </p>

@@ -53,7 +53,7 @@ export default function ReviewPage() {
       </Link>
       <div className="flex flex-wrap items-center gap-2">
         <p className="basis-full font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">{t("shell.eyebrow.mentor")}</p>
-        <h1 className="text-[clamp(1.75rem,2.6vw,2.25rem)] font-bold leading-[1.15]">{s.unit_title}</h1>
+        <h1 className="text-title">{s.unit_title}</h1>
         <Chip>{t("mentor.attempt", { n: s.attempt })}</Chip>
       </div>
       <p className="text-small text-fg-muted">{s.learner_name}</p>

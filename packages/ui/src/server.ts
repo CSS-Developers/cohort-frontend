@@ -2,3 +2,4 @@
 export * from "./styles";
 export * from "./i18n-core";
 export * from "./layout";
+export * from "./display";

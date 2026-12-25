@@ -315,7 +315,7 @@ export function AdminAreaPage({ area }: { area: AdminArea }) {
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1">
           <p className="font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">{t("shell.eyebrow.admin")}</p>
-          <h1 className="text-[clamp(1.75rem,2.6vw,2.25rem)] font-bold leading-[1.15]">{t(`shell.nav.${area}`)}</h1>
+          <h1 className="text-title">{t(`shell.nav.${area}`)}</h1>
           <p className="text-small text-fg-muted">{t(`admin.areaIntro.${area}`)}</p>
         </div>
         {q.data?.create && (

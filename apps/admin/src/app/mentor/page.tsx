@@ -50,7 +50,7 @@ export default function MentorQueuePage() {
     <div className="flex flex-col gap-4">
       <div>
         <p className="font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">{t("shell.eyebrow.mentor")}</p>
-        <h1 className="text-[clamp(1.75rem,2.6vw,2.25rem)] font-bold leading-[1.15]">{t("mentor.queueTitle")}</h1>
+        <h1 className="text-title">{t("mentor.queueTitle")}</h1>
         <p className="text-small text-fg-muted">{t("mentor.queueIntro")}</p>
       </div>
       {q.isError ? (

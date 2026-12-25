@@ -33,7 +33,7 @@ export default function ModuleThreadsPage() {
       <div className="flex flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1">
           <p className="text-caption font-semibold uppercase tracking-[0.08em] text-fg-muted">{t("community.eyebrow")}</p>
-          <h1 className="text-[clamp(1.875rem,3.2vw,2.5rem)] font-bold leading-[1.02] tracking-[-0.045em]">{moduleTitle ?? t("community.title")}</h1>
+          <h1 className="text-title">{moduleTitle ?? t("community.title")}</h1>
         </div>
         {!open && (
           <Button icon={<Plus className="h-4 w-4" aria-hidden />} onClick={() => setOpen(true)}>

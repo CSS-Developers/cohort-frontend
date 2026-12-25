@@ -53,7 +53,7 @@ export function NotificationBell() {
       <IconButton ref={trigger} label={unread ? t("bell.labelUnread", { n: unread }) : t("shell.notifications")} aria-expanded={open} className="relative" onClick={() => setOpen((o) => !o)}>
         <Bell className="h-5 w-5" aria-hidden />
         {unread > 0 && (
-          <span aria-hidden className="pop-scale absolute right-0.5 top-0.5 flex h-5 min-w-[1.25rem] items-center justify-center rounded-pill bg-status-danger px-1 font-mono text-[11px] font-semibold text-white">
+          <span aria-hidden className="pop-scale absolute right-0.5 top-0.5 flex h-5 min-w-[1.25rem] items-center justify-center rounded-pill bg-status-danger px-1 font-mono text-caption font-semibold text-white">
             {unread}
           </span>
         )}

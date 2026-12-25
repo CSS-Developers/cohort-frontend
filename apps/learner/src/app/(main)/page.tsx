@@ -83,7 +83,7 @@ export default function HomePage() {
                   <span aria-hidden>/</span>
                   <span>{next.data.module_title}</span>
                 </p>
-                <h2 className="mt-1 text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.1]">{next.data.unit_title}</h2>
+                <h2 className="mt-1 text-title">{next.data.unit_title}</h2>
               </>
             ) : (
               <div className="mt-3 flex flex-col gap-2">

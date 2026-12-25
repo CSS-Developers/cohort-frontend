@@ -292,6 +292,14 @@ export function Dialog({
   );
 }
 
+/**
+ * Drawer (§18.4): a full-height panel from the side, e.g. filters or the phone navigation.
+ * The same accessible dialog as `Dialog` (focus trap, Escape, backdrop click), opening from the right by default.
+ */
+export function Drawer({ side = "right", ...rest }: Omit<React.ComponentProps<typeof Dialog>, "side"> & { side?: "left" | "right" }) {
+  return <Dialog side={side} {...rest} />;
+}
+
 /* ---------- Learning ---------- */
 
 /** `framed` is the taller bar for cards; learning-screen headers use the thin bar (§17.3 #3). */
@@ -507,46 +515,5 @@ export function StatTile({ label, value, sub }: { label: string; value: React.Re
       <span className="text-h1 text-fg">{value}</span>
       {sub && <span className="text-caption text-fg-muted">{sub}</span>}
     </Card>
-  );
-}
-
-/* ---------- Page structure (branch A's pattern, see docs/DESIGN_MERGE_PLAN.md) ---------- */
-
-/** Monospace section label above a title, e.g. "LEARNER HOME · TUE 17 NOV". Caption size (§18.2). */
-export function Eyebrow({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <p className={cn("font-mono text-caption font-semibold uppercase tracking-[0.06em] text-fg-muted", className)}>{children}</p>;
-}
-
-/** Highlights a word in a title with the brand colour (both themes pass AA). */
-export function Accent({ children }: { children: React.ReactNode }) {
-  return <span className="text-brand-primary">{children}</span>;
-}
-
-/**
- * Screen header: label, title, optional one-line intro and a slot on the right (actions or Kobi).
- * Title stays at the §18.2 H1 size so the work starts on the first screen (§17.3 #1).
- */
-export function PageHeader({
-  eyebrow,
-  title,
-  intro,
-  aside,
-  className,
-}: {
-  eyebrow?: React.ReactNode;
-  title: React.ReactNode;
-  intro?: React.ReactNode;
-  aside?: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <header className={cn("flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between", className)}>
-      <div className="flex min-w-0 flex-col gap-1">
-        {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-        <h1 className="text-h1 text-fg">{title}</h1>
-        {intro && <p className="text-small text-fg-muted">{intro}</p>}
-      </div>
-      {aside}
-    </header>
   );
 }

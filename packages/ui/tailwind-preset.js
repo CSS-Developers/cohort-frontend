@@ -78,6 +78,19 @@ module.exports = {
         small: ["14px", { lineHeight: "20px" }],
         caption: ["12px", { lineHeight: "16px" }],
         code: ["14px", { lineHeight: "22px" }],
+
+        /*
+         * Headline scale (audit item 14: no raw sizes in screens). Fluid between phone and desktop,
+         * bold, with Build Mode's light negative tracking. Pair with font-display where the face matters.
+         */
+        /** Page title (h1) on every app and staff screen: 28–40px. */
+        title: ["clamp(1.75rem, 3vw, 2.5rem)", { lineHeight: "1.1", letterSpacing: "-0.02em", fontWeight: "700" }],
+        /** Large two-line page hero (PageHero size "lg"): 30–48px. */
+        hero: ["clamp(1.875rem, 4vw, 3rem)", { lineHeight: "1.05", letterSpacing: "-0.025em", fontWeight: "700" }],
+        /** Big numbers on hero stat cards and rail cards. */
+        "stat-lg": ["44px", { lineHeight: "1", letterSpacing: "-0.03em", fontWeight: "700" }],
+        stat: ["40px", { lineHeight: "1", letterSpacing: "-0.03em", fontWeight: "700" }],
+        wordmark: ["23px", { lineHeight: "1", letterSpacing: "-0.035em", fontWeight: "700" }],
       },
       borderRadius: { input: "10px", card: "16px", tile: "12px", pill: "999px" },
       maxWidth: { content: "1280px", reading: "720px", wide: "1440px" },

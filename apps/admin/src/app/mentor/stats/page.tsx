@@ -9,7 +9,7 @@ export default function MentorStatsPage() {
   return (
     <div className="flex flex-col gap-4">
       <p className="font-mono text-caption uppercase tracking-[0.08em] text-fg-muted">{t("shell.eyebrow.mentor")}</p>
-      <h1 className="text-[clamp(1.75rem,2.6vw,2.25rem)] font-bold leading-[1.15]">{t("mentor.statsTitle")}</h1>
+      <h1 className="text-title">{t("mentor.statsTitle")}</h1>
       {q.isError ? (
         <ErrorState message={errorMessage(q.error)} onRetry={() => q.refetch()} />
       ) : !q.data ? (

@@ -20,7 +20,7 @@
 >
 > Kobi never appears on payment screens or inside the certification exam room (§20.3).
 
-- `packages/ui` holds **placeholder** versions of the §18.4 components (Button, Card, Chip, Field, Input, Tabs, Dialog, DataTable, ProgressBar, Skeleton, EmptyState, ErrorState, OfflineBanner, CodeBlock, Callout, StatTile, Kobi, SpeechBubble). When you replace them with the shadcn/ui-based versions, keep the names and props, and every screen will pick them up.
+- `packages/ui` holds **placeholder** versions of the §18.4 components (Button, Card, Chip, Field, Input, Tabs, Dialog, DataTable, ProgressBar, Skeleton, EmptyState, ErrorState, OfflineBanner, CodeBlock, Callout, StatTile, Kobi, SpeechBubble, Drawer, Tooltip, Toast, Avatar, Accordion). Still missing: Combobox, file upload, resizable split pane and shared charts. Page titles, the hero and big numbers use the type tokens in `packages/ui/tailwind-preset.js` (`text-title`, `text-hero`, `text-stat`, `text-stat-lg`), not raw `text-[..]` sizes. When you replace them with the shadcn/ui-based versions, keep the names and props, and every screen will pick them up.
 - Tokens live in `packages/ui/src/tokens.css`. **Brand colours are placeholders** until you drop in the official Cohort hex values (§24, item 2). Secondary is set to Kobi's yellow `#FFD127`.
 - **Visual direction: neobrutalist, kept inside §17–§18.** Needs Kekeli's UI approval before merge.
   - What it uses: 2px ink outlines (new `--border-strong` token, Tailwind `ink`), flat colour blocks, a paper dot grid on browsing screens only (`.bg-dots`), uppercase semibold buttons, and yellow highlight chips (new `--brand-on-secondary` for text on yellow).

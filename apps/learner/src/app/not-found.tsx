@@ -35,7 +35,7 @@ export default function NotFound() {
               </span>
               4
             </p>
-            <h1 className="mt-6 text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.15]">
+            <h1 className="mt-6 text-title">
               {t("pages.notFound.lead")} <span className="text-brand-primary">{t("pages.notFound.accent")}</span>
             </h1>
             <p className="mt-2 max-w-[52ch] text-body text-fg-muted">{t("notFound.title")}</p>
